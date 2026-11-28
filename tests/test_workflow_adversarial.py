@@ -1100,6 +1100,14 @@ class LedgerIntegrityTests(unittest.TestCase):
             "approval_id TEXT NOT NULL", "approval_id TEXT")
         no_autoincrement = APPROVALS_V3_TABLE.replace(
             "id INTEGER PRIMARY KEY AUTOINCREMENT", "id INTEGER PRIMARY KEY")
+        conflict_replace = APPROVALS_V3_TABLE.replace(
+            "UNIQUE (approval_id, run_id, tenant_id)",
+            "UNIQUE (approval_id, run_id, tenant_id) ON CONFLICT REPLACE")
+        conflict_ignore = APPROVALS_V3_TABLE.replace(
+            "UNIQUE (approval_id, run_id, tenant_id)",
+            "UNIQUE (approval_id, run_id, tenant_id) ON CONFLICT IGNORE")
+        collate_nocase = APPROVALS_V3_TABLE.replace(
+            "approval_id TEXT NOT NULL", "approval_id TEXT COLLATE NOCASE NOT NULL")
         cases = {
             "valid_schema_passes": (APPROVALS_V3_TABLE, None, None, True),
             "run_index_unique": (APPROVALS_V3_TABLE, wrong_run_unique, None, False),
@@ -1114,6 +1122,9 @@ class LedgerIntegrityTests(unittest.TestCase):
             "column_type_wrong": (wrong_type, None, None, False),
             "column_nullable": (nullable_column, None, None, False),
             "pk_without_autoincrement": (no_autoincrement, None, None, False),
+            "unique_conflict_replace": (conflict_replace, None, None, False),
+            "unique_conflict_ignore": (conflict_ignore, None, None, False),
+            "collate_nocase": (collate_nocase, None, None, False),
         }
         with tempfile.TemporaryDirectory() as tmp:
             for label, (table_sql, run_index, null_index, passes) in cases.items():
@@ -1863,7 +1874,12 @@ class MultiprocessConcurrencyTests(unittest.TestCase):
                 for _ in range(4)
             ]
             outcomes = _spawn_and_collect(processes, queue)
+            self.assertEqual(outcomes.count("RETRY:1"), 1, outcomes)
+            self.assertEqual(outcomes.count("RETRY:0"), 3, outcomes)
+            self.assertEqual(len(outcomes), 4, outcomes)
             self.assertNotIn("STORAGE_ERROR", outcomes)
+            self.assertNotIn("DENIED", outcomes)
+            self.assertFalse(any(item.startswith("ERROR") for item in outcomes))
             with TestLedger(path) as ledger:
                 self.assertEqual(ledger.run("run-1")["state"], "RETRY_WAIT")
                 self.assertEqual(ledger.run("run-1")["attempts"], 1)
@@ -1874,6 +1890,8 @@ class MultiprocessConcurrencyTests(unittest.TestCase):
                 ).fetchone()[0]
                 self.assertEqual(transitions, 1)
                 self.assertEqual(ledger.integrity(), "ok")
+                self.assertFalse(ledger._conn.execute(
+                    "PRAGMA foreign_key_check").fetchall())
 
 
 class CompilerAndC12Tests(unittest.TestCase):

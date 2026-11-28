@@ -241,11 +241,19 @@ def _validate_approvals_v3_columns(conn: sqlite3.Connection) -> None:
     )
     if specs != APPROVALS_V3_COLUMN_SPECS:
         raise sqlite3.OperationalError("approvals schema incomplete")
+    hidden = conn.execute("PRAGMA table_xinfo(approvals)").fetchall()
+    if len(hidden) != len(APPROVALS_V3_COLUMN_SPECS) or any(row[6] != 0 for row in hidden):
+        raise sqlite3.OperationalError("approvals hidden columns invalid")
     table_sql = conn.execute(
         "SELECT sql FROM sqlite_master WHERE type='table' AND name='approvals'"
     ).fetchone()
-    if table_sql is None or "primary key autoincrement" not in _normalized_sql(table_sql[0] or ""):
-        raise sqlite3.OperationalError("approvals primary key invalid")
+    canonical = _normalized_sql(
+        APPROVALS_V3_TABLE.replace("CREATE TABLE approvals_v3", "CREATE TABLE approvals")
+    )
+    if table_sql is None or _normalized_sql(table_sql[0] or "") != canonical:
+        # Full normalized DDL equality pins the default conflict policy (ABORT)
+        # and BINARY collations; REPLACE/IGNORE/COLLATE divergences fail closed.
+        raise sqlite3.OperationalError("approvals DDL diverges from canonical v3")
 
 
 def _validate_approvals_v3_composite_unique(conn: sqlite3.Connection,
