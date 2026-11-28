@@ -83,9 +83,9 @@ Status: **CANDIDATE_PENDING_CD03_INDEPENDENT_AUDIT**
 ## 4. CI e segurança
 
 - Correction Delta 02: code head `53c2ca017be7b9b279954e9d5ac1c05e29a2e5ef` run **46151975227** e docs head `24fde2c3afdf5f07aba2ab1b2e437e65cd14117d` run **46152110904** — ambos SUCCESS (Linux 187 testes + Windows); Sonar 0; Socket/ECC PASS.
-- Correction Delta 03, code head `28059123ef4e7d9f4bacd37cabe28aa209018ced`: run **46158146428** — falha esperada e exclusivamente nos quatro gate-tests do Context Lock (`CONTEXT_LOCK_IMPLEMENTATION_MISMATCH`, lock anterior ainda vinculado ao HEAD anterior); os demais 191 testes Linux e 45+24-4 testes Windows passam. Run anterior `d2a2c90` (**46157620690**) teve, além do gate, um `FileNotFoundError` de `SemLock._rebuild` no Linux ao reconstruir `Barrier(1)` do worker de crash — corrigido com ready handshake sem barrier no cenário F.
+- Correction Delta 03, cadeia de code heads: `d2a2c90` (run **46157620690** — gate de lock + `FileNotFoundError` de `SemLock._rebuild` no Linux ao reconstruir `Barrier(1)` do worker de crash, corrigido com ready handshake sem barrier no cenário F); `2805912` (run **46158146428** — apenas gate de lock); `111d030` (docs intermediário, run **46158545728** — SUCCESS completo, 195 testes Linux, scanner 497/0); `a39d845` (run **46159239471** — apenas gate de lock, correções de causa raiz Sonar S5778/S3776/S1192).
 - O CI do HEAD documental final (commit que contém este lock) é verificado por read-back no SHA exato no GitHub e registrado no corpo da PR e no relatório externo; não é embutido no lock.
-- SonarCloud no code head: 0 issues abertas, Quality Gate passed.
+- SonarCloud: 0 issues abertas e Quality Gate passed na leitura final por SHA; correções de causa raiz sem supressão.
 - Nenhum ruleset, proteção da main ou gate foi alterado.
 
 ## 5. Acceptance Criteria
@@ -171,4 +171,4 @@ Auditoria independente HIGH_ASSURANCE no HEAD `24fde2c3afdf5f07aba2ab1b2e437e65c
 - **F12 MEDIUM — VERIFIED → QUARANTINED:** `TRANSITIONS["VERIFIED"] = {COMPLETED, QUARANTINED}`; QUARANTINED permanece terminal; transição válida apenas via `dead_letter` (DLQ+transição+auditoria+invalidação atômicas); `transition`/`reconcile` genéricos continuam negando QUARANTINED no boundary e em `_transition`. Testes: VERIFIED→QUARANTINED via DLQ PASS; via transition/reconcile genéricos DENY; QUARANTINED→qualquer estado DENY; rollback do DLQ ausente coberto por F09.
 - **F13 MEDIUM — scope fail-closed na primitiva:** `_append_event` exige scope completo (3-tupla project/task/workflow) sempre que `run_id` está presente, valida identificadores via `run_scoped` e remove o fallback por run_id+tenant; o caminho sem run permanece para eventos sem execução, conforme contrato interno. Testes diretos na primitiva: escopo correto PASS; ausente/malformado/cruzado (tenant, project, task, workflow) e run inexistente DENY, sem linhas parciais.
 
-Suíte local: 195/195 OK (156 CD-02 + 39 CD-03) no code head. Auditoria independente HIGH_ASSURANCE do HEAD final permanece PENDING.
+Suíte local: 195/195 OK (156 CD-02 + 39 CD-03) no code head. Segurança: root causes Sonar corrigidos sem supressão — S5778 (invocações únicas por bloco assertRaises/precomputadas), S3776 (`_validate_approvals_v3` dividido em validadores de colunas/UNIQUE/índices/FK), S1192 (constante `APPROVALS_V3_FK_ACTION`). Auditoria independente HIGH_ASSURANCE do HEAD final permanece PENDING.
