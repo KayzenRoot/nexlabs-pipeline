@@ -216,6 +216,7 @@ APPROVALS_V3_NULL_RUN_INDEX_SQL = (
     "create unique index idx_approvals_null_run on approvals(approval_id) "
     "where run_id is null"
 )
+APPROVALS_V3_FK_ACTION = "NO ACTION"
 
 
 def _normalized_sql(sql: str) -> str:
@@ -233,7 +234,7 @@ def _index_sql(conn: sqlite3.Connection, name: str) -> str | None:
     return None if row is None else _normalized_sql(row[0] or "")
 
 
-def _validate_approvals_v3(conn: sqlite3.Connection) -> None:
+def _validate_approvals_v3_columns(conn: sqlite3.Connection) -> None:
     specs = tuple(
         (row[1], (row[2] or "").upper(), row[3], row[4], row[5])
         for row in conn.execute("PRAGMA table_info(approvals)")
@@ -245,15 +246,20 @@ def _validate_approvals_v3(conn: sqlite3.Connection) -> None:
     ).fetchone()
     if table_sql is None or "primary key autoincrement" not in _normalized_sql(table_sql[0] or ""):
         raise sqlite3.OperationalError("approvals primary key invalid")
-    index_list = conn.execute("PRAGMA index_list(approvals)").fetchall()
-    composite = False
+
+
+def _validate_approvals_v3_composite_unique(conn: sqlite3.Connection,
+                                            index_list: list) -> None:
     for index in index_list:
         # PRAGMA index_list: (seq, name, unique, origin, partial)
         if (index[3] == "u" and index[2] == 1 and not index[4]
                 and _index_columns(conn, index[1]) == APPROVALS_V3_UNIQUE_COLUMNS):
-            composite = True
-    if not composite:
-        raise sqlite3.OperationalError("approvals composite unique missing")
+            return
+    raise sqlite3.OperationalError("approvals composite unique missing")
+
+
+def _validate_approvals_v3_indexes(conn: sqlite3.Connection,
+                                   index_list: list) -> None:
     indexes = {row[1]: row for row in index_list}
     run_index = indexes.get("idx_approvals_run")
     if (run_index is None or run_index[2] != 0 or run_index[3] != "c"
@@ -268,21 +274,32 @@ def _validate_approvals_v3(conn: sqlite3.Connection) -> None:
             or _index_sql(conn, "idx_approvals_null_run")
             != APPROVALS_V3_NULL_RUN_INDEX_SQL):
         raise sqlite3.OperationalError("approvals null-run index invalid")
-    foreign_keys = conn.execute("PRAGMA foreign_key_list(approvals)").fetchall()
+
+
+def _validate_approvals_v3_foreign_keys(conn: sqlite3.Connection) -> None:
     groups: dict[int, list[tuple]] = {}
-    for row in foreign_keys:
+    for row in conn.execute("PRAGMA foreign_key_list(approvals)").fetchall():
         groups.setdefault(row[0], []).append(row)
-    if len(groups) != 1 or len(next(iter(groups.values()))) != 2:
-        raise sqlite3.OperationalError("approvals foreign key invalid")
-    rows = next(iter(groups.values()))
-    if (rows[0][2] != "runs" or rows[1][2] != "runs"
+    rows = next(iter(groups.values()), ()) if len(groups) == 1 else ()
+    if (len(rows) != 2
+            or rows[0][2] != "runs" or rows[1][2] != "runs"
             or (rows[0][3], rows[0][4]) != ("run_id", "run_id")
             or (rows[1][3], rows[1][4]) != ("tenant_id", "tenant_id")
-            or rows[0][5] != "NO ACTION" or rows[0][6] != "NO ACTION"
-            or rows[1][5] != "NO ACTION" or rows[1][6] != "NO ACTION"):
+            or rows[0][5] != APPROVALS_V3_FK_ACTION
+            or rows[0][6] != APPROVALS_V3_FK_ACTION
+            or rows[1][5] != APPROVALS_V3_FK_ACTION
+            or rows[1][6] != APPROVALS_V3_FK_ACTION):
         raise sqlite3.OperationalError("approvals foreign key invalid")
     if conn.execute("PRAGMA foreign_key_check").fetchall():
         raise sqlite3.OperationalError("approvals foreign key violation")
+
+
+def _validate_approvals_v3(conn: sqlite3.Connection) -> None:
+    index_list = conn.execute("PRAGMA index_list(approvals)").fetchall()
+    _validate_approvals_v3_columns(conn)
+    _validate_approvals_v3_composite_unique(conn, index_list)
+    _validate_approvals_v3_indexes(conn, index_list)
+    _validate_approvals_v3_foreign_keys(conn)
 
 
 def _migrate_v3(conn: sqlite3.Connection) -> None:

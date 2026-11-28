@@ -108,6 +108,12 @@ class TestLedger(Ledger):
         )
 
 
+def _open_and_close(path):
+    """Single possibly-failing invocation: open and immediately close."""
+    ledger = TestLedger(path)
+    ledger.close()
+
+
 def make_v2_ledger(path, *, partial_v3=False, event_risk="STANDARD",
                    risk_column_without_version=False):
     """Build a synthetic schema-2 ledger with duplicate legacy approval ids."""
@@ -1121,8 +1127,7 @@ class LedgerIntegrityTests(unittest.TestCase):
                             self.assertEqual(ledger.integrity(), "ok")
                     else:
                         with self.assertRaises(Exception):
-                            ledger = TestLedger(path)
-                            ledger.close()
+                            _open_and_close(path)
                         conn = sqlite3.connect(path)
                         version = conn.execute(
                             "SELECT MAX(version) FROM schema_migrations"
@@ -1285,9 +1290,10 @@ class LedgerIntegrityTests(unittest.TestCase):
                 self.assertEqual(ledger.run("run-1")["state"], "VERIFIED")
                 with self.assertRaises(SecurityError):
                     ledger.transition("run-1", "QUARANTINED")
+                verified_revision = ledger.run("run-1")["revision"]
                 with self.assertRaises(SecurityError):
                     ledger._transition("run-1", "tenant-1", "QUARANTINED", None, NOW,
-                                       ledger.run("run-1")["revision"])
+                                       verified_revision)
                 ledger.dead_letter("run-1", "INTEGRITY_FAILURE", "ref-sanitized", NOW)
                 self.assertEqual(ledger.run("run-1")["state"], "QUARANTINED")
                 with self.assertRaises(SecurityError):
@@ -1328,10 +1334,11 @@ class LedgerIntegrityTests(unittest.TestCase):
                 self.assertEqual(ledger.counts()["dlq"], 0)
                 ledger.dead_letter("run-1", "INTEGRITY_FAILURE", "ref-sanitized", NOW)
                 self.assertEqual(ledger.run("run-1")["state"], "QUARANTINED")
+                quarantined_revision = ledger.run("run-1")["revision"]
                 with self.assertRaises(SecurityError):
                     bypass_reconcile.reconcile(
                         "run-1", "QUEUED", "evidence-1", NOW,
-                        expected_revision=ledger.run("run-1")["revision"],
+                        expected_revision=quarantined_revision,
                         payload_sha256=PAYLOAD,
                     )
                 self.assertEqual(ledger.run("run-1")["state"], "QUARANTINED")
