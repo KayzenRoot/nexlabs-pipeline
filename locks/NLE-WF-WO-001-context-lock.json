@@ -4,8 +4,8 @@
  "status": "CANDIDATE_PENDING_CD03_INDEPENDENT_AUDIT",
  "base_sha": "04724af867659e278210489c8ba91fc6344e3fb1",
  "base_tree_sha": "d0f135f2ba896a5fe22f21610bae78f025c0650e",
- "head_at_context_capture": "a39d845c112e527976aac41f1984f9b007b486ec",
- "head_note": "Code head a39d845 contains Correction Delta 03 (F08-F13) plus Sonar root-cause fixes. This lock/evidence commit is the final PR HEAD; its exact SHA and CI are read back externally by exact SHA on GitHub and recorded in the PR body and the final report. The tenth independent audit returned CORRECTION REQUIRED at 24fde2c (findings F07-F13); no approved audit is referenced. Independent audit of this new HEAD is PENDING.",
+ "head_at_context_capture": "531a9208c70c73546bcb8f927a14fca2ef70ec57",
+ "head_note": "Code head 531a920 contains Correction Delta 04 (F07/F10/F11 from the eleventh audit; F08/F09/F12/F13 approved and preserved). This lock/evidence commit is the final PR HEAD; its exact SHA and CI are read back externally by exact SHA on GitHub and recorded in the PR body and the final report. No approved audit is referenced; the independent audit of this new HEAD is PENDING.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
@@ -68,17 +68,17 @@
   "workflow/compiler.py": "07f62fd94a4d435683eb01e00e10fa0cfa16ab9b",
   "workflow/contracts.py": "4f772f001f3cd217bff7d7afc5a88908346ef876",
   "workflow/ledger.py": "46a1ce1c2be53b503ec5232cf545c37b4d54b3a4",
-  "workflow/migrations.py": "77a7ae6ff72ce3364b374c4321668d185f33c3ad",
+  "workflow/migrations.py": "cf0ea85dc6dc3b2e26507272a2cb62d923a1468b",
   "workflow/README.md": "800f0488f07c8324c0d8395e102ad2b47a86fc3f",
   "workflow/schemas/event-v1.json": "a298d638d6b5fb3f4200b71e85e6f42f269c9bf6",
   "workflow/schemas/run-v1.json": "9431f10c0dfd43c6e9ef5e6a52dac794639fd3f1",
   "workflow/schemas/command-v1.json": "bf7709bcd6150a546c903509bc7bb3e85773db55",
   "tests/test_workflow_controls.py": "24c688ae81ba47e2a618953642c52847343ab8fc",
-  "tests/test_workflow_adversarial.py": "da2f7b55b35374ff0e02ad9a0a6f79ed11c7f80d",
+  "tests/test_workflow_adversarial.py": "e34bdd0ebecbb43ef6cc51106d7a9c60ee67e81b",
   "work-orders/NLE-WF-WO-001.md": "568bb1d4957409f949e55fc8a7b737ca8ecaf6a8",
   ".github/workflows/docs-validation.yml": "408563c28641d47694720f6b7c172052216fd553",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "09f6efe250432f93b5503c6dddb9ad210a57146f",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "769567e9ee174eb7686241b4afd99e9af46b7af6",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "3ddff3583935c6b05997bc8c303d5ce529d3be1b",
   "workflow/outcomes.py": "c0b3a0a7941f11326304676ca60792051d461552",
   "workflow/schema_validation.py": "7e22c1ec486fdb55ae52aca53fbd98d69ed56ef1",
   "workflow/schemas/plan-v1.json": "a0a59e6b0837e2a6fa3ee07cf5f9d0c597d80507"
@@ -91,17 +91,17 @@
   "workflow/compiler.py": "223a8f29dee4fc927f0526e8b509f1e3ef98189985f05b341a739252770245c7",
   "workflow/contracts.py": "fe2f660f1c1842b47dae86c13158b2b2e381f783cb7b2f627e653ec633fe12e9",
   "workflow/ledger.py": "b15aaacaa60c10c45793f5f821eb66bb99bf0d359e25b46e25e4d1d1d020b670",
-  "workflow/migrations.py": "30dc1b677819c896197d2ad560dc0613d50fe0be6742dae8e0d8280d716855c0",
+  "workflow/migrations.py": "c4d6e26bace3d99d2d97b8b940df0c5d1aed0910f8fd6becde2c041357e7b14f",
   "workflow/README.md": "9defdf16f569f098543d68c9891cf3ed2292ef9d4f8d4af14fd6ecd84f4c753f",
   "workflow/schemas/event-v1.json": "fc6035557d00b0e7934e3ecbbd644e945e0e77d0a0bb0a275c45f02fc11df2fd",
   "workflow/schemas/run-v1.json": "18d1899b36ff3803b4e72f6c12fa66a2987fe0b888a2fec96f3aa6b06e836d15",
   "workflow/schemas/command-v1.json": "93506be469ebe9017362839f8cbc7adb050560f89bb07cad9586415bb2a1db06",
   "tests/test_workflow_controls.py": "3ece4bfed8da55e3716e3db62e66e9dcf429cdf5da0cc18c7d0b44a0e6ca421b",
-  "tests/test_workflow_adversarial.py": "1075c45e947a77afc4d3be496e9e19d565c1b7a4be17583ccc07d97018833938",
+  "tests/test_workflow_adversarial.py": "cb2e8f23749e772c04c06afbe2f486c6e324e2c9872ef1145e6f3f1170d6c98c",
   "work-orders/NLE-WF-WO-001.md": "ecc0bb386c00974d86e872787cf8837ff873114d778714fd25f53735ce36112c",
   ".github/workflows/docs-validation.yml": "8e53cad49db3854a9cd4bcb603f2b89639ff5d3be0724236f3140400141a409e",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "37d804981e98ffcca94095d78f5d6e0febd6f11b894e8e2800a01b31431ab16d",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "4e4a907543a1ec7428e9d76f20453b5bde72ec820a228b8ef08b6c809671bd79",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "a53fd6c0c1b0618b3eb48865b3dabcbeb265028b31285e2ee126389d54386823",
   "workflow/outcomes.py": "148462c39cf3f93f6fd7f6d8e4be549be4fc04ddc21bc227bb7784e831732eb8",
   "workflow/schema_validation.py": "4696501471740b6cb7521a080ca568504c0fe66bbbe5448323f2a63c0f2641be",
   "workflow/schemas/plan-v1.json": "06490e849aeff0dc1f8e66b6ec379802fe135d2dd4c584d3f8b38afed76d69f3"
@@ -110,7 +110,7 @@
   "canonical_base": 24,
   "implementation_cd03": 21
  },
- "fingerprint_status": "BASE_AND_CD03_DELTA03_SETS_RECALCULATED_AT_FINAL_CODE_HEAD",
+ "fingerprint_status": "BASE_AND_CD03_DELTA04_SETS_RECALCULATED_AT_FINAL_CODE_HEAD",
  "tests": {
   "full_windows": "195/195 OK (156 CD-02 + 39 CD-03)",
   "workflow_verify": "PASS",
@@ -144,13 +144,13 @@
   "grants": 0
  },
  "ci": {
-  "code_head": "a39d845c112e527976aac41f1984f9b007b486ec",
-  "code_head_run_id": 46159239471,
-  "code_head_run_note": "Only the four Context Lock gate-tests fail (expected: the lock at that commit still fingerprints the previous HEAD); all other Linux and Windows tests pass. Delta-03 chain: 46157620690 (d2a2c90, gate plus Linux SemLock._rebuild FileNotFoundError for the Barrier(1) crash worker, fixed by READY handshake without shared Barrier), 46158146428 (2805912, gate only), 46158545728 (111d030 intermediate docs head, SUCCESS).",
+  "code_head": "531a9208c70c73546bcb8f927a14fca2ef70ec57",
+  "code_head_run_id": 46162751744,
+  "code_head_run_note": "Only the four Context Lock gate-tests fail (expected: the lock at that commit still fingerprints the previous HEAD); all other Linux and Windows tests pass. Delta-03 chain: 46157620690 (d2a2c90), 46158146428 (2805912), 46158545728 (111d030, SUCCESS), 46159239471 (a39d845); Delta-03 final docs head 1f25d01 run 46159442073 SUCCESS (read back by exact SHA).",
+  "delta03_final_docs_head": "1f25d01be8b5c2a20032507acf57b0c14ce583c8",
+  "delta03_final_docs_run_id": 46159442073,
   "delta02_docs_head": "24fde2c3afdf5f07aba2ab1b2e437e65cd14117d",
   "delta02_docs_run_id": 46152110904,
-  "delta02_code_head": "53c2ca017be7b9b279954e9d5ac1c05e29a2e5ef",
-  "delta02_code_run_id": 46151975227,
   "final_evidence_head": "COMMIT_CONTAINING_THIS_LOCK",
   "final_head_note": "CI of the final docs HEAD is verified by external read-back on the exact SHA and recorded in the PR body and the final report.",
   "sonar": "0_open_issues_quality_gate_passed_final_readback"
@@ -169,10 +169,9 @@
   "model_calls": false
  },
  "blockers": [
-  "Independent HIGH_ASSURANCE audit of the new final docs HEAD pending",
-  "CI read-back of the docs-only evidence commit pending (external by exact SHA)"
+  "Independent HIGH_ASSURANCE audit of the new final docs HEAD pending"
  ],
- "next_action": "Push the docs-only Correction Delta 03 evidence commit, read back CI on the exact SHA, update the PR body, then obtain an independent HIGH_ASSURANCE audit of the exact final HEAD. No merge, checkpoint, VPS, runtime, agents, models or spend.",
+ "next_action": "Obtain an independent HIGH_ASSURANCE audit of the exact final HEAD (CI already read back by exact SHA and recorded in the PR body and the final report). No merge, checkpoint, VPS, runtime, agents, models or spend.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
@@ -181,13 +180,13 @@
   "CI/Sonar/ECC or audit state changes"
  ],
  "f07_f13": {
-  "F07": "LOCK_EVIDENCE_HEAD_CI_COHERENCE_CORRECTED",
-  "F08": "APPEND_TERMINAL_AND_QUARANTINED_DENIED_BOUNDARY_AND_TX",
-  "F09": "DLQ_CANCELS_PENDING_OUTBOX_ATOMICALY_WITH_AUDIT",
-  "F10": "MIGRATION_V3_VALIDATES_COLUMNS_UNIQUE_INDEXES_FK_BY_PRAGMA",
-  "F11": "MULTIPROCESS_READY_HANDSHAKE_AND_SHARED_BARRIER",
-  "F12": "VERIFIED_TO_QUARANTINED_ONLY_VIA_DEAD_LETTER",
-  "F13": "APPEND_PRIMITIVE_REQUIRES_COMPLETE_SCOPE"
+  "F08": "APPROVED_BY_ELEVENTH_AUDIT_PRESERVED",
+  "F09": "APPROVED_BY_ELEVENTH_AUDIT_PRESERVED",
+  "F12": "APPROVED_BY_ELEVENTH_AUDIT_PRESERVED",
+  "F13": "APPROVED_BY_ELEVENTH_AUDIT_PRESERVED",
+  "F07": "BLOCKERS_NEXT_ACTION_EVIDENCE_PR_TITLE_RECONCILED_DELTA04",
+  "F10": "CANONICAL_DDL_EQUALITY_CONFLICT_COLLATION_TABLE_XINFO_DELTA04",
+  "F11": "DETERMINISTIC_MULTIPROCESS_RECOVERY_OUTCOMES_DELTA04"
  },
  "audit_history": [
   {
@@ -201,6 +200,23 @@
     "F09",
     "F10",
     "F11",
+    "F12",
+    "F13"
+   ]
+  },
+  {
+   "round": 11,
+   "audited_head": "1f25d01be8b5c2a20032507acf57b0c14ce583c8",
+   "code_head": "a39d845c112e527976aac41f1984f9b007b486ec",
+   "verdict": "CORRECTION_REQUIRED",
+   "findings": [
+    "F07",
+    "F10",
+    "F11"
+   ],
+   "approved_findings": [
+    "F08",
+    "F09",
     "F12",
     "F13"
    ]

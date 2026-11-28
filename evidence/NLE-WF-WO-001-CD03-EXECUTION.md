@@ -84,6 +84,8 @@ Status: **CANDIDATE_PENDING_CD03_INDEPENDENT_AUDIT**
 
 - Correction Delta 02: code head `53c2ca017be7b9b279954e9d5ac1c05e29a2e5ef` run **46151975227** e docs head `24fde2c3afdf5f07aba2ab1b2e437e65cd14117d` run **46152110904** — ambos SUCCESS (Linux 187 testes + Windows); Sonar 0; Socket/ECC PASS.
 - Correction Delta 03, cadeia de code heads: `d2a2c90` (run **46157620690** — gate de lock + `FileNotFoundError` de `SemLock._rebuild` no Linux ao reconstruir `Barrier(1)` do worker de crash, corrigido com ready handshake sem barrier no cenário F); `2805912` (run **46158146428** — apenas gate de lock); `111d030` (docs intermediário, run **46158545728** — SUCCESS completo, 195 testes Linux, scanner 497/0); `a39d845` (run **46159239471** — apenas gate de lock, correções de causa raiz Sonar S5778/S3776/S1192).
+- Correction Delta 03, HEAD documental final `1f25d01be8b5c2a20032507acf57b0c14ce583c8`: run **46159442073** — SUCCESS, dois jobs e todos os steps (lido por SHA no GitHub); Sonar 0 issues; Socket/ECC PASS.
+- Correction Delta 04, code head `531a9208c70c73546bcb8f927a14fca2ef70ec57`: run **46162751744** — apenas os quatro gate-tests do Context Lock (esperado pre-docs; lock ainda vinculado ao HEAD anterior); demais testes Linux/Windows passam.
 - O CI do HEAD documental final (commit que contém este lock) é verificado por read-back no SHA exato no GitHub e registrado no corpo da PR e no relatório externo; não é embutido no lock.
 - SonarCloud: 0 issues abertas e Quality Gate passed na leitura final por SHA; correções de causa raiz sem supressão.
 - Nenhum ruleset, proteção da main ou gate foi alterado.
@@ -94,12 +96,12 @@ Status: **CANDIDATE_PENDING_CD03_INDEPENDENT_AUDIT**
 |---|---|
 | AC01 Context Lock/base/364/fingerprints | PASS local; lock CD-03 pendente do commit |
 | AC02 Event Contract | PASS |
-| AC03 Run Contract/ledger/migrações (v3 integral) | PASS |
+| AC03 Run Contract/ledger/migrações (v3 semântica integral) | PASS |
 | AC04 estados (inclui VERIFIED→QUARANTINED) | PASS |
 | AC05 autorização/escopo (primitiva fail-closed) | PASS |
 | AC06 aprovação/nonce | PASS offline |
 | AC07 atomicidade | PASS |
-| AC08 concorrência/leases (multiprocesso sincronizado) | PASS |
+| AC08 concorrência/leases (multiprocesso sincronizado, resultados determinísticos) | PASS |
 | AC09 recovery/retry | PASS |
 | AC10 outbox/DLQ (append terminal + invalidação) | PASS |
 | AC11 C12 | PASS |
@@ -172,3 +174,13 @@ Auditoria independente HIGH_ASSURANCE no HEAD `24fde2c3afdf5f07aba2ab1b2e437e65c
 - **F13 MEDIUM — scope fail-closed na primitiva:** `_append_event` exige scope completo (3-tupla project/task/workflow) sempre que `run_id` está presente, valida identificadores via `run_scoped` e remove o fallback por run_id+tenant; o caminho sem run permanece para eventos sem execução, conforme contrato interno. Testes diretos na primitiva: escopo correto PASS; ausente/malformado/cruzado (tenant, project, task, workflow) e run inexistente DENY, sem linhas parciais.
 
 Suíte local: 195/195 OK (156 CD-02 + 39 CD-03) no code head. Segurança: root causes Sonar corrigidos sem supressão — S5778 (invocações únicas por bloco assertRaises/precomputadas), S3776 (`_validate_approvals_v3` dividido em validadores de colunas/UNIQUE/índices/FK), S1192 (constante `APPROVALS_V3_FK_ACTION`). Auditoria independente HIGH_ASSURANCE do HEAD final permanece PENDING.
+
+## 14. Correction Delta 04 (F07/F10/F11 da décima primeira auditoria)
+
+A décima primeira auditoria independente HIGH_ASSURANCE no HEAD `1f25d01be8b5c2a20032507acf57b0c14ce583c8` (code head `a39d845`) emitiu CORRECTION REQUIRED com F07/F10/F11 e **aprovou** F08, F09, F12 e F13 (preservados sem alteração). Correções no mesmo WO/PR, code head `531a9208c70c73546bcb8f927a14fca2ef70ec57`:
+
+- **F07 LOW — documentação reconciliada:** o CI do HEAD documental final do Delta 03 `1f25d01` está registrado explicitamente como run **46159442073** (SUCCESS, dois jobs completos, lido por SHA no GitHub); Context Lock sem blockers de push/read-back já realizados — o único blocker restante é a auditoria independente; `next_action` restrito à auditoria; título da PR alinhado a CD-03.
+- **F10 HIGH — DDL v3 validado semanticamente:** `_validate_approvals_v3_columns` compara o SQL normalizado completo do `sqlite_master` com o DDL canônico (`APPROVALS_V3_TABLE` renomeado), fixando a política de conflito default ABORT (sem `ON CONFLICT REPLACE/IGNORE`) e collations BINARY; `PRAGMA table_xinfo` confirma ausência de colunas ocultas/geradas fora das 23; os checks PRAGMA (colunas/UNIQUE/índices/FK) permanecem como defesa em profundidade. Fixtures adversariais novas: `UNIQUE ... ON CONFLICT REPLACE`, `ON CONFLICT IGNORE` e `approval_id TEXT COLLATE NOCASE NOT NULL` — todas falham fechado sem registrar versão (rollback integral); schema válido migra.
+- **F11 MEDIUM — resultados determinísticos do recovery multiprocesso:** `test_process_recovery_has_single_transition` exige exatamente um `RETRY:1` e três `RETRY:0`, rejeita qualquer `ERROR`, `DENIED`, `STORAGE_ERROR` ou resultado inesperado, mantém exitcodes 0 e valida `integrity()` e `PRAGMA foreign_key_check` vazios.
+
+Suíte local no code head Delta 04: 195/195 OK. Auditoria independente HIGH_ASSURANCE do novo HEAD final permanece PENDING.
