@@ -86,6 +86,8 @@ Status: **CANDIDATE_PENDING_CD03_INDEPENDENT_AUDIT**
 - Correction Delta 03, cadeia de code heads: `d2a2c90` (run **46157620690** — gate de lock + `FileNotFoundError` de `SemLock._rebuild` no Linux ao reconstruir `Barrier(1)` do worker de crash, corrigido com ready handshake sem barrier no cenário F); `2805912` (run **46158146428** — apenas gate de lock); `111d030` (docs intermediário, run **46158545728** — SUCCESS completo, 195 testes Linux, scanner 497/0); `a39d845` (run **46159239471** — apenas gate de lock, correções de causa raiz Sonar S5778/S3776/S1192).
 - Correction Delta 03, HEAD documental final `1f25d01be8b5c2a20032507acf57b0c14ce583c8`: run **46159442073** — SUCCESS, dois jobs e todos os steps (lido por SHA no GitHub); Sonar 0 issues; Socket/ECC PASS.
 - Correction Delta 04, code head `531a9208c70c73546bcb8f927a14fca2ef70ec57`: run **46162751744** — apenas os quatro gate-tests do Context Lock (esperado pre-docs; lock ainda vinculado ao HEAD anterior); demais testes Linux/Windows passam.
+- Correction Delta 04, HEAD documental final `da5dd95e802340a11c71b5a30f82e085b5daeec7`: run **46163052490** — SUCCESS, dois jobs e todos os steps (195 testes Linux; Source Pack 364; scanner 497/0), lido por SHA no GitHub; Sonar 0 issues; Socket/ECC PASS.
+- Correction Delta 05, code head `252689c5f9123e64544b790f3e65c4339b2e44a2`: run **46263944209** — apenas os quatro gate-tests do Context Lock (esperado pre-docs); demais testes Linux/Windows passam.
 - O CI do HEAD documental final (commit que contém este lock) é verificado por read-back no SHA exato no GitHub e registrado no corpo da PR e no relatório externo; não é embutido no lock.
 - SonarCloud: 0 issues abertas e Quality Gate passed na leitura final por SHA; correções de causa raiz sem supressão.
 - Nenhum ruleset, proteção da main ou gate foi alterado.
@@ -96,7 +98,7 @@ Status: **CANDIDATE_PENDING_CD03_INDEPENDENT_AUDIT**
 |---|---|
 | AC01 Context Lock/base/364/fingerprints | PASS local; lock CD-03 pendente do commit |
 | AC02 Event Contract | PASS |
-| AC03 Run Contract/ledger/migrações (v3 semântica integral) | PASS |
+| AC03 Run Contract/ledger/migrações (v3 semântica integral, legado canônico explícito) | PASS |
 | AC04 estados (inclui VERIFIED→QUARANTINED) | PASS |
 | AC05 autorização/escopo (primitiva fail-closed) | PASS |
 | AC06 aprovação/nonce | PASS offline |
@@ -184,3 +186,13 @@ A décima primeira auditoria independente HIGH_ASSURANCE no HEAD `1f25d01be8b5c2
 - **F11 MEDIUM — resultados determinísticos do recovery multiprocesso:** `test_process_recovery_has_single_transition` exige exatamente um `RETRY:1` e três `RETRY:0`, rejeita qualquer `ERROR`, `DENIED`, `STORAGE_ERROR` ou resultado inesperado, mantém exitcodes 0 e valida `integrity()` e `PRAGMA foreign_key_check` vazios.
 
 Suíte local no code head Delta 04: 195/195 OK. Auditoria independente HIGH_ASSURANCE do novo HEAD final permanece PENDING.
+
+## 15. Correction Delta 05 (F10-R1 + provas F10 da décima segunda auditoria)
+
+A décima segunda auditoria independente HIGH_ASSURANCE no HEAD `da5dd95e802340a11c71b5a30f82e085b5daeec7` (code head `531a920`) emitiu CORRECTION REQUIRED com F10 residual (HIGH + evidência) e **aprovou** F07, F08, F09, F11, F12 e F13 (preservados sem alteração). Correções no mesmo WO/PR, code head `252689c5f9123e64544b790f3e65c4339b2e44a2`:
+
+- **F10-R1 HIGH — reconhecimento fail-closed do schema legado:** `_migrate_v3` agora exige o **schema legado canônico exato** antes de qualquer operação destrutiva — `_canonical_legacy_approvals_ddl()` deriva o DDL canônico do `MIGRATION_1` verbatim (igualdade normalizada com o `sqlite_master`), `APPROVALS_LEGACY_COLUMN_SPECS` confere as 11 colunas em ordem com tipo/NOT NULL/posições da PK composta e `PRAGMA table_xinfo` nega colunas ocultas/geradas; `approvals_v3` residual ao lado de `approvals` é tratado como **schema misto rejeitado** (`approvals mixed schema`); v3 com coluna comum adicional, v3+coluna gerada e schemas mistos/parciais/novos são rejeitados **antes** de DROP/COPY/substituição; a projeção LEGACY só roda sobre o schema legado canônico comprovado; o caminho de retomada do v3 válido é preservado (pré-validação `_validate_approvals_v3_columns` antes do drop de artefatos) e a retomada do rename (`approvals_v3` pré-existente) valida colunas/xinfo antes do rename. Atomicidade/rollback integral mantidos (migração transacional; falha não registra versão).
+- **F10 provas adversariais populadas:** nova fixture `_make_populated_v3` (row de aprovação com actor/project/task/workflow/risk HIGH_ASSURANCE/policy_epoch 7/nonce/evidências originais) e `_migration_snapshot` (tabelas, DDL, linhas, índices, foreign_key_check, integrity, versão). Cenários rejeitados com mensagem específica e snapshot **antes/depois idênticos**: `ON CONFLICT REPLACE`, `ON CONFLICT IGNORE`, `COLLATE NOCASE`, `COLLATE RTRIM`, coluna **gerada** adicional (`GENERATED ALWAYS AS ... VIRTUAL`), coluna comum adicional em v3, schema parcialmente migrado (11 legados + actor/project) populado. `assertRaisesRegex` específico — nenhum `assertRaises(Exception)` genérico como prova; os dois testes de v3 parcial também foram endurecidos para a mensagem exata.
+- **Provas de preservação:** `test_canonical_legacy_migration_preserves_source_values` (conversão legítima preserva approval_id/run/tenant/approver/action/payload/policy/nonce/expires/result/created_at e aplica a projeção LEGACY canônica por linha); `test_v3_resume_preserves_populated_rows` (retomada v3 mantém linhas/DDL/integrity/FK e não deixa `approvals_v3`); `test_canonical_v3_rejects_duplicate_approval` (duplicata `(approval_id, run_id, tenant_id)` no schema canônico gera `IntegrityError` sem substituir nem ignorar silenciosamente o registro — actor intruso não entra).
+- **Fixture mista do test antigo alinhada:** `make_v2_ledger(partial_v3=True)` + legado agora é rejeitado como schema misto com dados e DDL preservados (comportamento antigo de limpeza silenciosa era o próprio defeito auditado).
+- Suíte local no code head Delta 05: **199/199 OK** (195 + 4 testes novos). Auditoria independente HIGH_ASSURANCE do novo HEAD final permanece PENDING.
