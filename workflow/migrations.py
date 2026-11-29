@@ -261,15 +261,12 @@ APPROVALS_LEGACY_COLUMN_SPECS = (
 )
 
 
-def _validate_canonical_legacy_approvals(conn: sqlite3.Connection,
-                                         tables: set[str]) -> None:
-    """Fail closed on unknown, mixed, partial or newer approvals shapes.
+def _validate_canonical_legacy_approvals(conn: sqlite3.Connection) -> None:
+    """Fail closed on unknown, partial or newer legacy approvals shapes.
 
-    Runs before any DROP/COPY/substitution so no destructive operation sees
-    an unrecognized schema.
+    The dual-table state classification rejects mixed and absent states
+    before this validator runs, prior to any destructive operation.
     """
-    if "approvals_v3" in tables:
-        raise sqlite3.OperationalError("approvals mixed schema")
     info = conn.execute("PRAGMA table_xinfo(approvals)").fetchall()
     specs = tuple(
         (row[1], (row[2] or "").upper(), row[3], row[4], row[5]) for row in info
@@ -370,40 +367,55 @@ def _validate_approvals_v3(conn: sqlite3.Connection) -> None:
     _validate_approvals_v3_foreign_keys(conn)
 
 
+def _classify_approvals_state(conn: sqlite3.Connection, tables: set[str]) -> str:
+    """Classify the approvals dual-table state, mutually exclusive and fail-closed.
+
+    Coexistence of both tables is rejected here, before any DROP, COPY,
+    RENAME or substitution; no table is discarded even when empty and no
+    authority or merge between tables is inferred.
+    """
+    has_primary = "approvals" in tables
+    has_secondary = "approvals_v3" in tables
+    if has_primary and has_secondary:
+        raise sqlite3.OperationalError("approvals mixed schema")
+    if not has_primary and not has_secondary:
+        raise sqlite3.OperationalError("approvals table unavailable")
+    if has_primary:
+        if _columns(conn, "approvals") == set(APPROVALS_V3_REQUIRED_COLUMNS):
+            return "APPROVALS_V3_CANONICAL"
+        _validate_canonical_legacy_approvals(conn)
+        return "APPROVALS_LEGACY_CANONICAL"
+    _validate_preexisting_approvals_v3(conn)
+    return "APPROVALS_V3_RECOVERABLE"
+
+
 def _migrate_v3(conn: sqlite3.Connection) -> None:
-    tables = _tables(conn)
-    if "approvals" not in tables:
-        if "approvals_v3" not in tables:
-            raise sqlite3.OperationalError("approvals table unavailable")
-        _validate_preexisting_approvals_v3(conn)
+    state = _classify_approvals_state(conn, _tables(conn))
+    if state == "APPROVALS_LEGACY_CANONICAL":
+        conn.execute(APPROVALS_V3_TABLE)
+        conn.execute(
+            "INSERT INTO approvals_v3("
+            "approval_id,run_id,tenant_id,actor_id,approver_id,approver_role,action,"
+            "target_id,project_id,task_id,workflow_id,risk,payload_sha256,policy_sha256,"
+            "policy_epoch,nonce,evidence_refs_json,max_spend_usd,issued_at,expires_at,"
+            "result,created_at) "
+            "SELECT approval_id,run_id,tenant_id,'LEGACY-ACTOR',approver_id,'OWNER',"
+            "action,run_id,'LEGACY-PROJECT','LEGACY-TASK','LEGACY-WORKFLOW','STANDARD',"
+            "payload_sha256,policy_sha256,1,nonce,'[\"LEGACY-EVIDENCE\"]','0',"
+            "created_at,expires_at,result,created_at FROM approvals"
+        )
+        conn.execute("DROP TABLE approvals")
         conn.execute("ALTER TABLE approvals_v3 RENAME TO approvals")
         for statement in APPROVALS_V3_INDEXES:
             conn.execute(statement)
         _validate_approvals_v3(conn)
         return
-    columns = _columns(conn, "approvals")
-    if columns == set(APPROVALS_V3_REQUIRED_COLUMNS):
+    if state == "APPROVALS_V3_CANONICAL":
         _validate_approvals_v3_columns(conn)
-        conn.execute("DROP TABLE IF EXISTS approvals_v3")
         for statement in APPROVALS_V3_INDEXES:
             conn.execute(statement)
         _validate_approvals_v3(conn)
         return
-    _validate_canonical_legacy_approvals(conn, tables)
-    conn.execute("DROP TABLE IF EXISTS approvals_v3")
-    conn.execute(APPROVALS_V3_TABLE)
-    conn.execute(
-        "INSERT INTO approvals_v3("
-        "approval_id,run_id,tenant_id,actor_id,approver_id,approver_role,action,"
-        "target_id,project_id,task_id,workflow_id,risk,payload_sha256,policy_sha256,"
-        "policy_epoch,nonce,evidence_refs_json,max_spend_usd,issued_at,expires_at,"
-        "result,created_at) "
-        "SELECT approval_id,run_id,tenant_id,'LEGACY-ACTOR',approver_id,'OWNER',"
-        "action,run_id,'LEGACY-PROJECT','LEGACY-TASK','LEGACY-WORKFLOW','STANDARD',"
-        "payload_sha256,policy_sha256,1,nonce,'[\"LEGACY-EVIDENCE\"]','0',"
-        "created_at,expires_at,result,created_at FROM approvals"
-    )
-    conn.execute("DROP TABLE approvals")
     conn.execute("ALTER TABLE approvals_v3 RENAME TO approvals")
     for statement in APPROVALS_V3_INDEXES:
         conn.execute(statement)
