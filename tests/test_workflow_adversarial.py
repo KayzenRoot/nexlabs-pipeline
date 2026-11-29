@@ -28,7 +28,8 @@ from workflow.contracts import (
 )
 from workflow.ledger import Ledger
 from workflow.migrations import (
-    APPROVALS_V3_TABLE, MIGRATION_1, MIGRATION_2, SCHEMA_VERSION,
+    APPROVALS_LEGACY_TABLE_DDL, APPROVALS_V3_TABLE, MIGRATION_1, MIGRATION_2,
+    SCHEMA_VERSION, _sqlite_identifier,
 )
 from workflow.schema_validation import validate_document
 
@@ -114,6 +115,66 @@ def _open_and_close(path):
     ledger.close()
 
 
+V3_INSERT_TEMPLATE = (
+    "INSERT INTO approvals_v3(approval_id,run_id,tenant_id,actor_id,approver_id,"
+    "approver_role,action,target_id,project_id,task_id,workflow_id,risk,"
+    "payload_sha256,policy_sha256,policy_epoch,nonce,evidence_refs_json,"
+    "max_spend_usd,issued_at,expires_at,result,created_at) "
+    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+)
+LEGACY_INSERT_TEMPLATE = (
+    "INSERT INTO approvals(approval_id,run_id,tenant_id,approver_id,action,"
+    "payload_sha256,policy_sha256,nonce,expires_at,result,created_at) "
+    "VALUES(?,?,?,?,?,?,?,?,?,?,?)"
+)
+V3_SECONDARY_ROW = (
+    "approval-secondary", "legacy-run-1", "tenant-1",
+    "actor-secondary", "approver-secondary", "OWNER",
+    "workflow.run.create", "target-secondary", "project-secondary",
+    "task-secondary", "workflow-secondary", "HIGH_ASSURANCE",
+    "payload-secondary", "policy-secondary", 7, "nonce-secondary",
+    '["evidence-secondary"]', "0",
+    "2026-11-01T00:00:00+00:00", "2026-11-02T00:00:00+00:00",
+    "AUTHORIZED_INTERNAL_ONLY", "2026-11-01T00:00:00+00:00",
+)
+V3_CONFLICTING_PRIMARY_ROW = (
+    "approval-original", "legacy-run-1", "tenant-1", "actor-original",
+    "approver-original", "OWNER", "workflow.run.create", "target-original",
+    "project-original", "task-original", "workflow-original", "HIGH_ASSURANCE",
+    "payload-original", "policy-original", 7, "nonce-original",
+    '["evidence-original"]', "0", "2026-11-01T00:00:00+00:00",
+    "2026-11-02T00:00:00+00:00", "AUTHORIZED_INTERNAL_ONLY",
+    "2026-11-01T00:00:00+00:00",
+)
+V3_CONFLICTING_SECONDARY_ROW = (
+    "approval-original", "legacy-run-1", "tenant-1", "actor-intruder",
+    "approver-intruder", "OWNER", "workflow.run.create", "target-intruder",
+    "project-intruder", "task-intruder", "workflow-intruder", "STANDARD",
+    "payload-intruder", "policy-intruder", 1, "nonce-intruder",
+    '["evidence-intruder"]', "0", "2026-11-01T00:00:00+00:00",
+    "2026-11-02T00:00:00+00:00", "AUTHORIZED_INTERNAL_ONLY",
+    "2026-11-01T00:00:00+00:00",
+)
+LEGACY_CASED_ROW = (
+    "approval-cased", "legacy-run-1", "tenant-1", "approver-cased",
+    "workflow.run.create", PAYLOAD, POLICY, "nonce-cased",
+    (NOW + timedelta(hours=1)).isoformat(), "AUTHORIZED_INTERNAL_ONLY",
+    NOW.isoformat(),
+)
+
+
+def _insert_v3_row(conn, name, row):
+    """Insert into a v3-shaped table using a constant-template SQL string."""
+    conn.execute(V3_INSERT_TEMPLATE.replace("INTO approvals_v3", f"INTO {name}", 1),
+                 row)
+
+
+def _insert_legacy_row(conn, name, row):
+    """Insert into a legacy-shaped table using a constant-template SQL string."""
+    conn.execute(LEGACY_INSERT_TEMPLATE.replace("INTO approvals", f"INTO {name}", 1),
+                 row)
+
+
 V3_POPULATED_ROW = (
     "approval-original", None, "tenant-1", "actor-original", "approver-original",
     "OWNER", "workflow.run.create", "target-original", "project-original",
@@ -125,41 +186,62 @@ V3_POPULATED_ROW = (
 
 
 def _migration_snapshot(path):
-    """Full pre/post migration state: tables, DDL, rows, constraints, data."""
+    """Full pre/post migration state of both approvals tables.
+
+    Tables are located with SQLite ASCII case-insensitive identifier
+    semantics, and the real stored names, DDL, rows and indexes are captured.
+    """
     conn = sqlite3.connect(path)
     try:
+        tables = sorted(
+            row[0] for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"))
+        primary = [name for name in tables
+                   if _sqlite_identifier(name) == "approvals"]
+        secondary = [name for name in tables
+                     if _sqlite_identifier(name) == "approvals_v3"]
+        primary_name = primary[0] if primary else None
+        secondary_name = secondary[0] if secondary else None
+
+        def table_sql(name):
+            if name is None:
+                return None
+            row = conn.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name=?",
+                (name,)).fetchone()
+            return row[0] if row else None
+
+        def table_rows(name):
+            if name is None:
+                return []
+            folded = _sqlite_identifier(name)
+            template = ("SELECT * FROM approvals ORDER BY rowid"
+                        if folded == "approvals"
+                        else "SELECT * FROM approvals_v3 ORDER BY rowid")
+            anchor = ("FROM approvals" if folded == "approvals"
+                      else "FROM approvals_v3")
+            return [tuple(row) for row in conn.execute(
+                template.replace(anchor, f"FROM {name}"))]
+
+        def table_indexes(name):
+            if name is None:
+                return []
+            return sorted(
+                (row[0], row[1] or "") for row in conn.execute(
+                    "SELECT name, sql FROM sqlite_master WHERE type='index' "
+                    "AND tbl_name=?", (name,)))
+
         return {
-            "tables": sorted(
-                row[0] for row in conn.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table'")),
-            "approval_sql": (conn.execute(
-                "SELECT sql FROM sqlite_master WHERE type='table' AND name='approvals'"
-            ).fetchone() or (None,))[0],
-            "rows": [tuple(row) for row in conn.execute(
-                "SELECT * FROM approvals ORDER BY rowid"
-            )] if conn.execute(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' "
-                "AND name='approvals'").fetchone()[0] else [],
-            "indexes": sorted(
-                (row[0], row[1] or "") for row in conn.execute(
-                    "SELECT name, sql FROM sqlite_master WHERE type='index' "
-                    "AND tbl_name='approvals'")),
-            "approvals_v3_present": conn.execute(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' "
-                "AND name='approvals_v3'").fetchone()[0] > 0,
-            "approvals_v3_sql": (conn.execute(
-                "SELECT sql FROM sqlite_master WHERE type='table' "
-                "AND name='approvals_v3'"
-            ).fetchone() or (None,))[0],
-            "approvals_v3_rows": [tuple(row) for row in conn.execute(
-                "SELECT * FROM approvals_v3 ORDER BY rowid"
-            )] if conn.execute(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' "
-                "AND name='approvals_v3'").fetchone()[0] else [],
-            "approvals_v3_indexes": sorted(
-                (row[0], row[1] or "") for row in conn.execute(
-                    "SELECT name, sql FROM sqlite_master WHERE type='index' "
-                    "AND tbl_name='approvals_v3'")),
+            "tables": tables,
+            "approvals_table": primary_name,
+            "approval_sql": table_sql(primary_name),
+            "rows": table_rows(primary_name),
+            "indexes": table_indexes(primary_name),
+            "approvals_v3_table": secondary_name,
+            "approvals_v3_present": secondary_name is not None,
+            "approvals_v3_sql": table_sql(secondary_name),
+            "approvals_v3_rows": table_rows(secondary_name),
+            "approvals_v3_indexes": table_indexes(secondary_name),
             "foreign_key_check": conn.execute(
                 "PRAGMA foreign_key_check").fetchall(),
             "integrity": conn.execute("PRAGMA integrity_check").fetchone()[0],
@@ -1370,38 +1452,24 @@ class LedgerIntegrityTests(unittest.TestCase):
                 conn.close()
 
     def test_migration_v3_dual_table_states_are_mutually_exclusive(self):
-        secondary = ("approval-secondary", "legacy-run-1", "tenant-1",
-                     "actor-secondary", "approver-secondary", "OWNER",
-                     "workflow.run.create", "target-secondary", "project-secondary",
-                     "task-secondary", "workflow-secondary", "HIGH_ASSURANCE",
-                     "payload-secondary", "policy-secondary", 7, "nonce-secondary",
-                     '["evidence-secondary"]', "0",
-                     "2026-11-01T00:00:00+00:00", "2026-11-02T00:00:00+00:00",
-                     "AUTHORIZED_INTERNAL_ONLY", "2026-11-01T00:00:00+00:00")
-        conflicting = ("approval-original", "legacy-run-1", "tenant-1",
-                       "actor-intruder", "approver-intruder", "OWNER",
-                       "workflow.run.create", "target-intruder", "project-intruder",
-                       "task-intruder", "workflow-intruder", "STANDARD",
-                       "payload-intruder", "policy-intruder", 1, "nonce-intruder",
-                       '["evidence-intruder"]', "0",
-                       "2026-11-01T00:00:00+00:00", "2026-11-02T00:00:00+00:00",
-                       "AUTHORIZED_INTERNAL_ONLY", "2026-11-01T00:00:00+00:00")
         scenarios = {
-            "dual_v3_distinct": (True, APPROVALS_V3_TABLE, secondary,
-                                 "approvals mixed schema"),
-            "dual_v3_conflicting": (True, APPROVALS_V3_TABLE, conflicting,
-                                    "approvals mixed schema"),
+            "dual_v3_distinct": (True, APPROVALS_V3_TABLE, V3_SECONDARY_ROW,
+                                 "approvals mixed schema", None),
+            "dual_v3_conflicting": (True, APPROVALS_V3_TABLE,
+                                    V3_CONFLICTING_SECONDARY_ROW,
+                                    "approvals mixed schema",
+                                    V3_CONFLICTING_PRIMARY_ROW),
             "dual_v3_second_empty": (True, APPROVALS_V3_TABLE, None,
-                                     "approvals mixed schema"),
+                                     "approvals mixed schema", None),
             "dual_v3_second_partial": (True, "CREATE TABLE approvals_v3 (partial TEXT)",
-                                       None, "approvals mixed schema"),
-            "dual_legacy_v3": (False, APPROVALS_V3_TABLE, secondary,
-                               "approvals mixed schema"),
-            "both_absent": (False, None, None, "approvals table unavailable"),
+                                       None, "approvals mixed schema", None),
+            "dual_legacy_v3": (False, APPROVALS_V3_TABLE, V3_SECONDARY_ROW,
+                               "approvals mixed schema", None),
+            "both_absent": (False, None, None, "approvals table unavailable", None),
         }
         with tempfile.TemporaryDirectory() as tmp:
-            for label, (replace_primary, second_sql, second_row,
-                        expected) in scenarios.items():
+            for label, (replace_primary, second_sql, second_row, expected,
+                        primary_row) in scenarios.items():
                 with self.subTest(case=label):
                     path = Path(tmp) / f"{label}.sqlite3"
                     make_v2_ledger(path)
@@ -1412,28 +1480,14 @@ class LedgerIntegrityTests(unittest.TestCase):
                             conn.execute(APPROVALS_V3_TABLE.replace(
                                 "CREATE TABLE approvals_v3",
                                 "CREATE TABLE approvals"))
-                            conn.execute(
-                                "INSERT INTO approvals(approval_id,run_id,tenant_id,"
-                                "actor_id,approver_id,approver_role,action,target_id,"
-                                "project_id,task_id,workflow_id,risk,payload_sha256,"
-                                "policy_sha256,policy_epoch,nonce,evidence_refs_json,"
-                                "max_spend_usd,issued_at,expires_at,result,created_at) "
-                                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                                V3_POPULATED_ROW)
+                            _insert_v3_row(conn, "approvals",
+                                           primary_row or V3_POPULATED_ROW)
                         elif label == "both_absent":
                             conn.execute("DROP TABLE approvals")
                         if second_sql is not None:
                             conn.execute(second_sql)
                             if second_row is not None:
-                                conn.execute(
-                                    "INSERT INTO approvals_v3(approval_id,run_id,"
-                                    "tenant_id,actor_id,approver_id,approver_role,"
-                                    "action,target_id,project_id,task_id,workflow_id,"
-                                    "risk,payload_sha256,policy_sha256,policy_epoch,"
-                                    "nonce,evidence_refs_json,max_spend_usd,issued_at,"
-                                    "expires_at,result,created_at) "
-                                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                                    second_row)
+                                _insert_v3_row(conn, "approvals_v3", second_row)
                         conn.commit()
                     finally:
                         conn.close()
@@ -1450,6 +1504,85 @@ class LedgerIntegrityTests(unittest.TestCase):
                         self.assertNotEqual(before["approvals_v3_rows"], [])
                     if replace_primary:
                         self.assertNotEqual(before["rows"], [])
+                    if label == "dual_v3_conflicting":
+                        self.assertIn("actor-original", before["rows"][0])
+                        self.assertIn('["evidence-original"]', before["rows"][0])
+                        self.assertIn("actor-intruder",
+                                      before["approvals_v3_rows"][0])
+                        self.assertIn('["evidence-intruder"]',
+                                      before["approvals_v3_rows"][0])
+
+    def test_migration_v3_identifier_casing_is_fail_closed(self):
+        def v3_ddl(name):
+            return APPROVALS_V3_TABLE.replace(
+                "CREATE TABLE approvals_v3", f"CREATE TABLE {name}")
+
+        def legacy_ddl(name):
+            return APPROVALS_LEGACY_TABLE_DDL.replace(
+                "create table approvals", f"CREATE TABLE {name}", 1)
+
+        # (primary, secondary, expected): each table is
+        # (name, ddl, row, kind) with kind in {"v3", "legacy"}, or None.
+        scenarios = {
+            "approvals_plus_upper_secondary": (
+                ("approvals", v3_ddl("approvals"), V3_POPULATED_ROW, "v3"),
+                ("APPROVALS_V3", v3_ddl("APPROVALS_V3"), V3_SECONDARY_ROW, "v3"),
+                "approvals mixed schema"),
+            "upper_primary_lower_secondary": (
+                ("APPROVALS", v3_ddl("APPROVALS"), V3_POPULATED_ROW, "v3"),
+                ("approvals_v3", v3_ddl("approvals_v3"), V3_SECONDARY_ROW, "v3"),
+                "approvals mixed schema"),
+            "upper_both": (
+                ("APPROVALS", v3_ddl("APPROVALS"), V3_POPULATED_ROW, "v3"),
+                ("APPROVALS_V3", v3_ddl("APPROVALS_V3"), V3_SECONDARY_ROW, "v3"),
+                "approvals mixed schema"),
+            "mixed_case_pair": (
+                ("Approvals", v3_ddl("Approvals"), V3_POPULATED_ROW, "v3"),
+                ("Approvals_V3", v3_ddl("Approvals_V3"), V3_SECONDARY_ROW, "v3"),
+                "approvals mixed schema"),
+            "isolated_upper_primary": (
+                ("APPROVALS", legacy_ddl("APPROVALS"), LEGACY_CASED_ROW, "legacy"),
+                None, "approvals identifier non-canonical"),
+            "isolated_upper_secondary": (
+                None,
+                ("APPROVALS_V3", v3_ddl("APPROVALS_V3"), V3_SECONDARY_ROW, "v3"),
+                "approvals identifier non-canonical"),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for label, (primary, secondary, expected) in scenarios.items():
+                with self.subTest(case=label):
+                    path = Path(tmp) / f"{label}.sqlite3"
+                    make_v2_ledger(path)
+                    conn = sqlite3.connect(path)
+                    try:
+                        conn.execute("DROP TABLE approvals")
+                        for table in (primary, secondary):
+                            if table is None:
+                                continue
+                            name, ddl, row, kind = table
+                            conn.execute(ddl)
+                            if kind == "legacy":
+                                _insert_legacy_row(conn, name, row)
+                            else:
+                                _insert_v3_row(conn, name, row)
+                        conn.commit()
+                    finally:
+                        conn.close()
+                    before = _migration_snapshot(path)
+                    self.assertEqual(before["version"], 2)
+                    self.assertEqual(before["integrity"], "ok")
+                    self.assertEqual(before["foreign_key_check"], [])
+                    if primary is not None:
+                        self.assertIn(primary[0], before["tables"])
+                        self.assertNotEqual(before["rows"], [])
+                    if secondary is not None:
+                        self.assertIn(secondary[0], before["tables"])
+                        self.assertTrue(before["approvals_v3_present"])
+                        self.assertNotEqual(before["approvals_v3_rows"], [])
+                    with self.assertRaisesRegex(
+                            sqlite3.OperationalError, expected):
+                        _open_and_close(path)
+                    self.assertEqual(_migration_snapshot(path), before)
 
     def test_v3_recovery_from_approvals_v3_only_preserves_rows(self):
         with tempfile.TemporaryDirectory() as tmp:

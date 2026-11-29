@@ -367,24 +367,46 @@ def _validate_approvals_v3(conn: sqlite3.Connection) -> None:
     _validate_approvals_v3_foreign_keys(conn)
 
 
+def _sqlite_identifier(name: str) -> str:
+    """Fold an identifier exactly like SQLite name resolution: ASCII only."""
+    return "".join(
+        chr(ord(char) + 32) if "A" <= char <= "Z" else char for char in name
+    )
+
+
+APPROVALS_TABLE_NAME = "approvals"
+APPROVALS_V3_TABLE_NAME = "approvals_v3"
+
+
 def _classify_approvals_state(conn: sqlite3.Connection, tables: set[str]) -> str:
     """Classify the approvals dual-table state, mutually exclusive and fail-closed.
 
-    Coexistence of both tables is rejected here, before any DROP, COPY,
-    RENAME or substitution; no table is discarded even when empty and no
-    authority or merge between tables is inferred.
+    Presence is resolved with SQLite ASCII case-insensitive identifier
+    semantics, so an uppercase or mixed-case secondary cannot hide behind a
+    case-sensitive Python membership test. Coexistence of both tables is
+    rejected here, before any DROP, COPY, RENAME or substitution; no table
+    is discarded even when empty and no authority or merge between tables is
+    inferred. Non-canonical spellings are rejected before any mutation and
+    never renamed automatically.
     """
-    has_primary = "approvals" in tables
-    has_secondary = "approvals_v3" in tables
-    if has_primary and has_secondary:
+    primary = [name for name in tables
+               if _sqlite_identifier(name) == APPROVALS_TABLE_NAME]
+    secondary = [name for name in tables
+                 if _sqlite_identifier(name) == APPROVALS_V3_TABLE_NAME]
+    if primary and secondary:
         raise sqlite3.OperationalError("approvals mixed schema")
-    if not has_primary and not has_secondary:
+    if not primary and not secondary:
         raise sqlite3.OperationalError("approvals table unavailable")
-    if has_primary:
-        if _columns(conn, "approvals") == set(APPROVALS_V3_REQUIRED_COLUMNS):
+    if primary:
+        if primary[0] != APPROVALS_TABLE_NAME:
+            raise sqlite3.OperationalError("approvals identifier non-canonical")
+        if _columns(conn, APPROVALS_TABLE_NAME) == set(
+                APPROVALS_V3_REQUIRED_COLUMNS):
             return "APPROVALS_V3_CANONICAL"
         _validate_canonical_legacy_approvals(conn)
         return "APPROVALS_LEGACY_CANONICAL"
+    if secondary[0] != APPROVALS_V3_TABLE_NAME:
+        raise sqlite3.OperationalError("approvals identifier non-canonical")
     _validate_preexisting_approvals_v3(conn)
     return "APPROVALS_V3_RECOVERABLE"
 
