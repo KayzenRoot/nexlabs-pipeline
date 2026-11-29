@@ -234,6 +234,66 @@ def _index_sql(conn: sqlite3.Connection, name: str) -> str | None:
     return None if row is None else _normalized_sql(row[0] or "")
 
 
+def _canonical_legacy_approvals_ddl() -> str:
+    """Normalized canonical legacy DDL, derived from MIGRATION_1 verbatim."""
+    start = MIGRATION_1.index("CREATE TABLE IF NOT EXISTS approvals (")
+    end = MIGRATION_1.index(");", start) + 1
+    statement = MIGRATION_1[start:end].replace(
+        "CREATE TABLE IF NOT EXISTS approvals", "CREATE TABLE approvals"
+    )
+    return _normalized_sql(statement)
+
+
+APPROVALS_LEGACY_TABLE_DDL = _canonical_legacy_approvals_ddl()
+# pk values are the composite key positions as reported by PRAGMA table_info.
+APPROVALS_LEGACY_COLUMN_SPECS = (
+    ("approval_id", "TEXT", 1, None, 1),
+    ("run_id", "TEXT", 1, None, 2),
+    ("tenant_id", "TEXT", 1, None, 3),
+    ("approver_id", "TEXT", 1, None, 0),
+    ("action", "TEXT", 1, None, 0),
+    ("payload_sha256", "TEXT", 1, None, 0),
+    ("policy_sha256", "TEXT", 1, None, 0),
+    ("nonce", "TEXT", 1, None, 0),
+    ("expires_at", "TEXT", 1, None, 0),
+    ("result", "TEXT", 1, None, 0),
+    ("created_at", "TEXT", 1, None, 0),
+)
+
+
+def _validate_canonical_legacy_approvals(conn: sqlite3.Connection,
+                                         tables: set[str]) -> None:
+    """Fail closed on unknown, mixed, partial or newer approvals shapes.
+
+    Runs before any DROP/COPY/substitution so no destructive operation sees
+    an unrecognized schema.
+    """
+    if "approvals_v3" in tables:
+        raise sqlite3.OperationalError("approvals mixed schema")
+    info = conn.execute("PRAGMA table_xinfo(approvals)").fetchall()
+    specs = tuple(
+        (row[1], (row[2] or "").upper(), row[3], row[4], row[5]) for row in info
+    )
+    if (specs != APPROVALS_LEGACY_COLUMN_SPECS
+            or len(info) != len(APPROVALS_LEGACY_COLUMN_SPECS)
+            or any(row[6] != 0 for row in info)):
+        raise sqlite3.OperationalError("approvals schema unknown")
+    table_sql = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='approvals'"
+    ).fetchone()
+    if table_sql is None or _normalized_sql(table_sql[0] or "") != APPROVALS_LEGACY_TABLE_DDL:
+        raise sqlite3.OperationalError("approvals schema unknown")
+
+
+def _validate_preexisting_approvals_v3(conn: sqlite3.Connection) -> None:
+    columns = _columns(conn, "approvals_v3")
+    if columns != set(APPROVALS_V3_REQUIRED_COLUMNS):
+        raise sqlite3.OperationalError("partial approvals_v3 cannot be recovered")
+    hidden = conn.execute("PRAGMA table_xinfo(approvals_v3)").fetchall()
+    if any(row[6] != 0 for row in hidden):
+        raise sqlite3.OperationalError("approvals hidden columns invalid")
+
+
 def _validate_approvals_v3_columns(conn: sqlite3.Connection) -> None:
     specs = tuple(
         (row[1], (row[2] or "").upper(), row[3], row[4], row[5])
@@ -315,21 +375,22 @@ def _migrate_v3(conn: sqlite3.Connection) -> None:
     if "approvals" not in tables:
         if "approvals_v3" not in tables:
             raise sqlite3.OperationalError("approvals table unavailable")
-        columns = _columns(conn, "approvals_v3")
-        if columns != set(APPROVALS_V3_REQUIRED_COLUMNS):
-            raise sqlite3.OperationalError("partial approvals_v3 cannot be recovered")
+        _validate_preexisting_approvals_v3(conn)
         conn.execute("ALTER TABLE approvals_v3 RENAME TO approvals")
         for statement in APPROVALS_V3_INDEXES:
             conn.execute(statement)
         _validate_approvals_v3(conn)
         return
     columns = _columns(conn, "approvals")
-    conn.execute("DROP TABLE IF EXISTS approvals_v3")
     if columns == set(APPROVALS_V3_REQUIRED_COLUMNS):
+        _validate_approvals_v3_columns(conn)
+        conn.execute("DROP TABLE IF EXISTS approvals_v3")
         for statement in APPROVALS_V3_INDEXES:
             conn.execute(statement)
         _validate_approvals_v3(conn)
         return
+    _validate_canonical_legacy_approvals(conn, tables)
+    conn.execute("DROP TABLE IF EXISTS approvals_v3")
     conn.execute(APPROVALS_V3_TABLE)
     conn.execute(
         "INSERT INTO approvals_v3("

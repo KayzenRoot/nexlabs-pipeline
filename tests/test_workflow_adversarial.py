@@ -114,6 +114,65 @@ def _open_and_close(path):
     ledger.close()
 
 
+V3_POPULATED_ROW = (
+    "approval-original", None, "tenant-1", "actor-original", "approver-original",
+    "OWNER", "workflow.run.create", "target-original", "project-original",
+    "task-original", "workflow-original", "HIGH_ASSURANCE", "payload-original",
+    "policy-original", 7, "nonce-original", '["evidence-original"]', "0",
+    "2026-11-01T00:00:00+00:00", "2026-11-02T00:00:00+00:00",
+    "AUTHORIZED_INTERNAL_ONLY", "2026-11-01T00:00:00+00:00",
+)
+
+
+def _migration_snapshot(path):
+    """Full pre/post migration state: tables, DDL, rows, constraints, data."""
+    conn = sqlite3.connect(path)
+    try:
+        return {
+            "tables": sorted(
+                row[0] for row in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'")),
+            "approval_sql": (conn.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='approvals'"
+            ).fetchone() or (None,))[0],
+            "rows": [tuple(row) for row in conn.execute(
+                "SELECT * FROM approvals ORDER BY rowid"
+            )] if conn.execute(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' "
+                "AND name='approvals'").fetchone()[0] else [],
+            "indexes": sorted(
+                (row[0], row[1] or "") for row in conn.execute(
+                    "SELECT name, sql FROM sqlite_master WHERE type='index' "
+                    "AND tbl_name='approvals'")),
+            "foreign_key_check": conn.execute(
+                "PRAGMA foreign_key_check").fetchall(),
+            "integrity": conn.execute("PRAGMA integrity_check").fetchone()[0],
+            "version": conn.execute(
+                "SELECT MAX(version) FROM schema_migrations").fetchone()[0],
+        }
+    finally:
+        conn.close()
+
+
+def _make_populated_v3(path, table_sql):
+    """v2 ledger whose approvals is the given v3-shaped table, populated."""
+    make_v2_ledger(path)
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("DROP TABLE IF EXISTS approvals")
+        conn.execute(table_sql.replace("CREATE TABLE approvals_v3",
+                                       "CREATE TABLE approvals"))
+        conn.execute(
+            "INSERT INTO approvals(approval_id,run_id,tenant_id,actor_id,approver_id,"
+            "approver_role,action,target_id,project_id,task_id,workflow_id,risk,"
+            "payload_sha256,policy_sha256,policy_epoch,nonce,evidence_refs_json,"
+            "max_spend_usd,issued_at,expires_at,result,created_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", V3_POPULATED_ROW)
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def make_v2_ledger(path, *, partial_v3=False, event_risk="STANDARD",
                    risk_column_without_version=False):
     """Build a synthetic schema-2 ledger with duplicate legacy approval ids."""
@@ -1031,14 +1090,10 @@ class LedgerIntegrityTests(unittest.TestCase):
             conn.execute("CREATE TABLE approvals_v3 (partial TEXT)")
             conn.commit()
             conn.close()
-            with self.assertRaises(Exception):
-                Ledger(path)
-            conn = sqlite3.connect(path)
-            version = conn.execute(
-                "SELECT MAX(version) FROM schema_migrations"
-            ).fetchone()[0]
-            conn.close()
-            self.assertEqual(version, 2)
+            with self.assertRaisesRegex(sqlite3.OperationalError,
+                                        "partial approvals_v3 cannot be recovered"):
+                _open_and_close(path)
+            self.assertEqual(_migration_snapshot(path)["version"], 2)
 
     def test_migration_v3_rejects_partial_with_only_five_columns(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1052,14 +1107,10 @@ class LedgerIntegrityTests(unittest.TestCase):
             )
             conn.commit()
             conn.close()
-            with self.assertRaises(Exception):
-                Ledger(path)
-            conn = sqlite3.connect(path)
-            version = conn.execute(
-                "SELECT MAX(version) FROM schema_migrations"
-            ).fetchone()[0]
-            conn.close()
-            self.assertEqual(version, 2)
+            with self.assertRaisesRegex(sqlite3.OperationalError,
+                                        "partial approvals_v3 cannot be recovered"):
+                _open_and_close(path)
+            self.assertEqual(_migration_snapshot(path)["version"], 2)
 
     def _replace_v3_table(self, path, table_sql, run_index=None, null_index=None):
         conn = sqlite3.connect(path)
@@ -1145,6 +1196,162 @@ class LedgerIntegrityTests(unittest.TestCase):
                         ).fetchone()[0]
                         conn.close()
                         self.assertEqual(version, 2)
+
+    def test_migration_v3_rejection_preserves_populated_schema(self):
+        conflict_replace = APPROVALS_V3_TABLE.replace(
+            "UNIQUE (approval_id, run_id, tenant_id)",
+            "UNIQUE (approval_id, run_id, tenant_id) ON CONFLICT REPLACE")
+        conflict_ignore = APPROVALS_V3_TABLE.replace(
+            "UNIQUE (approval_id, run_id, tenant_id)",
+            "UNIQUE (approval_id, run_id, tenant_id) ON CONFLICT IGNORE")
+        collate_nocase = APPROVALS_V3_TABLE.replace(
+            "approval_id TEXT NOT NULL", "approval_id TEXT COLLATE NOCASE NOT NULL")
+        collate_rtrim = APPROVALS_V3_TABLE.replace(
+            "approval_id TEXT NOT NULL", "approval_id TEXT COLLATE RTRIM NOT NULL")
+        extra_common = APPROVALS_V3_TABLE.replace(
+            "  UNIQUE (approval_id, run_id, tenant_id),",
+            "  extra_note TEXT,\n  UNIQUE (approval_id, run_id, tenant_id),")
+        generated_column = APPROVALS_V3_TABLE.replace(
+            "  UNIQUE (approval_id, run_id, tenant_id),",
+            "  generated_note TEXT GENERATED ALWAYS AS (approval_id) VIRTUAL,\n"
+            "  UNIQUE (approval_id, run_id, tenant_id),")
+        mixed_partial = (
+            "CREATE TABLE approvals ("
+            " approval_id TEXT NOT NULL, run_id TEXT NOT NULL, tenant_id TEXT NOT NULL,"
+            " approver_id TEXT NOT NULL, action TEXT NOT NULL, payload_sha256 TEXT NOT NULL,"
+            " policy_sha256 TEXT NOT NULL, nonce TEXT NOT NULL, expires_at TEXT NOT NULL,"
+            " result TEXT NOT NULL, created_at TEXT NOT NULL,"
+            " actor_id TEXT, project_id TEXT,"
+            " PRIMARY KEY (approval_id, run_id, tenant_id),"
+            " FOREIGN KEY (run_id, tenant_id) REFERENCES runs(run_id, tenant_id))"
+        )
+        diverging = {
+            "unique_conflict_replace": (conflict_replace,
+                                        "approvals DDL diverges from canonical v3"),
+            "unique_conflict_ignore": (conflict_ignore,
+                                       "approvals DDL diverges from canonical v3"),
+            "collate_nocase": (collate_nocase,
+                               "approvals DDL diverges from canonical v3"),
+            "collate_rtrim": (collate_rtrim,
+                              "approvals DDL diverges from canonical v3"),
+            "generated_column": (generated_column,
+                                 "approvals hidden columns invalid"),
+            "extra_common_column": (extra_common, "approvals schema unknown"),
+            "partial_mixed": (mixed_partial, "approvals schema unknown"),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for label, (table_sql, expected) in diverging.items():
+                with self.subTest(case=label):
+                    path = Path(tmp) / f"{label}.sqlite3"
+                    if label == "partial_mixed":
+                        make_v2_ledger(path)
+                        conn = sqlite3.connect(path)
+                        try:
+                            conn.execute("DROP TABLE IF EXISTS approvals")
+                            conn.execute(table_sql)
+                            conn.execute(
+                                "INSERT INTO approvals(approval_id,run_id,tenant_id,"
+                                "approver_id,action,payload_sha256,policy_sha256,"
+                                "nonce,expires_at,result,created_at,actor_id,"
+                                "project_id) VALUES('approval-mixed','legacy-run-1',"
+                                "'tenant-1','approver-mixed','workflow.run.create',"
+                                "?,?,'nonce-mixed',?, 'AUTHORIZED_INTERNAL_ONLY',"
+                                "?, 'actor-mixed', 'project-mixed')",
+                                (PAYLOAD, POLICY,
+                                 (NOW + timedelta(hours=1)).isoformat(),
+                                 NOW.isoformat()),
+                            )
+                            conn.commit()
+                        finally:
+                            conn.close()
+                    else:
+                        _make_populated_v3(path, table_sql)
+                    before = _migration_snapshot(path)
+                    self.assertEqual(before["version"], 2)
+                    self.assertEqual(before["integrity"], "ok")
+                    self.assertEqual(before["foreign_key_check"], [])
+                    with self.assertRaisesRegex(sqlite3.OperationalError, expected):
+                        _open_and_close(path)
+                    self.assertEqual(_migration_snapshot(path), before)
+
+    def test_canonical_legacy_migration_preserves_source_values(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "legacy.sqlite3"
+            make_v2_ledger(path)
+            with TestLedger(path) as ledger:
+                self.assertEqual(ledger.schema_version, SCHEMA_VERSION)
+                rows = [dict(row) for row in ledger._conn.execute(
+                    "SELECT * FROM approvals ORDER BY run_id")]
+                self.assertEqual(len(rows), 2)
+                for index, row in enumerate(rows, 1):
+                    self.assertEqual(row["approval_id"], "legacy-duplicate")
+                    self.assertEqual(row["run_id"], f"legacy-run-{index}")
+                    self.assertEqual(row["tenant_id"], "tenant-1")
+                    self.assertEqual(row["actor_id"], "LEGACY-ACTOR")
+                    self.assertEqual(row["approver_id"], "legacy-approver")
+                    self.assertEqual(row["approver_role"], "OWNER")
+                    self.assertEqual(row["action"], "workflow.run.create")
+                    self.assertEqual(row["target_id"], f"legacy-run-{index}")
+                    self.assertEqual(row["project_id"], "LEGACY-PROJECT")
+                    self.assertEqual(row["task_id"], "LEGACY-TASK")
+                    self.assertEqual(row["workflow_id"], "LEGACY-WORKFLOW")
+                    self.assertEqual(row["risk"], "STANDARD")
+                    self.assertEqual(row["payload_sha256"], PAYLOAD)
+                    self.assertEqual(row["policy_sha256"], POLICY)
+                    self.assertEqual(row["policy_epoch"], 1)
+                    self.assertEqual(row["nonce"], f"legacy-nonce-{index}")
+                    self.assertEqual(row["evidence_refs_json"], '["LEGACY-EVIDENCE"]')
+                    self.assertEqual(row["max_spend_usd"], "0")
+                    self.assertEqual(row["expires_at"],
+                                     (NOW + timedelta(hours=1)).isoformat())
+                    self.assertEqual(row["result"], "AUTHORIZED_INTERNAL_ONLY")
+                    self.assertEqual(row["created_at"], NOW.isoformat())
+
+    def test_v3_resume_preserves_populated_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "resume.sqlite3"
+            _make_populated_v3(path, APPROVALS_V3_TABLE)
+            before = _migration_snapshot(path)
+            with TestLedger(path) as ledger:
+                self.assertEqual(ledger.schema_version, SCHEMA_VERSION)
+                after = _migration_snapshot(path)
+            self.assertEqual(after["rows"], before["rows"])
+            self.assertEqual(after["approval_sql"], before["approval_sql"])
+            self.assertNotIn("approvals_v3", after["tables"])
+            self.assertEqual(after["version"], SCHEMA_VERSION)
+            self.assertEqual(after["integrity"], "ok")
+            self.assertEqual(after["foreign_key_check"], [])
+
+    def test_canonical_v3_rejects_duplicate_approval(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "duplicate.sqlite3"
+            _make_populated_v3(path, APPROVALS_V3_TABLE)
+            conn = sqlite3.connect(path)
+            try:
+                conn.execute("UPDATE approvals SET run_id='legacy-run-1'")
+                conn.commit()
+                before = [tuple(row) for row in conn.execute(
+                    "SELECT * FROM approvals")]
+                with self.assertRaises(sqlite3.IntegrityError):
+                    conn.execute(
+                        "INSERT INTO approvals(approval_id,run_id,tenant_id,actor_id,"
+                        "approver_id,approver_role,action,target_id,project_id,"
+                        "task_id,workflow_id,risk,payload_sha256,policy_sha256,"
+                        "policy_epoch,nonce,evidence_refs_json,max_spend_usd,"
+                        "issued_at,expires_at,result,created_at) "
+                        "VALUES('approval-original','legacy-run-1','tenant-1',"
+                        "'actor-intruder','approver-intruder','OWNER',"
+                        "'workflow.run.create','target-intruder','project-intruder',"
+                        "'task-intruder','workflow-intruder','STANDARD',"
+                        "'payload-intruder','policy-intruder',1,'nonce-intruder',"
+                        "'[]','0','2026-11-01T00:00:00+00:00',"
+                        "'2026-11-02T00:00:00+00:00','AUTHORIZED_INTERNAL_ONLY',"
+                        "'2026-11-01T00:00:00+00:00')")
+                after = [tuple(row) for row in conn.execute(
+                    "SELECT * FROM approvals")]
+                self.assertEqual(after, before)
+            finally:
+                conn.close()
 
     def test_dlq_quarantines_atomically_and_blocks_outbox(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1444,10 +1651,11 @@ class LedgerIntegrityTests(unittest.TestCase):
                 self.assertEqual(ledger.integrity(), "ok")
             partial = Path(tmp) / "partial.sqlite3"
             make_v2_ledger(partial, partial_v3=True)
-            with TestLedger(partial) as ledger:
-                self.assertEqual(ledger.schema_version, SCHEMA_VERSION)
-                self.assertEqual(ledger.counts()["approvals"], 2)
-                self.assertEqual(ledger.integrity(), "ok")
+            before = _migration_snapshot(partial)
+            with self.assertRaisesRegex(sqlite3.OperationalError,
+                                        "approvals mixed schema"):
+                _open_and_close(partial)
+            self.assertEqual(_migration_snapshot(partial), before)
 
     def test_outbox_requires_revision_and_lease(self):
         with tempfile.TemporaryDirectory() as tmp:
