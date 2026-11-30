@@ -170,9 +170,22 @@ def _verify_worktree_clean(root: Path) -> None:
             "CONTEXT_LOCK_WORKTREE_IMPLEMENTATION_DRIFT")
 
 
+def resolve_implementation_ref(document: dict, relative: str, default: str,
+                        evidence_ref: str = "HEAD") -> str:
+    """Resolve the Git revision that actually owns an implementation path."""
+    refs = document.get("implementation_fingerprint_refs", {})
+    label = refs.get(relative, "CODE_HEAD")
+    if label in ("CODE_HEAD", "code_head"):
+        return default
+    if label in ("FINAL_EVIDENCE_HEAD", "HEAD"):
+        return evidence_ref
+    return _require_sha(label, "CONTEXT_LOCK_FINGERPRINT_REF_INVALID")
+
+
 def _verify_historical_pairs(root: Path, document: dict, implementation_ref: str,
                              skip_transition_artifacts: bool = False,
-                             canonical_ref: str | None = None) -> None:
+                             canonical_ref: str | None = None,
+                             evidence_ref: str = "HEAD") -> None:
     base = _require_sha(document.get("base_sha"), "CONTEXT_LOCK_BASE_INVALID")
     require(_git_ok(root, "merge-base", "--is-ancestor", base, "HEAD"),
             "CONTEXT_LOCK_BASE_NOT_ANCESTOR")
@@ -196,7 +209,9 @@ def _verify_historical_pairs(root: Path, document: dict, implementation_ref: str
     for relative, expected in document["implementation_fingerprints_sha256"].items():
         if skip_transition_artifacts and relative in TRANSITION_ARTIFACTS:
             continue
-        data = _git_blob(root, implementation_ref, relative)
+        ref = resolve_implementation_ref(document, relative, implementation_ref,
+                                 evidence_ref)
+        data = _git_blob(root, ref, relative)
         require(_sha256(data) == expected, f"CONTEXT_LOCK_IMPLEMENTATION_MISMATCH:{relative}")
         require(_blob_id(root, data)
                 == document["implementation_git_blob_fingerprints"][relative],
@@ -235,7 +250,7 @@ def verify_integrated(document: dict, root: Path, attestation_path: object,
     require(_git_value(root, "rev-parse", "HEAD") == merge, "INTEGRATION_HEAD_NOT_MERGE")
     require(_git_value(root, "rev-parse", "refs/remotes/origin/main") == merge,
             "INTEGRATION_MAIN_READBACK_MISMATCH")
-    _verify_historical_pairs(root, document, approved_head)
+    _verify_historical_pairs(root, document, approved_head, evidence_ref="HEAD")
     for relative, expected in document["canonical_fingerprints_sha256"].items():
         if relative not in IMPLEMENTATION_PATHS:
             require(_sha256(_git_blob(root, "HEAD", relative)) == expected,
@@ -311,7 +326,8 @@ def _checkpoint_allowlist(root: Path, allowlist_path: object, base: str,
 
 
 def _checkpoint_fingerprints(document: dict, historical: dict, root: Path,
-                             allowlist: dict, allowed: set[str], base: str) -> None:
+                             allowlist: dict, allowed: set[str], base: str,
+                             evidence_ref: str) -> None:
     require(document["source_lock_sha256"] == historical["source_lock_sha256"],
             "CHECKPOINT_SOURCE_LOCK_CHANGED")
     for relative, expected in document["implementation_fingerprints_sha256"].items():
@@ -341,7 +357,10 @@ def _checkpoint_fingerprints(document: dict, historical: dict, root: Path,
     for relative, expected in historical["implementation_fingerprints_sha256"].items():
         if relative in TRANSITION_ARTIFACTS:
             continue
-        require(_sha256(_git_blob(root, "HEAD", relative)) == expected,
+        ref = resolve_implementation_ref(historical, relative,
+                                 historical["head_at_context_capture"],
+                                 evidence_ref)
+        require(_sha256(_git_blob(root, ref, relative)) == expected,
                 "CHECKPOINT_IMPLEMENTATION_DIVERGENT")
 
 
@@ -367,11 +386,28 @@ def verify_checkpoint(document: dict, historical: dict, root: Path,
                              historical["head_at_context_capture"],
                              skip_transition_artifacts=True,
                              canonical_ref=(anchor_commit if anchor_path is not None
-                                            else historical["base_sha"]))
-    for _status, path in _git_delta(root, base, head):
+                                            else historical["base_sha"]),
+                             evidence_ref=(anchor_commit if anchor_path is not None
+                                           else "HEAD"))
+    delta = _git_delta(root, base, head)
+    changed = {path for _status, path in delta}
+    for _status, path in delta:
         require(path in allowed or path in TRANSITION_ARTIFACTS,
                 f"CHECKPOINT_DELTA_OUT_OF_SCOPE:{path}")
-    _checkpoint_fingerprints(document, historical, root, allowlist, allowed, base)
+    require(allowed == {path for path in changed if path not in TRANSITION_ARTIFACTS},
+            "CHECKPOINT_ALLOWLIST_DELTA_MISMATCH")
+    require(set(allowlist["expected_fingerprints_sha256"]) == allowed
+            and set(allowlist["expected_git_blob_fingerprints"]) == allowed,
+            "CHECKPOINT_ALLOWLIST_FINGERPRINT_SET_MISMATCH")
+    artifact_ref = "HEAD"
+    committed = _git_blob(root, artifact_ref, CONTEXT_LOCK_PATH)
+    require(json.loads(committed.decode("utf-8")) == document,
+            "CHECKPOINT_SUCCESSOR_ARTIFACT_MISMATCH")
+    tree_line = _git_value(root, "ls-tree", artifact_ref, "--", CONTEXT_LOCK_PATH)
+    require(tree_line.startswith("100644 blob "),
+            "CHECKPOINT_TRANSITION_ARTIFACT_MODE_INVALID")
+    _checkpoint_fingerprints(document, historical, root, allowlist, allowed,
+                             base, artifact_ref)
     verify_sources()
     return {"state": "CHECKPOINT_PROMOTED", "base": base, "head": head,
             "anchor_commit": anchor_commit, "allowed_paths": sorted(allowed),

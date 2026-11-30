@@ -17,8 +17,8 @@ from workflow.commands import CommandScope, WorkflowCommands
 
 from .compiler import compile_catalog, dry_run
 from .context_lock import (
-    CANONICAL_PATHS, IMPLEMENTATION_PATHS, evidence_path, verify_checkpoint,
-    verify_integrated,
+    CANONICAL_PATHS, IMPLEMENTATION_PATHS, evidence_path, resolve_implementation_ref,
+    verify_checkpoint, verify_integrated,
 )
 from .contracts import (
     ROOT, WorkflowEvent, canonical_bytes, load_workflows, validate_c12,
@@ -125,7 +125,9 @@ def verify_context_lock() -> None:
             require(hashlib.sha256(_git_blob(relative)).hexdigest() == expected,
                     "CONTEXT_LOCK_CANONICAL_HEAD_DRIFT")
     for relative, expected in implementation.items():
-        data = _git_blob(relative)
+        ref = resolve_implementation_ref(document, relative,
+                                 document["head_at_context_capture"], "HEAD")
+        data = _git_blob(relative, ref)
         require(hashlib.sha256(data).hexdigest() == expected,
                 "CONTEXT_LOCK_IMPLEMENTATION_MISMATCH")
         require(_git_hash_blob(data) == document["implementation_git_blob_fingerprints"][relative],
@@ -257,7 +259,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command in {"verify", "c12", "compile", "dry-run"}:
-            _verify_state(args)
+            state_result = _verify_state(args)
+            if state_result and state_result.get("state") != "PRE_MERGE_CANDIDATE":
+                print("[TRUST] state=" + state_result["state"]
+                      + " trust=" + state_result["trust"]
+                      + " external_approval_verified=false", file=sys.stderr)
         if args.command == "c12":
             sys.stdout.buffer.write(canonical_bytes(validate_c12()))
         elif args.command == "compile":

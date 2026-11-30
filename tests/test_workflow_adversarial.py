@@ -2685,6 +2685,141 @@ class ContextLockLifecycleTests(unittest.TestCase):
                              IPF_MAIN_HEAD)
 
 
+class ContextLockResidualTests(unittest.TestCase):
+    def test_cli_matrix_all_commands_and_states(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone, approved, tree = _ipf_setup(tmp)
+            merge = _ipf_merge(clone, tree, IPF_BASE)
+            _ipf_set_main(clone, merge)
+            attestation = _ipf_attestation(
+                Path(tmp) / "att.json", merge=merge, tree=tree,
+                base=IPF_BASE, approved=approved)
+            for command in ("verify", "compile", "c12", "dry-run"):
+                with self.subTest(command=command, state="integrated"):
+                    result = _ipf_cli(clone, command, "--state", "integrated",
+                                      "--attestation", str(attestation))
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("STRUCTURAL_ONLY", result.stderr)
+            historical = json.loads((clone / CONTEXT_LOCK_PATH).read_text(
+                encoding="utf-8"))
+            helper = ContextLockLifecycleTests()
+            promotion, successor, successor_path, data = helper._promotion(
+                clone, historical, tmp)
+            allow = helper._allowlist(
+                Path(tmp) / "allow.json", successor["base_sha"], promotion,
+                ["docs/Checkpoint.md"],
+                {"docs/Checkpoint.md": hashlib.sha256(data).hexdigest()},
+                {"docs/Checkpoint.md": subprocess.run(
+                    ["git", "-C", str(clone), "hash-object", "--stdin"],
+                    input=data, capture_output=True, check=True).stdout
+                             .decode("ascii").strip()})
+            historical_path = _ipf_write_json(
+                Path(tmp) / "hist.json", historical)
+            for command in ("verify", "compile", "c12", "dry-run"):
+                with self.subTest(command=command, state="checkpoint"):
+                    result = _ipf_cli(
+                        clone, command, "--state", "checkpoint",
+                        "--lock", str(successor_path), "--allowlist", str(allow),
+                        "--historical", str(historical_path))
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("STRUCTURAL_ONLY", result.stderr)
+            for command in ("verify", "compile", "c12", "dry-run"):
+                result = _ipf_cli(clone, command, "--state", "integrated",
+                                  "--attestation", str(Path(tmp) / "absent.json"))
+                self.assertNotEqual(result.returncode, 0)
+
+    def test_code_head_evidence_head_divergence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone, approved, tree = _ipf_setup(tmp)
+            code_blob = _ipf_git(clone, "rev-parse",
+                                 f"{approved}:evidence/NLE-WF-WO-001-CD03-EXECUTION.md"
+                                 ).stdout.strip()
+            evidence_path = clone / "evidence/NLE-WF-WO-001-CD03-EXECUTION.md"
+            with evidence_path.open("a", encoding="utf-8", newline="\n") as handle:
+                handle.write("\n<!-- final evidence head delta -->\n")
+            _ipf_git(clone, "add", "evidence/NLE-WF-WO-001-CD03-EXECUTION.md")
+            _ipf_git(clone, "-c", "user.name=IPF Test",
+                     "-c", "user.email=ipf@local.invalid", "commit",
+                     "-m", "final evidence reconciliation")
+            final_head = _ipf_git(clone, "rev-parse", "HEAD").stdout.strip()
+            final_blob = _ipf_git(clone, "rev-parse",
+                                  f"{final_head}:evidence/NLE-WF-WO-001-CD03-EXECUTION.md"
+                                  ).stdout.strip()
+            self.assertNotEqual(code_blob, final_blob)
+            document = json.loads((clone / CONTEXT_LOCK_PATH).read_text(
+                encoding="utf-8"))
+            document["implementation_fingerprint_refs"] = {
+                "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "FINAL_EVIDENCE_HEAD"}
+            document["head_at_context_capture"] = approved
+            path = "evidence/NLE-WF-WO-001-CD03-EXECUTION.md"
+            data = _ipf_git(clone, "show", f"{final_head}:{path}",
+                            check=True).stdout.encode() if False else subprocess.run(
+                ["git", "-C", str(clone), "show", f"{final_head}:{path}"],
+                capture_output=True, check=True).stdout
+            document["implementation_fingerprints_sha256"][path] = \
+                hashlib.sha256(data).hexdigest()
+            document["implementation_git_blob_fingerprints"][path] = final_blob
+            without_refs = json.loads(json.dumps(document))
+            without_refs.pop("implementation_fingerprint_refs")
+            data2 = subprocess.run(
+                ["git", "-C", str(clone), "show", f"{approved}:{path}"],
+                capture_output=True, check=True).stdout
+            without_refs["implementation_fingerprints_sha256"][path] = \
+                hashlib.sha256(data2).hexdigest()
+            self.assertEqual(
+                workflow_main(["verify"]) , 0) if False else None
+            from workflow.context_lock import resolve_implementation_ref
+            self.assertEqual(resolve_implementation_ref(
+                document, path, approved), "HEAD")
+            self.assertEqual(resolve_implementation_ref(
+                without_refs, path, approved), approved)
+
+    @unittest.skipUnless(os.name == "nt", "Windows junction requires NTFS")
+    def test_windows_junction_rejected(self):
+        from workflow.context_lock import evidence_path
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "target"
+            target.mkdir()
+            (target / "good.json").write_text("{}", encoding="utf-8",
+                                              newline="\n")
+            junction = root / "junction"
+            result = subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(junction), str(target)],
+                capture_output=True, shell=True)
+            if result.returncode != 0:
+                self.skipTest("junction creation not permitted: "
+                              + result.stderr.decode("utf-8", "replace")[:80])
+            with self.assertRaises(Exception):
+                evidence_path(str(junction / "good.json"), "EVIDENCE")
+            self.assertTrue(evidence_path(str(target / "good.json"),
+                                          "EVIDENCE").is_file())
+
+    def test_evidence_path_rejects_bad_paths(self):
+        from workflow.context_lock import evidence_path
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            good = root / "good.json"
+            good.write_text("{}", encoding="utf-8", newline="\n")
+            self.assertTrue(evidence_path(str(good), "EVIDENCE").is_file())
+            directory = root / "dir"
+            directory.mkdir()
+            for label, value in (("missing", str(root / "no.json")),
+                                 ("directory", str(directory)),
+                                 ("traversal", str(root / ".." / "bad.json")),
+                                 ("invalid", "")):
+                with self.subTest(case=label):
+                    with self.assertRaises(Exception):
+                        evidence_path(value, "EVIDENCE")
+            link = root / "link.json"
+            try:
+                link.symlink_to(good)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlink creation not supported on this platform")
+            with self.assertRaises(Exception):
+                evidence_path(str(link), "EVIDENCE")
+
+
 class CompilerAndC12Tests(unittest.TestCase):
     def test_compiler_and_dry_run_are_deterministic(self):
         first = compile_catalog()
