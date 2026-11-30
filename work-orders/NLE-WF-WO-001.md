@@ -109,3 +109,7 @@ Aceitação AC-F07–AC-F13: PASS local; AC01–AC14 anteriores válidos em 195/
 ## NLE-WF-WO-001/INT-PF-01/CD-01 — Context Lock lifecycle | 2026-11-30
 
 Auditoria INT-PF-01 aceita; correção direcionada IPF01 no mesmo WO/PR, code head `befdfc0e5e067abdacd3eae19431a988b6d180a4`. Novo módulo `workflow/context_lock.py` (22º fingerprint de implementação) com estados mutuamente exclusivos: candidato (estrito, inalterado), integrado (atestação externa + squash com árvore aprovada, pai único = base autorizada, 364 fontes e fingerprints históricos) e sucessor canônico (allowlist explícita, base própria, lock histórico preservado). Nenhuma flag de bypass; nenhum fallback automático; fail-closed em estado desconhecido. Testes Git reais descartáveis cobrem IPF-P1–P20; 206/206 locais. F07–F13 e F10-R1/R2 preservados. Auditoria independente do novo HEAD pendente; sem merge, checkpoint, VPS, agentes, workflows, runtime, deploy ou despesa (US$0).
+
+## NLE-WF-WO-001/INT-PF-01/CD-02 — Rodada 17 | 2026-11-30
+
+Correção exclusiva de IPF-F01/F02/F03/F04 no code head `a81fe7097b660c7d762262ee7a20d1181ff57d33`: delta Git completo na promoção com allowlist vinculada e paths elegíveis explícitos; cadeia histórica com âncora Git verificável e fronteira `STRUCTURAL_ONLY`; CLI funcional em candidate/integrated/checkpoint sem fallback; evidence_path fail-closed para symlink/reparse antes de resolve. F07–F13/F10-R1/R2 preservados; 206/206 testes; CI no HEAD final; Draft mantido; sem merge/checkpoint/próximo WO; US$0.
