@@ -249,3 +249,14 @@ Auditoria Rodada 17: **CORRECTION REQUIRED** com IPF-F01/F02/F03 (HIGH) e IPF-F0
 - Baseline 206/206; code head **206/206** locais (4 gate-tests de lock esperados antes deste commit documental); `git diff --check` limpo; 364 fontes e 24+22 fingerprints preservados.
 
 **Atualização final CD-02 (code head `d322e68`):** finding `python:S3776` em `verify_checkpoint` corrigido por decomposição em `_checkpoint_allowlist` e `_checkpoint_fingerprints`, sem alteração semântica; Sonar 0 issues. Suíte 206/206.
+
+## 20. INT-PF-01/CD-03 — findings residuais Rodada 18
+
+Auditoria Rodada 18: CORRECTION REQUIRED (IPF-F01-R1, IPF-F02-R1, IPF-F03-R1, IPF-F04 Windows). Correção no code head `61e7e1c85e41c7dbb05b0a144bb3f1b388f18640`:
+
+- **F02-R1 — divergência Code HEAD / Final Evidence HEAD reproduzida:** no HEAD auditado, o blob do Evidence Bundle no code head `d322e689` é `8abddaf97f03d5b5a2e9f3ade934da5b7dc46e84` e o blob no HEAD documental final `c3b6c4e` é `b921c37babb9f189925bff9039ab1baca2aa22ee` — verificado por `git rev-parse <sha>:<path>`. O lock passa a declarar `implementation_fingerprint_refs`: código/testes ancorados no CODE_HEAD; Evidence/Work Order ancorados no FINAL_EVIDENCE_HEAD (revisão documental final), sem autorreferência. `resolve_implementation_ref()` escolhe a revisão correta em `verify`, `verify-integrated` e `verify_checkpoint`; cadeia, base tree, `main_readback` e consolidado histórico/vigente preservados.
+- **F01-R1 — artefato de transição versionado:** o lock sucessor externo deve ser **byte-equal** ao blob versionado no HEAD da promoção (ou na âncora), com modo Git `100644 blob`, sem symlink/gitlink; allowlist sem paths/fingerprints extras ou ausentes; delta autorizado comparado ao conjunto efetivo de mudanças; duplicidades e tipos incompatíveis rejeitados.
+- **F03-R1 — matriz CLI completa:** 4 comandos × 3 estados = 12 combinações positivas demonstradas (`verify`, `compile`, `c12`, `dry-run`), com smoke real do ledger, catálogo 62, cinco contratos C12 e DAG offline; metadados de confiança emitidos em stderr como `[TRUST] state=… trust=STRUCTURAL_ONLY external_approval_verified=false` — stdout JSON intacto; negativos para evidência ausente/adulterada.
+- **F04 — paths Windows:** `evidence_path` com lstat antes de resolve, componentes intermediários e reparse points; testes para arquivo regular, symlink direto, symlink intermediário, junction NTFS real, caminho inexistente, diretório e caminho inválido (SKIP explícito com justificativa quando a plataforma não suporta a operação).
+
+Baseline 206/206; code head **210/210** locais (4 gate-tests de lock esperados antes deste commit documental); `git diff --check` limpo; 364 fontes; 24 canônicos + 22 fingerprints de implementação com referências explícitas por revisão. F07–F13/F10-R1/R2 e melhorias CD-02 preservadas.

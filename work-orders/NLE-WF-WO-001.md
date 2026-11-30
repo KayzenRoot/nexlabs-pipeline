@@ -113,3 +113,7 @@ Auditoria INT-PF-01 aceita; correção direcionada IPF01 no mesmo WO/PR, code he
 ## NLE-WF-WO-001/INT-PF-01/CD-02 — Rodada 17 | 2026-11-30
 
 Correção exclusiva de IPF-F01/F02/F03/F04 no code head `a81fe7097b660c7d762262ee7a20d1181ff57d33`: delta Git completo na promoção com allowlist vinculada e paths elegíveis explícitos; cadeia histórica com âncora Git verificável e fronteira `STRUCTURAL_ONLY`; CLI funcional em candidate/integrated/checkpoint sem fallback; evidence_path fail-closed para symlink/reparse antes de resolve. F07–F13/F10-R1/R2 preservados; 206/206 testes; CI no HEAD final; Draft mantido; sem merge/checkpoint/próximo WO; US$0.
+
+## NLE-WF-WO-001/INT-PF-01/CD-03 — Rodada 18 | 2026-11-30
+
+Correção exclusiva de IPF-F01-R1/F02-R1/F03-R1/F04: fingerprints com referências por revisão Git (CODE_HEAD vs FINAL_EVIDENCE_HEAD), artefato de transição versionado validado por blob/modo, matriz CLI 4×3 com trust em stderr e provas de paths Windows (junction real). 210/210 testes, CI no HEAD final, Draft mantido; sem merge/checkpoint/próximo WO; US$0.

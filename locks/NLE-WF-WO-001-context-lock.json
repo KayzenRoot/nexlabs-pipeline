@@ -4,8 +4,8 @@
  "status": "CANDIDATE_PENDING_CD03_INDEPENDENT_AUDIT",
  "base_sha": "04724af867659e278210489c8ba91fc6344e3fb1",
  "base_tree_sha": "d0f135f2ba896a5fe22f21610bae78f025c0650e",
- "head_at_context_capture": "d322e68915411d3258cf32fba9ccd1cda4a91b67",
- "head_note": "Code head d322e68 contains INT-PF-01/CD-02 with Sonar root cause resolved (0 issues); Round 17 findings F01-F04 addressed; all prior findings preserved. This lock/evidence commit is the final PR HEAD; independent audit PENDING.",
+ "head_at_context_capture": "61e7e1c85e41c7dbb05b0a144bb3f1b388f18640",
+ "head_note": "Code head 61e7e1c contains INT-PF-01/CD-03. Implementation fingerprints are bound per path to CODE_HEAD or FINAL_EVIDENCE_HEAD through implementation_fingerprint_refs; the audited divergence between d322e689 and c3b6c4e evidence blobs is resolved without self-reference or rewritten history. This lock/evidence commit is the final PR HEAD; independent audit PENDING.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
@@ -62,7 +62,7 @@
  },
  "implementation_git_blob_fingerprints": {
   "workflow/__init__.py": "4c05c11aa5926541254c86939c74437716efd44e",
-  "workflow/__main__.py": "22bacb964784861e5c6a77dbd8a1d0054771c88a",
+  "workflow/__main__.py": "02bbd0e527ed70f629856a950edf277c05d7f99f",
   "workflow/authorization.py": "11f6e223de7f64d5ae44cf5192a056d1f12dd681",
   "workflow/commands.py": "669ac9d1d9d043d1f775334550075ea7a6f1b0d7",
   "workflow/compiler.py": "07f62fd94a4d435683eb01e00e10fa0cfa16ab9b",
@@ -74,19 +74,19 @@
   "workflow/schemas/run-v1.json": "9431f10c0dfd43c6e9ef5e6a52dac794639fd3f1",
   "workflow/schemas/command-v1.json": "bf7709bcd6150a546c903509bc7bb3e85773db55",
   "tests/test_workflow_controls.py": "481c1badae1e1c41346784d83a44c9e5161b6fc5",
-  "tests/test_workflow_adversarial.py": "550ec2dfbace48b758f4cabface8c3b26c7a12c2",
-  "work-orders/NLE-WF-WO-001.md": "6ce872b53e70d8d7487c58224ae5bc187a15ba5c",
+  "tests/test_workflow_adversarial.py": "0f61f94fa4cc4bcf6225c83d25642894dd6159f0",
+  "work-orders/NLE-WF-WO-001.md": "4c580917294538d497e31b7262098b90a17240bc",
   ".github/workflows/docs-validation.yml": "408563c28641d47694720f6b7c172052216fd553",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "09f6efe250432f93b5503c6dddb9ad210a57146f",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "b921c37babb9f189925bff9039ab1baca2aa22ee",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "8991ec4a77f2b3a4bb728c5d02b6d22794a664b9",
   "workflow/outcomes.py": "c0b3a0a7941f11326304676ca60792051d461552",
   "workflow/schema_validation.py": "7e22c1ec486fdb55ae52aca53fbd98d69ed56ef1",
   "workflow/schemas/plan-v1.json": "a0a59e6b0837e2a6fa3ee07cf5f9d0c597d80507",
-  "workflow/context_lock.py": "7d912533b667b7ad041ed9d82648fefe68d901a5"
+  "workflow/context_lock.py": "d0a3dc24fd7b942d81d24c271e41d678f54cd7e9"
  },
  "implementation_fingerprints_sha256": {
   "workflow/__init__.py": "0b94f56eccb8b14e0e87be5a861f0b59a0e65f64f16df833b7e7d4502be602da",
-  "workflow/__main__.py": "6de90e44e280593dad017f5f1c553e8090928ad730ef0ffe894a86cb438e07e4",
+  "workflow/__main__.py": "b84f4511dfee88861405d37a1172159dde70031efd880f2140d047efc1906d00",
   "workflow/authorization.py": "97083c7ef3c454d69790721ea3557effcadb36aaafaf0d5a8681a2a941523bed",
   "workflow/commands.py": "f9232c05399c31df1af69a5599b2514af4523f1dee7895af6475ac9f8ab5108e",
   "workflow/compiler.py": "223a8f29dee4fc927f0526e8b509f1e3ef98189985f05b341a739252770245c7",
@@ -98,15 +98,15 @@
   "workflow/schemas/run-v1.json": "18d1899b36ff3803b4e72f6c12fa66a2987fe0b888a2fec96f3aa6b06e836d15",
   "workflow/schemas/command-v1.json": "93506be469ebe9017362839f8cbc7adb050560f89bb07cad9586415bb2a1db06",
   "tests/test_workflow_controls.py": "c31b524e6df3d8c266e34a1d831842b8af0b2a473de13d49f760c33d96710942",
-  "tests/test_workflow_adversarial.py": "1067820e071cf9dcf37af0e046139624b6e5b33c096dd4a245f066b4a3b32d3b",
-  "work-orders/NLE-WF-WO-001.md": "221eeea42f2039bf0c6253f91aa5f65a2b76abb409c02f54dc95ce3ea2edcd87",
+  "tests/test_workflow_adversarial.py": "150655baebf8ef993e9e259addebfb8fc0d82e6f080d2e96227910621a8f0977",
+  "work-orders/NLE-WF-WO-001.md": "cd454f0cd040d815284b3bb0cac552804492f971c76a1fea22589634c8e4f5f6",
   ".github/workflows/docs-validation.yml": "8e53cad49db3854a9cd4bcb603f2b89639ff5d3be0724236f3140400141a409e",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "37d804981e98ffcca94095d78f5d6e0febd6f11b894e8e2800a01b31431ab16d",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "836d4c6d1806a41e04f31b5c3b2233d587d7e2db75dde2471a2ad2df6cd7fcdb",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "62c88cbfb14c0d8e5a39b96536e14624d762696993823b09d9104f2b9f70d9a7",
   "workflow/outcomes.py": "148462c39cf3f93f6fd7f6d8e4be549be4fc04ddc21bc227bb7784e831732eb8",
   "workflow/schema_validation.py": "4696501471740b6cb7521a080ca568504c0fe66bbbe5448323f2a63c0f2641be",
   "workflow/schemas/plan-v1.json": "06490e849aeff0dc1f8e66b6ec379802fe135d2dd4c584d3f8b38afed76d69f3",
-  "workflow/context_lock.py": "26f4723dc90f828c6d2f1adf444cb144473494b62e407fc6b480d14c39cb42d3"
+  "workflow/context_lock.py": "13122b8add9311c7cc2f324cd7faa6b99bbd3a10c25ce885d71a0d47821083ca"
  },
  "fingerprint_sets": {
   "canonical_base": 24,
@@ -146,9 +146,9 @@
   "grants": 0
  },
  "ci": {
-  "code_head": "d322e68915411d3258cf32fba9ccd1cda4a91b67",
-  "code_head_run_id": 46436240439,
-  "code_head_run_note": "Only the four Context Lock gate-tests fail (expected pre-docs); all 206 tests pass. Sonar 0 issues after cognitive-complexity refactor.",
+  "code_head": "61e7e1c85e41c7dbb05b0a144bb3f1b388f18640",
+  "code_head_run_id": 46444167843,
+  "code_head_run_note": "Only the four Context Lock gate-tests fail (expected pre-docs); 210 tests pass. Sonar 0 issues.",
   "previous_approved_head": "212e6eb54d02ddda6992f74f795b8ada02a38b71",
   "previous_approved_tree": "8ff4c530e400256f4893b364833cdc7a337a50ef",
   "previous_ci_run_id": 46303373169,
@@ -204,5 +204,29 @@
    "verdict": "INTEGRATION_BLOCKED_IPF01",
    "diagnosis_accepted": true
   }
- ]
+ ],
+ "implementation_fingerprint_refs": {
+  "workflow/__init__.py": "CODE_HEAD",
+  "workflow/__main__.py": "CODE_HEAD",
+  "workflow/authorization.py": "CODE_HEAD",
+  "workflow/commands.py": "CODE_HEAD",
+  "workflow/compiler.py": "CODE_HEAD",
+  "workflow/contracts.py": "CODE_HEAD",
+  "workflow/ledger.py": "CODE_HEAD",
+  "workflow/migrations.py": "CODE_HEAD",
+  "workflow/README.md": "CODE_HEAD",
+  "workflow/schemas/event-v1.json": "CODE_HEAD",
+  "workflow/schemas/run-v1.json": "CODE_HEAD",
+  "workflow/schemas/command-v1.json": "CODE_HEAD",
+  "tests/test_workflow_controls.py": "CODE_HEAD",
+  "tests/test_workflow_adversarial.py": "CODE_HEAD",
+  "work-orders/NLE-WF-WO-001.md": "FINAL_EVIDENCE_HEAD",
+  ".github/workflows/docs-validation.yml": "CODE_HEAD",
+  "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "CODE_HEAD",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "FINAL_EVIDENCE_HEAD",
+  "workflow/outcomes.py": "CODE_HEAD",
+  "workflow/schema_validation.py": "CODE_HEAD",
+  "workflow/schemas/plan-v1.json": "CODE_HEAD",
+  "workflow/context_lock.py": "CODE_HEAD"
+ }
 }
