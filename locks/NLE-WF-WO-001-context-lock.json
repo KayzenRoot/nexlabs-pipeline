@@ -81,7 +81,8 @@
   "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "5c5cbac84823a819b68b26ababaf4260f30ffc75",
   "workflow/outcomes.py": "c0b3a0a7941f11326304676ca60792051d461552",
   "workflow/schema_validation.py": "7e22c1ec486fdb55ae52aca53fbd98d69ed56ef1",
-  "workflow/schemas/plan-v1.json": "a0a59e6b0837e2a6fa3ee07cf5f9d0c597d80507"
+  "workflow/schemas/plan-v1.json": "a0a59e6b0837e2a6fa3ee07cf5f9d0c597d80507",
+  "workflow/context_lock.py": "6071603b41d10bc8f82765223851c5ad5e8e6bac"
  },
  "implementation_fingerprints_sha256": {
   "workflow/__init__.py": "0b94f56eccb8b14e0e87be5a861f0b59a0e65f64f16df833b7e7d4502be602da",
@@ -104,11 +105,12 @@
   "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "7ce5338b189d3d30b63c5705d418bcc731c9ac713efff8bbbea12dd5288dbdb2",
   "workflow/outcomes.py": "148462c39cf3f93f6fd7f6d8e4be549be4fc04ddc21bc227bb7784e831732eb8",
   "workflow/schema_validation.py": "4696501471740b6cb7521a080ca568504c0fe66bbbe5448323f2a63c0f2641be",
-  "workflow/schemas/plan-v1.json": "06490e849aeff0dc1f8e66b6ec379802fe135d2dd4c584d3f8b38afed76d69f3"
+  "workflow/schemas/plan-v1.json": "06490e849aeff0dc1f8e66b6ec379802fe135d2dd4c584d3f8b38afed76d69f3",
+  "workflow/context_lock.py": "d8b44bdfe54bf303a5191a15b17ad16a477243c97d86d789abf9ff7548329704"
  },
  "fingerprint_sets": {
   "canonical_base": 24,
-  "implementation_cd03": 21
+  "implementation_cd03": 22
  },
  "fingerprint_status": "BASE_AND_CD01_22_IMPLEMENTATION_SETS_RECALCULATED",
  "tests": {
