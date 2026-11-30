@@ -159,9 +159,34 @@ def _verification_commands(ledger: Ledger) -> WorkflowCommands:
     )
 
 
-def verify() -> dict:
-    verify_source_lock()
-    verify_context_lock()
+def _verify_state(args) -> dict | None:
+    """Verify the applicable Context Lock state; no automatic fallback."""
+    state = getattr(args, "state", "candidate")
+    if state == "candidate":
+        verify_source_lock()
+        verify_context_lock()
+        return {"state": "PRE_MERGE_CANDIDATE"}
+    document = json.loads(_git_blob(CONTEXT_LOCK_PATH).decode("utf-8"))
+    if state == "integrated":
+        require(args.attestation, "INTEGRATION_ATTESTATION_REQUIRED")
+        return verify_integrated(document, ROOT, args.attestation,
+                                 verify_source_lock)
+    historical = json.loads(
+        Path(evidence_path(args.historical, "HISTORICAL_LOCK")).read_text(
+            encoding="utf-8") if args.historical
+        else _git_blob(CONTEXT_LOCK_PATH).decode("utf-8"))
+    require(args.lock and args.allowlist, "CHECKPOINT_EVIDENCE_REQUIRED")
+    successor = json.loads(
+        Path(evidence_path(args.lock, "SUCCESSOR_LOCK")).read_text(encoding="utf-8"))
+    return verify_checkpoint(
+        successor, historical, ROOT, args.allowlist, verify_source_lock,
+        args.historical_anchor)
+
+
+def verify(check_locks: bool = True) -> dict:
+    if check_locks:
+        verify_source_lock()
+        verify_context_lock()
     workflows = load_workflows()
     contracts = validate_c12()
     require(len(workflows) == 62 and len(contracts) == 5, "C12_CATALOG_DRIFT")
@@ -197,10 +222,24 @@ def verify() -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("verify", help="validate source lock, Context Lock, C12 and ledger smoke test")
-    commands.add_parser("c12", help="emit the five dispatch-only C12 contracts")
-    commands.add_parser("compile", help="compile the deterministic 62-workflow catalog")
+    def add_state_flags(parser):
+        parser.add_argument("--state", choices=("candidate", "integrated", "checkpoint"),
+                            default="candidate")
+        parser.add_argument("--attestation")
+        parser.add_argument("--lock")
+        parser.add_argument("--allowlist")
+        parser.add_argument("--historical")
+        parser.add_argument("--historical-anchor")
+
+    offline = commands.add_parser(
+        "verify", help="validate source lock, Context Lock, C12 and ledger smoke test")
+    c12_cmd = commands.add_parser(
+        "c12", help="emit the five dispatch-only C12 contracts")
+    compile_cmd = commands.add_parser(
+        "compile", help="compile the deterministic 62-workflow catalog")
     dry = commands.add_parser("dry-run", help="compile a deterministic per-run DAG without effects")
+    for cmd_parser in (offline, c12_cmd, compile_cmd, dry):
+        add_state_flags(cmd_parser)
     dry.add_argument("--workflow", default="NLE-WF-GOV-03")
     dry.add_argument("--tenant", default="tenant-1")
     dry.add_argument("--run-id", default="dry-run-1")
@@ -214,11 +253,11 @@ def main(argv: list[str] | None = None) -> int:
     checkpoint.add_argument("--lock", required=True)
     checkpoint.add_argument("--allowlist", required=True)
     checkpoint.add_argument("--historical")
+    checkpoint.add_argument("--historical-anchor")
     args = parser.parse_args(argv)
     try:
-        if args.command in {"c12", "compile", "dry-run"}:
-            verify_source_lock()
-            verify_context_lock()
+        if args.command in {"verify", "c12", "compile", "dry-run"}:
+            _verify_state(args)
         if args.command == "c12":
             sys.stdout.buffer.write(canonical_bytes(validate_c12()))
         elif args.command == "compile":
@@ -246,11 +285,12 @@ def main(argv: list[str] | None = None) -> int:
                 Path(evidence_path(args.lock, "SUCCESSOR_LOCK")).read_text(
                     encoding="utf-8"))
             result = verify_checkpoint(
-                successor, historical, ROOT, args.allowlist, verify_source_lock)
+                successor, historical, ROOT, args.allowlist, verify_source_lock,
+                args.historical_anchor)
             print("WORKFLOW_CHECKPOINT_OK " + json.dumps(
                 result, sort_keys=True, ensure_ascii=False))
         else:
-            result = verify()
+            result = verify(check_locks=False)
             print("WORKFLOW_OK workflows=%(workflows)d c12=%(c12)d events=%(events)d "
                   "runs=%(runs)d nonces=%(nonces)d" % result)
     except (OSError, ValueError, TypeError, KeyError, AssertionError) as exc:

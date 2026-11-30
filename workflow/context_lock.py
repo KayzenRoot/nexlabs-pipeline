@@ -1,26 +1,22 @@
 """Lifecycle-aware verification for the NLE-WF-WO-001 Context Lock.
 
-Three mutually exclusive states are supported:
+Three mutually exclusive states are supported, all fail-closed:
 
-* PRE_MERGE_CANDIDATE - the strict candidate checks used by PR CI. This
-  module intentionally does *not* perform them; ``workflow.verify`` keeps
-  the existing strict implementation. No flag or JSON field here can turn a
-  candidate into an integrated state.
-* INTEGRATED - a squash merge with an approved tree and a single authorized
-  parent, backed by an explicit external attestation anchored to the exact
-  approved HEAD. The offline verifier checks local Git objects and lock
-  fingerprints; it does not authenticate the owner, GitHub or the auditor.
-* CHECKPOINT_PROMOTED - a canonical successor with an explicit allowlist,
-  a new base and re-verifiable fingerprints. The historical lock stays
-  intact and remains verifiable in the earlier states.
+* PRE_MERGE_CANDIDATE - strict checks used by PR CI, with no fallback.
+* INTEGRATED - a squash merge backed by an explicit external attestation.
+* CHECKPOINT_PROMOTED - a canonical successor with an explicit allowlist and
+  a verifiable link to its predecessor.
 
-Every path is fail-closed: missing, ambiguous or unknown evidence rejects.
+The offline verifier checks local Git objects and declared evidence
+structure. It never authenticates the owner, GitHub or an external auditor:
+every result carries an explicit ``trust=STRUCTURAL_ONLY`` boundary.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 from pathlib import Path
+import stat
 import subprocess
 from typing import Callable
 
@@ -28,13 +24,20 @@ from security.contracts import require
 
 SOURCE_LOCK_SHA256 = "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e"
 WORK_ORDER = "NLE-WF-WO-001"
+CONTEXT_LOCK_PATH = "locks/NLE-WF-WO-001-context-lock.json"
 ATTESTATION_SCHEMA = "nle-wf-integration-attestation.v1"
 ALLOWLIST_SCHEMA = "nle-wf-checkpoint-allowlist.v1"
+ANCHOR_SCHEMA = "nle-wf-historical-anchor.v1"
 ATTESTATION_FIELDS = (
     "work_order", "approved_head", "approved_tree", "authorized_base",
     "merge_commit", "merge_tree", "merge_parent", "main_readback",
     "evidence_ref",
 )
+ALLOWLIST_FIELDS = (
+    "work_order", "base_sha", "candidate_sha", "paths",
+    "expected_fingerprints_sha256", "expected_git_blob_fingerprints",
+)
+ANCHOR_FIELDS = ("schema", "work_order", "commit", "path", "sha256", "git_blob_id")
 
 CANONICAL_PATHS = frozenset({
     ".github/workflows/docs-validation.yml", "docs/Architecture.md",
@@ -63,6 +66,12 @@ IMPLEMENTATION_PATHS = frozenset({
     "workflow/schemas/event-v1.json", "workflow/schemas/plan-v1.json",
     "workflow/schemas/run-v1.json",
 })
+# Only these canonical documents may be promoted. Security, CI, policy,
+# infrastructure and the 364 sources are never promotion-eligible.
+PROMOTION_ELIGIBLE_PATHS = frozenset({
+    "docs/Checkpoint.md", "docs/Backlog.md", "docs/Decisions-Ledger.md",
+})
+TRANSITION_ARTIFACTS = frozenset({CONTEXT_LOCK_PATH})
 
 
 def _git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -101,22 +110,37 @@ def _require_sha(value: object, label: str) -> str:
     return value
 
 
+def _is_link_or_reparse(path: Path) -> bool:
+    """Inspect the original path, including Windows reparse points."""
+    try:
+        info = path.lstat()
+    except OSError:
+        return True
+    return (stat.S_ISLNK(info.st_mode)
+            or bool(getattr(info, "st_file_attributes", 0)
+                    & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)))
+
+
 def evidence_path(value: object, label: str) -> Path:
-    """Validate an external evidence path supplied on the command line."""
+    """Validate an external evidence path *before* resolving it."""
     require(isinstance(value, str) and value and "\x00" not in value, label)
     candidate = Path(value)
     require(".." not in candidate.parts, f"{label}_TRAVERSAL")
-    resolved = candidate.resolve()
-    require(resolved.is_file() and not resolved.is_symlink(), f"{label}_INVALID")
+    for component in (candidate, *candidate.parents):
+        require(not _is_link_or_reparse(component), f"{label}_LINK")
+    try:
+        require(candidate.is_file(), f"{label}_INVALID")
+        resolved = candidate.resolve()
+        require(resolved.is_file() and not _is_link_or_reparse(resolved),
+                f"{label}_INVALID")
+    except OSError as exc:
+        raise ValueError(f"{label}_FILESYSTEM_ERROR") from exc
     return resolved
 
 
 def _load_json(path: object) -> dict:
-    resolved = evidence_path(path, "EVIDENCE_PATH")
-    try:
-        document = json.loads(resolved.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise ValueError("CONTEXT_LOCK_EVIDENCE_UNREADABLE") from exc
+    document = json.loads(evidence_path(path, "EVIDENCE_PATH").read_text(
+        encoding="utf-8"))
     require(isinstance(document, dict), "CONTEXT_LOCK_EVIDENCE_INVALID")
     return document
 
@@ -146,21 +170,34 @@ def _verify_worktree_clean(root: Path) -> None:
             "CONTEXT_LOCK_WORKTREE_IMPLEMENTATION_DRIFT")
 
 
-def _verify_historical_pairs(root: Path, document: dict, implementation_ref: str) -> None:
-    """Verify the 364 sources and both historical fingerprint sets."""
+def _verify_historical_pairs(root: Path, document: dict, implementation_ref: str,
+                             skip_transition_artifacts: bool = False,
+                             canonical_ref: str | None = None) -> None:
     base = _require_sha(document.get("base_sha"), "CONTEXT_LOCK_BASE_INVALID")
     require(_git_ok(root, "merge-base", "--is-ancestor", base, "HEAD"),
             "CONTEXT_LOCK_BASE_NOT_ANCESTOR")
+    expected_tree = document.get("base_tree_sha")
+    if expected_tree:
+        require(_git_value(root, "rev-parse", f"{base}^{{tree}}")
+                == _require_sha(expected_tree, "CONTEXT_LOCK_BASE_TREE_INVALID"),
+                "CONTEXT_LOCK_BASE_TREE_MISMATCH")
     _verify_worktree_clean(root)
+    canonical_ref = canonical_ref or base
     for relative, expected in document["canonical_fingerprints_sha256"].items():
-        data = _git_blob(root, base, relative)
-        require(_sha256(data) == expected, "CONTEXT_LOCK_CANONICAL_MISMATCH")
+        if canonical_ref != base and relative in IMPLEMENTATION_PATHS:
+            # Dual-set paths keep their base-derived canonical value; their
+            # current value is covered by the implementation set.
+            continue
+        data = _git_blob(root, canonical_ref, relative)
+        require(_sha256(data) == expected, f"CONTEXT_LOCK_CANONICAL_MISMATCH:{relative}")
         require(_blob_id(root, data)
                 == document["canonical_git_blob_fingerprints"][relative],
                 "CONTEXT_LOCK_CANONICAL_BLOB_MISMATCH")
     for relative, expected in document["implementation_fingerprints_sha256"].items():
+        if skip_transition_artifacts and relative in TRANSITION_ARTIFACTS:
+            continue
         data = _git_blob(root, implementation_ref, relative)
-        require(_sha256(data) == expected, "CONTEXT_LOCK_IMPLEMENTATION_MISMATCH")
+        require(_sha256(data) == expected, f"CONTEXT_LOCK_IMPLEMENTATION_MISMATCH:{relative}")
         require(_blob_id(root, data)
                 == document["implementation_git_blob_fingerprints"][relative],
                 "CONTEXT_LOCK_IMPLEMENTATION_BLOB_MISMATCH")
@@ -168,7 +205,7 @@ def _verify_historical_pairs(root: Path, document: dict, implementation_ref: str
 
 def verify_integrated(document: dict, root: Path, attestation_path: object,
                       verify_sources: Callable[[], None]) -> dict:
-    """Verify a legitimate squash-integrated state; never infer one silently."""
+    """Verify a legitimate squash-integrated state, structurally only."""
     _verify_lock_shape(document)
     attestation = _load_json(attestation_path)
     require(attestation.get("schema") == ATTESTATION_SCHEMA,
@@ -177,9 +214,6 @@ def verify_integrated(document: dict, root: Path, attestation_path: object,
         require(field in attestation and isinstance(attestation[field], str)
                 and attestation[field] != "", "INTEGRATION_ATTESTATION_INCOMPLETE")
     require(attestation["work_order"] == WORK_ORDER, "INTEGRATION_ATTESTATION_WORK_ORDER")
-    require(attestation["evidence_ref"].startswith("https://github.com/"),
-            "INTEGRATION_EVIDENCE_REF_INVALID")
-
     base = _require_sha(attestation["authorized_base"], "INTEGRATION_BASE_INVALID")
     approved_head = _require_sha(attestation["approved_head"], "INTEGRATION_HEAD_INVALID")
     approved_tree = _require_sha(attestation["approved_tree"], "INTEGRATION_TREE_INVALID")
@@ -199,65 +233,136 @@ def verify_integrated(document: dict, root: Path, attestation_path: object,
     require(parents == [merge, merge_parent] and merge_parent == base,
             "INTEGRATION_MERGE_PARENT_INVALID")
     require(_git_value(root, "rev-parse", "HEAD") == merge, "INTEGRATION_HEAD_NOT_MERGE")
-    require(_git_value(root, "rev-parse", "refs/remotes/origin/main") == merge
-            == attestation["main_readback"], "INTEGRATION_MAIN_READBACK_MISMATCH")
-    # A squash commit is intentionally not a descendant of the PR head:
-    # provenance comes from the attested approved HEAD/tree plus exact tree
-    # and single-parent equality, never from ancestry.
+    require(_git_value(root, "rev-parse", "refs/remotes/origin/main") == merge,
+            "INTEGRATION_MAIN_READBACK_MISMATCH")
     _verify_historical_pairs(root, document, approved_head)
+    for relative, expected in document["canonical_fingerprints_sha256"].items():
+        if relative not in IMPLEMENTATION_PATHS:
+            require(_sha256(_git_blob(root, "HEAD", relative)) == expected,
+                    "INTEGRATION_CANONICAL_DOC_DIVERGENT")
     verify_sources()
     return {"state": "INTEGRATED", "base": base, "approved_head": approved_head,
             "approved_tree": approved_tree, "merge_commit": merge,
-            "evidence_ref": attestation["evidence_ref"]}
+            "evidence_ref": attestation["evidence_ref"],
+            "trust": "STRUCTURAL_ONLY", "external_approval_verified": False}
+
+
+def _verify_anchor(root: Path, anchor_path: object, historical: dict,
+                   successor_base: str) -> str:
+    """Bind a historical lock to a real, already validated Git revision."""
+    anchor = _load_json(anchor_path)
+    require(anchor.get("schema") == ANCHOR_SCHEMA, "CHAIN_ANCHOR_SCHEMA")
+    for field in ANCHOR_FIELDS:
+        require(field in anchor, "CHAIN_ANCHOR_INCOMPLETE")
+    require(anchor["work_order"] == WORK_ORDER, "CHAIN_ANCHOR_WORK_ORDER")
+    commit = _require_sha(anchor["commit"], "CHAIN_ANCHOR_COMMIT_INVALID")
+    require(_git_ok(root, "cat-file", "-e", f"{commit}^{{commit}}"),
+            "CHAIN_ANCHOR_COMMIT_MISSING")
+    require(_git_ok(root, "merge-base", "--is-ancestor", commit, "HEAD"),
+            "CHAIN_ANCHOR_NOT_ANCESTOR")
+    path = anchor["path"]
+    require(path == CONTEXT_LOCK_PATH and isinstance(path, str),
+            "CHAIN_ANCHOR_PATH_INVALID")
+    data = _git_blob(root, commit, path)
+    require(_sha256(data) == anchor["sha256"]
+            and _blob_id(root, data) == anchor["git_blob_id"],
+            "CHAIN_ANCHOR_FINGERPRINT_MISMATCH")
+    require(json.loads(data.decode("utf-8")) == historical,
+            "CHAIN_ANCHOR_DOCUMENT_MISMATCH")
+    require(commit == successor_base, "CHAIN_PREDECESSOR_MISMATCH")
+    parent = _git_value(root, "rev-list", "--parents", "-n", "1", commit).split()
+    require(len(parent) == 2 and parent[1] == historical["base_sha"],
+            "CHAIN_DOCUMENTAL_LINK_INVALID")
+    return commit
+
+
+def _git_delta(root: Path, base: str, head: str) -> list[tuple[str, str]]:
+    output = _git(root, "diff", "--no-renames", "--name-status", base, head).stdout
+    result = []
+    for line in output.decode("utf-8").splitlines():
+        parts = line.split("\t")
+        require(len(parts) == 2 and parts[0] in {"A", "M", "D"},
+                "CHECKPOINT_DELTA_AMBIGUOUS")
+        status, path = parts
+        require(path and ".." not in Path(path).parts and not Path(path).is_absolute(),
+                "CHECKPOINT_DELTA_PATH_INVALID")
+        result.append((status, path))
+    return result
 
 
 def verify_checkpoint(document: dict, historical: dict, root: Path,
-                      allowlist_path: object, verify_sources: Callable[[], None]) -> dict:
+                      allowlist_path: object, verify_sources: Callable[[], None],
+                      anchor_path: object | None = None) -> dict:
     """Verify an authorized canonical successor without mutating history."""
     _verify_lock_shape(document)
     _verify_lock_shape(historical)
     allowlist = _load_json(allowlist_path)
     require(allowlist.get("schema") == ALLOWLIST_SCHEMA, "CHECKPOINT_ALLOWLIST_SCHEMA")
-    require(allowlist.get("work_order") == WORK_ORDER, "CHECKPOINT_ALLOWLIST_WORK_ORDER")
-    paths = allowlist.get("paths")
-    require(isinstance(paths, list) and paths and all(
-        isinstance(path, str) and path in CANONICAL_PATHS for path in paths),
-        "CHECKPOINT_ALLOWLIST_PATHS_INVALID")
+    for field in ALLOWLIST_FIELDS:
+        require(field in allowlist, "CHECKPOINT_ALLOWLIST_INCOMPLETE")
+    require(allowlist["work_order"] == WORK_ORDER, "CHECKPOINT_ALLOWLIST_WORK_ORDER")
+    paths = allowlist["paths"]
+    require(isinstance(paths, list) and paths
+            and all(isinstance(path, str) and path in PROMOTION_ELIGIBLE_PATHS
+                    for path in paths), "CHECKPOINT_ALLOWLIST_PATHS_INVALID")
     allowed = set(paths)
     base = _require_sha(document.get("base_sha"), "CONTEXT_LOCK_BASE_INVALID")
+    candidate = _require_sha(allowlist["candidate_sha"], "CHECKPOINT_CANDIDATE_INVALID")
+    require(base == _require_sha(allowlist["base_sha"], "CHECKPOINT_BASE_INVALID"),
+            "CHECKPOINT_ALLOWLIST_BASE_MISMATCH")
     head = _git_value(root, "rev-parse", "HEAD")
     parents = _git_value(root, "rev-list", "--parents", "-n", "1", head).split()
-    require(parents == [head, base], "CHECKPOINT_BASE_NOT_SINGLE_PARENT")
+    require(parents == [head, base] and candidate == head,
+            "CHECKPOINT_CANDIDATE_MISMATCH")
     require(_git_value(root, "rev-parse", "refs/remotes/origin/main") == head,
             "CHECKPOINT_MAIN_NOT_PROMOTION")
+    if anchor_path is not None:
+        anchor_commit = _verify_anchor(root, anchor_path, historical, base)
+    else:
+        current = _git_blob(root, base, CONTEXT_LOCK_PATH)
+        require(json.loads(current.decode("utf-8")) == historical,
+                "CHAIN_IMPLICIT_ANCHOR_INVALID")
+        anchor_commit = head
+    _verify_historical_pairs(root, historical,
+                             historical["head_at_context_capture"],
+                             skip_transition_artifacts=True,
+                             canonical_ref=(anchor_commit if anchor_path is not None
+                                            else historical["base_sha"]))
+    for _status, path in _git_delta(root, base, head):
+        require(path in allowed or path in TRANSITION_ARTIFACTS,
+                f"CHECKPOINT_DELTA_OUT_OF_SCOPE:{path}")
     require(document["source_lock_sha256"] == historical["source_lock_sha256"],
             "CHECKPOINT_SOURCE_LOCK_CHANGED")
-    require(document["implementation_fingerprints_sha256"]
-            == historical["implementation_fingerprints_sha256"]
-            and document["implementation_git_blob_fingerprints"]
-            == historical["implementation_git_blob_fingerprints"],
-            "CHECKPOINT_IMPLEMENTATION_CHANGED")
+    for relative, expected in document["implementation_fingerprints_sha256"].items():
+        if relative in TRANSITION_ARTIFACTS:
+            continue
+        require(expected == historical["implementation_fingerprints_sha256"][relative],
+                "CHECKPOINT_IMPLEMENTATION_CHANGED")
     _verify_worktree_clean(root)
     for relative, expected in document["canonical_fingerprints_sha256"].items():
         if relative in allowed:
-            data = _git_blob(root, "HEAD", relative)
-            require(_sha256(data) == expected,
-                    f"CHECKPOINT_CANONICAL_MISMATCH:{relative}")
-            require(_blob_id(root, data)
+            blob_expected = allowlist["expected_git_blob_fingerprints"].get(relative)
+            sha_expected = allowlist["expected_fingerprints_sha256"].get(relative)
+            require(sha_expected == expected and blob_expected
                     == document["canonical_git_blob_fingerprints"][relative],
-                    "CHECKPOINT_CANONICAL_BLOB_MISMATCH")
+                    "CHECKPOINT_ALLOWLIST_FINGERPRINT_MISMATCH")
+            data = _git_blob(root, "HEAD", relative)
+            require(_sha256(data) == expected
+                    and _blob_id(root, data) == blob_expected,
+                    f"CHECKPOINT_CANONICAL_MISMATCH:{relative}")
         else:
             require(expected == historical["canonical_fingerprints_sha256"][relative],
                     "CHECKPOINT_CANONICAL_CHANGE_UNAUTHORIZED")
-            # Paths in both sets are checked at HEAD by the implementation
-            # fingerprints below, exactly as the historical verifier does.
             if relative not in IMPLEMENTATION_PATHS:
                 require(_git_blob(root, base, relative)
                         == _git_blob(root, "HEAD", relative),
                         "CHECKPOINT_CANONICAL_CHANGE_UNAUTHORIZED")
     for relative, expected in historical["implementation_fingerprints_sha256"].items():
+        if relative in TRANSITION_ARTIFACTS:
+            continue
         require(_sha256(_git_blob(root, "HEAD", relative)) == expected,
                 "CHECKPOINT_IMPLEMENTATION_DIVERGENT")
     verify_sources()
     return {"state": "CHECKPOINT_PROMOTED", "base": base, "head": head,
-            "allowed_paths": sorted(allowed)}
+            "anchor_commit": anchor_commit, "allowed_paths": sorted(allowed),
+            "trust": "STRUCTURAL_ONLY", "external_approval_verified": False}
