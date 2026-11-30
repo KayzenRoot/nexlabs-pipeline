@@ -101,9 +101,20 @@ def _require_sha(value: object, label: str) -> str:
     return value
 
 
-def _load_json(path: Path) -> dict:
+def evidence_path(value: object, label: str) -> Path:
+    """Validate an external evidence path supplied on the command line."""
+    require(isinstance(value, str) and value and "\x00" not in value, label)
+    candidate = Path(value)
+    require(".." not in candidate.parts, f"{label}_TRAVERSAL")
+    resolved = candidate.resolve()
+    require(resolved.is_file() and not resolved.is_symlink(), f"{label}_INVALID")
+    return resolved
+
+
+def _load_json(path: object) -> dict:
+    resolved = evidence_path(path, "EVIDENCE_PATH")
     try:
-        document = json.loads(Path(path).read_text(encoding="utf-8"))
+        document = json.loads(resolved.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise ValueError("CONTEXT_LOCK_EVIDENCE_UNREADABLE") from exc
     require(isinstance(document, dict), "CONTEXT_LOCK_EVIDENCE_INVALID")
@@ -155,7 +166,7 @@ def _verify_historical_pairs(root: Path, document: dict, implementation_ref: str
                 "CONTEXT_LOCK_IMPLEMENTATION_BLOB_MISMATCH")
 
 
-def verify_integrated(document: dict, root: Path, attestation_path: Path,
+def verify_integrated(document: dict, root: Path, attestation_path: object,
                       verify_sources: Callable[[], None]) -> dict:
     """Verify a legitimate squash-integrated state; never infer one silently."""
     _verify_lock_shape(document)
@@ -201,7 +212,7 @@ def verify_integrated(document: dict, root: Path, attestation_path: Path,
 
 
 def verify_checkpoint(document: dict, historical: dict, root: Path,
-                      allowlist_path: Path, verify_sources: Callable[[], None]) -> dict:
+                      allowlist_path: object, verify_sources: Callable[[], None]) -> dict:
     """Verify an authorized canonical successor without mutating history."""
     _verify_lock_shape(document)
     _verify_lock_shape(historical)

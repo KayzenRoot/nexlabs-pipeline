@@ -17,7 +17,8 @@ from workflow.commands import CommandScope, WorkflowCommands
 
 from .compiler import compile_catalog, dry_run
 from .context_lock import (
-    CANONICAL_PATHS, IMPLEMENTATION_PATHS, verify_checkpoint, verify_integrated,
+    CANONICAL_PATHS, IMPLEMENTATION_PATHS, evidence_path, verify_checkpoint,
+    verify_integrated,
 )
 from .contracts import (
     ROOT, WorkflowEvent, canonical_bytes, load_workflows, validate_c12,
@@ -25,6 +26,7 @@ from .contracts import (
 from .ledger import Ledger
 
 SOURCE_LOCK_SHA256 = "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e"
+CONTEXT_LOCK_PATH = "locks/NLE-WF-WO-001-context-lock.json"
 PAYLOAD = "a" * 64
 NOW = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
 def _git_blob(path: str, ref: str = "HEAD") -> bytes:
@@ -84,7 +86,7 @@ def _git_ok(*args: str) -> bool:
 
 
 def verify_context_lock() -> None:
-    document = json.loads(_git_blob("locks/NLE-WF-WO-001-context-lock.json").decode("utf-8"))
+    document = json.loads(_git_blob(CONTEXT_LOCK_PATH).decode("utf-8"))
     base = document["base_sha"]
     require(_git_ok("merge-base", "--is-ancestor", base, "HEAD"),
             "CONTEXT_LOCK_BASE_NOT_ANCESTOR")
@@ -228,21 +230,23 @@ def main(argv: list[str] | None = None) -> int:
             ))
         elif args.command == "verify-integrated":
             verify_source_lock()
-            document = json.loads(_git_blob("locks/NLE-WF-WO-001-context-lock.json")
+            document = json.loads(_git_blob(CONTEXT_LOCK_PATH)
                                   .decode("utf-8"))
-            result = verify_integrated(document, ROOT, Path(args.attestation),
+            result = verify_integrated(document, ROOT, args.attestation,
                                        verify_source_lock)
             print("WORKFLOW_INTEGRATED_OK " + json.dumps(
                 result, sort_keys=True, ensure_ascii=False))
         elif args.command == "verify-checkpoint":
             verify_source_lock()
-            historical_source = (Path(args.historical) if args.historical else None)
             historical = json.loads(
-                historical_source.read_text(encoding="utf-8") if historical_source
-                else _git_blob("locks/NLE-WF-WO-001-context-lock.json").decode("utf-8"))
-            successor = json.loads(Path(args.lock).read_text(encoding="utf-8"))
+                Path(evidence_path(args.historical, "HISTORICAL_LOCK")).read_text(
+                    encoding="utf-8") if args.historical
+                else _git_blob(CONTEXT_LOCK_PATH).decode("utf-8"))
+            successor = json.loads(
+                Path(evidence_path(args.lock, "SUCCESSOR_LOCK")).read_text(
+                    encoding="utf-8"))
             result = verify_checkpoint(
-                successor, historical, ROOT, Path(args.allowlist), verify_source_lock)
+                successor, historical, ROOT, args.allowlist, verify_source_lock)
             print("WORKFLOW_CHECKPOINT_OK " + json.dumps(
                 result, sort_keys=True, ensure_ascii=False))
         else:
