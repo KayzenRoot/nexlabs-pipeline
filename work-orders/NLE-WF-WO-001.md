@@ -105,3 +105,7 @@ A décima auditoria independente no HEAD `24fde2c3afdf5f07aba2ab1b2e437e65cd1411
 - **F13:** `_append_event` fail-closed — scope completo obrigatório com `run_id`, identificadores validados via `run_scoped`, fallback parcial removido, eventos sem run preservados pelo contrato interno.
 
 Aceitação AC-F07–AC-F13: PASS local; AC01–AC14 anteriores válidos em 195/195 testes. CI do HEAD documental final por read-back no SHA; auditoria independente HIGH_ASSURANCE PENDING. Sem merge, checkpoint, NLE-WF-WO-002, NLE-INFRA-WO-003, VPS, SSH, Paperclip runtime, segredos, agentes, workflows, chamadas de modelo, deploy, efeitos externos ou despesa (US$0).
+
+## NLE-WF-WO-001/INT-PF-01/CD-01 — Context Lock lifecycle | 2026-11-30
+
+Auditoria INT-PF-01 aceita; correção direcionada IPF01 no mesmo WO/PR, code head `befdfc0e5e067abdacd3eae19431a988b6d180a4`. Novo módulo `workflow/context_lock.py` (22º fingerprint de implementação) com estados mutuamente exclusivos: candidato (estrito, inalterado), integrado (atestação externa + squash com árvore aprovada, pai único = base autorizada, 364 fontes e fingerprints históricos) e sucessor canônico (allowlist explícita, base própria, lock histórico preservado). Nenhuma flag de bypass; nenhum fallback automático; fail-closed em estado desconhecido. Testes Git reais descartáveis cobrem IPF-P1–P20; 206/206 locais. F07–F13 e F10-R1/R2 preservados. Auditoria independente do novo HEAD pendente; sem merge, checkpoint, VPS, agentes, workflows, runtime, deploy ou despesa (US$0).

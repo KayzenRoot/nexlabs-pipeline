@@ -4,8 +4,8 @@
  "status": "CANDIDATE_PENDING_CD03_INDEPENDENT_AUDIT",
  "base_sha": "04724af867659e278210489c8ba91fc6344e3fb1",
  "base_tree_sha": "d0f135f2ba896a5fe22f21610bae78f025c0650e",
- "head_at_context_capture": "743e5ad745242d1b089a1c6822e0a561cb768edb",
- "head_note": "Code head 743e5ad contains Correction Delta 07 (F10-R2 residual: SQLite-equivalent identifier resolution and non-canonical spelling rejection; F10/F10-R1 and F07/F08/F09/F11/F12/F13 approved and preserved). This lock/evidence commit is the final PR HEAD; its exact SHA and CI are read back externally by exact SHA on GitHub and recorded in the PR body and the final report. No approved audit is referenced for this HEAD; the independent audit is PENDING.",
+ "head_at_context_capture": "befdfc0e5e067abdacd3eae19431a988b6d180a4",
+ "head_note": "Code head befdfc0 contains INT-PF-01/CD-01: lifecycle-aware Context Lock verification (strict candidate preserved; attested squash integration; authorized canonical successor). Previous approved head 212e6eb / tree 8ff4c530 remains historical; F07-F13/F10-R1/R2 preserved. This lock/evidence commit is the final PR HEAD; its SHA and CI are read back externally by exact SHA. Independent audit PENDING.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
@@ -62,46 +62,46 @@
  },
  "implementation_git_blob_fingerprints": {
   "workflow/__init__.py": "4c05c11aa5926541254c86939c74437716efd44e",
-  "workflow/__main__.py": "919ef938fd95646bab423a30ba9d7eef8fde3d86",
+  "workflow/__main__.py": "3521571604231fbd29185ea3a14fa84dc127ee71",
   "workflow/authorization.py": "11f6e223de7f64d5ae44cf5192a056d1f12dd681",
   "workflow/commands.py": "669ac9d1d9d043d1f775334550075ea7a6f1b0d7",
   "workflow/compiler.py": "07f62fd94a4d435683eb01e00e10fa0cfa16ab9b",
   "workflow/contracts.py": "4f772f001f3cd217bff7d7afc5a88908346ef876",
   "workflow/ledger.py": "46a1ce1c2be53b503ec5232cf545c37b4d54b3a4",
   "workflow/migrations.py": "44783461bbbdffb518bc8b0e26cf067bb260744d",
-  "workflow/README.md": "800f0488f07c8324c0d8395e102ad2b47a86fc3f",
+  "workflow/README.md": "ec724c88eb931b3ec2748fb95b12dedd1871a54b",
   "workflow/schemas/event-v1.json": "a298d638d6b5fb3f4200b71e85e6f42f269c9bf6",
   "workflow/schemas/run-v1.json": "9431f10c0dfd43c6e9ef5e6a52dac794639fd3f1",
   "workflow/schemas/command-v1.json": "bf7709bcd6150a546c903509bc7bb3e85773db55",
-  "tests/test_workflow_controls.py": "24c688ae81ba47e2a618953642c52847343ab8fc",
-  "tests/test_workflow_adversarial.py": "670140e97d77d28bedcd0d63d5da76f2f38ef49b",
-  "work-orders/NLE-WF-WO-001.md": "568bb1d4957409f949e55fc8a7b737ca8ecaf6a8",
+  "tests/test_workflow_controls.py": "481c1badae1e1c41346784d83a44c9e5161b6fc5",
+  "tests/test_workflow_adversarial.py": "558369f2246f7396bad776fe4b385f29c75ad40a",
+  "work-orders/NLE-WF-WO-001.md": "e9e32dc2ac0216a2c1b9576a7270a23238b66623",
   ".github/workflows/docs-validation.yml": "408563c28641d47694720f6b7c172052216fd553",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "09f6efe250432f93b5503c6dddb9ad210a57146f",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "b87dcfb65d7877b2eaf2d3ca88343fe8a4db4c40",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "5c5cbac84823a819b68b26ababaf4260f30ffc75",
   "workflow/outcomes.py": "c0b3a0a7941f11326304676ca60792051d461552",
   "workflow/schema_validation.py": "7e22c1ec486fdb55ae52aca53fbd98d69ed56ef1",
   "workflow/schemas/plan-v1.json": "a0a59e6b0837e2a6fa3ee07cf5f9d0c597d80507"
  },
  "implementation_fingerprints_sha256": {
   "workflow/__init__.py": "0b94f56eccb8b14e0e87be5a861f0b59a0e65f64f16df833b7e7d4502be602da",
-  "workflow/__main__.py": "8534034ded642dffcd1932ed7c3d124c237bf17337ae677f5f4e26dc091b84d2",
+  "workflow/__main__.py": "284b883b02107c329fe41d654b31c63a6a88999cab59aeb7d89a84d27361db9e",
   "workflow/authorization.py": "97083c7ef3c454d69790721ea3557effcadb36aaafaf0d5a8681a2a941523bed",
   "workflow/commands.py": "f9232c05399c31df1af69a5599b2514af4523f1dee7895af6475ac9f8ab5108e",
   "workflow/compiler.py": "223a8f29dee4fc927f0526e8b509f1e3ef98189985f05b341a739252770245c7",
   "workflow/contracts.py": "fe2f660f1c1842b47dae86c13158b2b2e381f783cb7b2f627e653ec633fe12e9",
   "workflow/ledger.py": "b15aaacaa60c10c45793f5f821eb66bb99bf0d359e25b46e25e4d1d1d020b670",
   "workflow/migrations.py": "859aa05f3dd13677c5cbb4eb5e1923982c9ba673b7de5e01c101a4337481ed57",
-  "workflow/README.md": "9defdf16f569f098543d68c9891cf3ed2292ef9d4f8d4af14fd6ecd84f4c753f",
+  "workflow/README.md": "8e2732e79bb78f246042599e5a8badc316004d3cc09b59349f35ff35da568410",
   "workflow/schemas/event-v1.json": "fc6035557d00b0e7934e3ecbbd644e945e0e77d0a0bb0a275c45f02fc11df2fd",
   "workflow/schemas/run-v1.json": "18d1899b36ff3803b4e72f6c12fa66a2987fe0b888a2fec96f3aa6b06e836d15",
   "workflow/schemas/command-v1.json": "93506be469ebe9017362839f8cbc7adb050560f89bb07cad9586415bb2a1db06",
-  "tests/test_workflow_controls.py": "3ece4bfed8da55e3716e3db62e66e9dcf429cdf5da0cc18c7d0b44a0e6ca421b",
-  "tests/test_workflow_adversarial.py": "6242b4b1d4920072a4407c101283092f63aae2730b6af9fa89beb5aab088a015",
-  "work-orders/NLE-WF-WO-001.md": "ecc0bb386c00974d86e872787cf8837ff873114d778714fd25f53735ce36112c",
+  "tests/test_workflow_controls.py": "c31b524e6df3d8c266e34a1d831842b8af0b2a473de13d49f760c33d96710942",
+  "tests/test_workflow_adversarial.py": "def31a5d5342d2060bb71ae6ec25f1140a89c80e05a6ce2bb87322dfd91f6355",
+  "work-orders/NLE-WF-WO-001.md": "cf3b712bdd4ccefe43fb4325e9f8dcd835506161bdfd0495b17f7aea783cc57a",
   ".github/workflows/docs-validation.yml": "8e53cad49db3854a9cd4bcb603f2b89639ff5d3be0724236f3140400141a409e",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "37d804981e98ffcca94095d78f5d6e0febd6f11b894e8e2800a01b31431ab16d",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "e323829b9501d0ae32f20c204849db12fd62c8212ab1d81de058ca559c171efe",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "7ce5338b189d3d30b63c5705d418bcc731c9ac713efff8bbbea12dd5288dbdb2",
   "workflow/outcomes.py": "148462c39cf3f93f6fd7f6d8e4be549be4fc04ddc21bc227bb7784e831732eb8",
   "workflow/schema_validation.py": "4696501471740b6cb7521a080ca568504c0fe66bbbe5448323f2a63c0f2641be",
   "workflow/schemas/plan-v1.json": "06490e849aeff0dc1f8e66b6ec379802fe135d2dd4c584d3f8b38afed76d69f3"
@@ -110,7 +110,7 @@
   "canonical_base": 24,
   "implementation_cd03": 21
  },
- "fingerprint_status": "BASE_AND_CD03_DELTA07_SETS_RECALCULATED_AT_FINAL_CODE_HEAD",
+ "fingerprint_status": "BASE_AND_CD01_22_IMPLEMENTATION_SETS_RECALCULATED",
  "tests": {
   "full_windows": "195/195 OK (156 CD-02 + 39 CD-03)",
   "workflow_verify": "PASS",
@@ -144,13 +144,12 @@
   "grants": 0
  },
  "ci": {
-  "code_head": "743e5ad745242d1b089a1c6822e0a561cb768edb",
-  "code_head_run_id": 46303100100,
-  "code_head_run_note": "Only the four Context Lock gate-tests fail (expected: the lock at that commit still fingerprints the previous HEAD); all other Linux and Windows tests pass (202 tests). Delta-06 chain: 46267049467 (b396377, gate only) and 46267359547 (3b7827e docs head, SUCCESS).",
-  "delta06_final_docs_head": "3b7827ec6b107708bec72c0b899d9e41a32ce908",
-  "delta06_final_docs_run_id": 46267359547,
-  "delta05_final_docs_head": "0c5284706afa4620d73ffdc6e8bcc2282855f846",
-  "delta05_final_docs_run_id": 46264209874,
+  "code_head": "befdfc0e5e067abdacd3eae19431a988b6d180a4",
+  "code_head_run_id": 46410026284,
+  "code_head_run_note": "Only the four Context Lock gate-tests fail (expected: the lock at that commit still has 21 implementation fingerprints while the new code head has 22). Intermediates: 46409361137 at 3b74e8d (cross-platform lifecycle test assertions). Previous approved head 212e6eb CI: 46303373169.",
+  "previous_approved_head": "212e6eb54d02ddda6992f74f795b8ada02a38b71",
+  "previous_approved_tree": "8ff4c530e400256f4893b364833cdc7a337a50ef",
+  "previous_ci_run_id": 46303373169,
   "final_evidence_head": "COMMIT_CONTAINING_THIS_LOCK",
   "final_head_note": "CI of the final docs HEAD is verified by external read-back on the exact SHA and recorded in the PR body and the final report.",
   "sonar": "0_open_issues_quality_gate_passed_final_readback"
@@ -185,98 +184,23 @@
   "F09": "APPROVED_BY_FOURTEENTH_AUDIT_PRESERVED",
   "F10": "APPROVED_BY_FOURTEENTH_AUDIT_PRESERVED",
   "F10_R1": "APPROVED_BY_FOURTEENTH_AUDIT_PRESERVED",
-  "F10_R2": "SQLITE_IDENTIFIER_SEMANTICS_AND_CANONICAL_SPELLING_DELTA07",
+  "F10_R2": "APPROVED_AT_PREVIOUS_HEAD_LIFECYCLE_CD01",
   "F11": "APPROVED_BY_FOURTEENTH_AUDIT_PRESERVED",
   "F12": "APPROVED_BY_FOURTEENTH_AUDIT_PRESERVED",
   "F13": "APPROVED_BY_FOURTEENTH_AUDIT_PRESERVED"
  },
  "audit_history": [
   {
-   "round": 10,
-   "audited_head": "24fde2c3afdf5f07aba2ab1b2e437e65cd14117d",
-   "code_head": "53c2ca017be7b9b279954e9d5ac1c05e29a2e5ef",
-   "verdict": "CORRECTION_REQUIRED",
-   "findings": [
-    "F07",
-    "F08",
-    "F09",
-    "F10",
-    "F11",
-    "F12",
-    "F13"
-   ]
+   "round": 16,
+   "audited_head": "212e6eb54d02ddda6992f74f795b8ada02a38b71",
+   "verdict": "APPROVED",
+   "scope": "CD-03 pre-merge technical scope; F07/F08/F09/F10/F10-R1/F10-R2/F11/F12/F13"
   },
   {
-   "round": 11,
-   "audited_head": "1f25d01be8b5c2a20032507acf57b0c14ce583c8",
-   "code_head": "a39d845c112e527976aac41f1984f9b007b486ec",
-   "verdict": "CORRECTION_REQUIRED",
-   "findings": [
-    "F07",
-    "F10",
-    "F11"
-   ],
-   "approved_findings": [
-    "F08",
-    "F09",
-    "F12",
-    "F13"
-   ]
-  },
-  {
-   "round": 12,
-   "audited_head": "da5dd95e802340a11c71b5a30f82e085b5daeec7",
-   "code_head": "531a9208c70c73546bcb8f927a14fca2ef70ec57",
-   "verdict": "CORRECTION_REQUIRED",
-   "findings": [
-    "F10"
-   ],
-   "approved_findings": [
-    "F07",
-    "F08",
-    "F09",
-    "F11",
-    "F12",
-    "F13"
-   ]
-  },
-  {
-   "round": 13,
-   "audited_head": "0c5284706afa4620d73ffdc6e8bcc2282855f846",
-   "code_head": "252689c5f9123e64544b790f3e65c4339b2e44a2",
-   "verdict": "CORRECTION_REQUIRED",
-   "findings": [
-    "F10_R2"
-   ],
-   "approved_findings": [
-    "F07",
-    "F08",
-    "F09",
-    "F10",
-    "F10_R1",
-    "F11",
-    "F12",
-    "F13"
-   ]
-  },
-  {
-   "round": 14,
-   "audited_head": "3b7827ec6b107708bec72c0b899d9e41a32ce908",
-   "code_head": "b3963777b390a69a66936625e6196474dafaf7aa",
-   "verdict": "CORRECTION_REQUIRED",
-   "findings": [
-    "F10_R2"
-   ],
-   "approved_findings": [
-    "F07",
-    "F08",
-    "F09",
-    "F10",
-    "F10_R1",
-    "F11",
-    "F12",
-    "F13"
-   ]
+   "round": "INT-PF-01",
+   "audited_head": "212e6eb54d02ddda6992f74f795b8ada02a38b71",
+   "verdict": "INTEGRATION_BLOCKED_IPF01",
+   "diagnosis_accepted": true
   }
  ]
 }

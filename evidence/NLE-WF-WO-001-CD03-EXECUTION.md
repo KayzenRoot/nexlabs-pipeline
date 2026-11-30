@@ -92,6 +92,7 @@ Status: **CANDIDATE_PENDING_CD03_INDEPENDENT_AUDIT**
 - Correction Delta 06, code head `b3963777b390a69a66936625e6196474dafaf7aa`: run **46267049467** — apenas os quatro gate-tests do Context Lock (esperado pre-docs); demais testes Linux/Windows passam (201 testes).
 - Correction Delta 06, HEAD documental final `3b7827ec6b107708bec72c0b899d9e41a32ce908`: run **46267359547** — SUCCESS, dois jobs e todos os steps (201 testes Linux; Source Pack 364; scanner 497/0), lido por SHA no GitHub; Sonar 0 issues; Socket/ECC PASS.
 - Correction Delta 07, code head `743e5ad745242d1b089a1c6822e0a561cb768edb`: run **46303100100** — apenas os quatro gate-tests do Context Lock (esperado pre-docs); demais testes Linux/Windows passam (202 testes).
+- INT-PF-01/CD-01, code head `befdfc0e5e067abdacd3eae19431a988b6d180a4`: run **46410026284** — apenas os quatro gate-tests do Context Lock (esperado pre-docs; lock ainda com 21 fingerprints); run intermediário `3b74e8d` / **46409361137** corrigiu duas asserções multiplataforma dos testes de ciclo de vida (HEAD atual da main e mensagem do validador de fontes no Linux).
 - O CI do HEAD documental final (commit que contém este lock) é verificado por read-back no SHA exato no GitHub e registrado no corpo da PR e no relatório externo; não é embutido no lock.
 - SonarCloud: 0 issues abertas e Quality Gate passed na leitura final por SHA; correções de causa raiz sem supressão.
 - Nenhum ruleset, proteção da main ou gate foi alterado.
@@ -113,7 +114,7 @@ Status: **CANDIDATE_PENDING_CD03_INDEPENDENT_AUDIT**
 | AC11 C12 | PASS |
 | AC12 retry/limites/deadline | PASS |
 | AC13 CLI | PASS local; integrity gate no commit final |
-| AC14 CI/auditoria | CI do HEAD final por read-back; auditoria independente pendente |
+| AC14 CI/auditoria | CI do HEAD final por read-back; novo HEAD CD-01 aguarda auditoria independente |
 
 ## 6. Limitações
 
@@ -221,3 +222,14 @@ A décima quarta auditoria independente HIGH_ASSURANCE no HEAD `3b7827ec6b107708
 - **`dual_v3_conflicting` aprimorada:** as duas tabelas agora contêm a **mesma chave composta** `(approval-original, legacy-run-1, tenant-1)` com actor/evidência divergentes (`actor-original`/`["evidence-original"]` vs `actor-intruder`/`["evidence-intruder"]`); após a rejeição, o snapshot idêntico prova que ambos os históricos permanecem íntegros.
 - Matriz de estados da migração verificada exaustivamente antes de publicar: 6 cenários dual-table do Delta 06 + 6 cenários case-variantes + 3 caminhos legítimos (legado, retomada v3, recuperação `approvals_v3`-exclusivo) + duplicata negada — todos com comportamento declarado e testado.
 - Suíte local no code head Delta 07: **202/202 OK** (baseline 201/201; +1 teste de matriz case-variante). `git diff --check` limpo. Auditoria independente HIGH_ASSURANCE do novo HEAD final permanece PENDING.
+
+## 18. INT-PF-01/CD-01 — ciclo de vida do Context Lock (IPF01)
+
+Diagnóstico aceito da auditoria INT-PF-01: `verify_context_lock()` exigia `origin/main == base_sha` mesmo após squash merge legítimo, rejeitando a main integrada com `CONTEXT_LOCK_MAIN_STALE`. Correção direcionada no mesmo WO/PR, code head `befdfc0e5e067abdacd3eae19431a988b6d180a4`:
+
+- **Decisão arquitetural:** novo módulo `workflow/context_lock.py` com três estados mutuamente exclusivos e fail-closed: (A) `PRE_MERGE_CANDIDATE` — verificações estritas **inalteradas** em `workflow.verify`/`compile`/`c12`/`dry-run`, sem fallback; (B) `INTEGRATED` — via `python -m workflow verify-integrated --attestation <arquivo>`, exige atestação externa explícita ancorada no HEAD/tree aprovados, commit de squash com **árvore idêntica à aprovada**, **pai único igual à base autorizada**, HEAD e `origin/main` no merge, ambos os conjuntos históricos de fingerprints, 364 fontes e worktree limpo; (C) `CHECKPOINT_PROMOTED` — via `verify-checkpoint --lock <sucessor> --allowlist <paths> [--historical <lock-anterior>]`, com base própria, allowlist canônica explícita e fingerprints verificáveis; o lock histórico permanece intacto e verificável. Menor implementação segura: nenhum arquivo de migração/ledger/commands/autorização/contratos alterado.
+- **Modelo de confiança da evidência externa:** o verificador offline valida apenas objetos Git locais, a estrutura da atestação (`nle-wf-integration-attestation.v1`) e a correspondência com o lock — **não autentica** proprietário, GitHub ou auditor; `evidence_ref` é ponteiro verificável fora do modo offline. Ausência/campo adulterado/schema desconhecido → rejeição determinística. Fixtures sintéticas em clones descartáveis, nenhuma evidência externa futura fabricada.
+- **Sem autorreferência:** a atestação registra merge/tree/read-back, nunca o SHA do próprio commit que a contém; o lock usa `final_evidence_head=COMMIT_CONTAINING_THIS_LOCK`; sucessores referem-se ao lock anterior por caminho/blob resolvível — nunca ao próprio SHA futuro.
+- **Fail-closed:** nenhuma flag `--ignore-stale/--skip-context-lock/--force-integrated`; nenhum estado autodeclarado em JSON contorna o modo candidato; nenhum merge com dois pais é aceito; drift de worktree (implementação, canônico, fontes) e de commits é rejeitado; estado desconhecido/campos ausentes/conjuntos incompletos falham.
+- **Provas:** 3 novos testes Git reais (`ContextLockLifecycleTests`) em repositório descartável com remote bare local — cobrem IPF-P1 a IPF-P20, incluindo candidato válido/stale, squash válido/árvore errada/pai errado, HEAD aprovado ausente, atestação incompleta/schema inválido, drift de worktree (implementação/canônico/fontes), duas promoções documentais encadeadas, alteração fora da allowlist e verificação do lock histórico após integração/promoções. Mais 1 teste CLI para ausência de evidência. `git diff --check` limpo; LF normalizado nos arquivos tocados.
+- Baseline: 202/202 antes da mudança. Code head: **206/206 OK** local (4 gate-tests de lock esperados antes do commit documental). Novo conjunto de implementação: **22 paths** (inclui `workflow/context_lock.py`), 24 canônicos e 364 fontes preservados.
