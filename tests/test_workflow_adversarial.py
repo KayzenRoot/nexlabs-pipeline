@@ -9,7 +9,10 @@ from decimal import Decimal
 import json
 import multiprocessing
 import os
+import shutil
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -20,6 +23,7 @@ from security.approval import HmacSha256TestVerifier, canonical_approval_bytes
 from security.contracts import ApprovalEnvelope, Grant, Principal, SecurityError
 from security.core import EXPECTED_POLICY, policy_fingerprint
 from workflow.commands import CommandScope, WorkflowCommands, _payload_digest
+from workflow.context_lock import IMPLEMENTATION_PATHS
 from workflow.compiler import compile_catalog, dry_run, validate_dag
 from workflow.contracts import (
     MAX_ATTEMPTS, RunContract, RunOptions, WorkflowError, WorkflowEvent,
@@ -2369,6 +2373,264 @@ class MultiprocessConcurrencyTests(unittest.TestCase):
                 self.assertEqual(ledger.integrity(), "ok")
                 self.assertFalse(ledger._conn.execute(
                     "PRAGMA foreign_key_check").fetchall())
+
+
+IPF_BASE = "04724af867659e278210489c8ba91fc6344e3fb1"
+IPF_REPO = Path(__file__).resolve().parents[1]
+IPF_EVIDENCE = ("https://github.com/KayzenRoot/nexlabs-pipeline/pull/10"
+                "#issuecomment-7261636919")
+
+
+def _ipf_git(repo, *args, check=True):
+    return subprocess.run(["git", "-C", str(repo), *args],
+                          capture_output=True, text=True, check=check)
+
+
+def _ipf_write_json(path, document):
+    Path(path).write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n",
+                          encoding="utf-8", newline="\n")
+    return Path(path)
+
+
+def _ipf_setup(tmp):
+    """Disposable copy of the worktree with a local bare remote only."""
+    clone = Path(tmp) / "clone"
+    # The main worktree is a linked worktree (.git is a file): copytree would
+    # share its gitdir. A real clone gives an independent object database.
+    subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", str(IPF_REPO),
+                    str(clone)], check=True)
+    for line in _ipf_git(IPF_REPO, "status", "--porcelain").stdout.splitlines():
+        relative = line[3:]
+        source = IPF_REPO / relative
+        if source.is_file():
+            target = clone / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+    bare = Path(tmp) / "remote.git"
+    subprocess.run(["git", "init", "--quiet", "--bare", str(bare)], check=True)
+    _ipf_git(clone, "add", "-A")
+    lock_path = clone / "locks/NLE-WF-WO-001-context-lock.json"
+    document = json.loads(lock_path.read_text(encoding="utf-8"))
+    document["implementation_fingerprints_sha256"] = {}
+    document["implementation_git_blob_fingerprints"] = {}
+    for relative in sorted(IMPLEMENTATION_PATHS):
+        data = subprocess.run(["git", "-C", str(clone), "show", f":{relative}"],
+                              capture_output=True, check=True).stdout
+        document["implementation_fingerprints_sha256"][relative] = \
+            hashlib.sha256(data).hexdigest()
+        document["implementation_git_blob_fingerprints"][relative] = subprocess.run(
+            ["git", "-C", str(clone), "hash-object", "--stdin"], input=data,
+            capture_output=True, check=True).stdout.decode("ascii").strip()
+    _ipf_write_json(lock_path, document)
+    _ipf_git(clone, "add", "-A")
+    _ipf_git(clone, "-c", "user.name=IPF Test", "-c", "user.email=ipf@local.invalid",
+             "commit", "-m", "IPF synthetic approved head")
+    approved = _ipf_git(clone, "rev-parse", "HEAD").stdout.strip()
+    tree = _ipf_git(clone, "rev-parse", "HEAD^{tree}").stdout.strip()
+    _ipf_git(clone, "remote", "remove", "origin", check=False)
+    _ipf_git(clone, "remote", "add", "origin", str(bare))
+    _ipf_git(clone, "push", "--quiet", "origin", f"{IPF_BASE}:refs/heads/main")
+    _ipf_git(clone, "push", "--quiet", "origin",
+             f"{approved}:refs/heads/work/nle-wf-wo-001")
+    _ipf_git(clone, "fetch", "--quiet", "origin")
+    _ipf_git(clone, "update-ref", "refs/remotes/origin/main", IPF_BASE)
+    _ipf_git(clone, "checkout", "--quiet", approved)
+    return clone, approved, tree
+
+
+def _ipf_merge(clone, tree, parent, extra_parent=None):
+    args = ["-C", str(clone), "-c", "user.name=IPF Test",
+            "-c", "user.email=ipf@local.invalid", "commit-tree", tree,
+            "-p", parent]
+    if extra_parent:
+        args += ["-p", extra_parent]
+    args += ["-m", "IPF simulated squash"]
+    return subprocess.run(["git", *args], capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
+def _ipf_set_main(clone, commit):
+    _ipf_git(clone, "push", "--quiet", "--force", "origin",
+             f"{commit}:refs/heads/main")
+    _ipf_git(clone, "fetch", "--quiet", "origin")
+    _ipf_git(clone, "update-ref", "refs/remotes/origin/main", commit)
+    _ipf_git(clone, "checkout", "--quiet", commit)
+
+
+def _ipf_cli(clone, *args):
+    return subprocess.run([sys.executable, "-m", "workflow", *args], cwd=str(clone),
+                          capture_output=True, text=True)
+
+
+def _ipf_attestation(path, *, merge, tree, base, approved, **changes):
+    document = {
+        "schema": "nle-wf-integration-attestation.v1",
+        "work_order": "NLE-WF-WO-001",
+        "approved_head": approved, "approved_tree": tree,
+        "authorized_base": base, "merge_commit": merge, "merge_tree": tree,
+        "merge_parent": base, "main_readback": merge,
+        "evidence_ref": IPF_EVIDENCE,
+    }
+    document.update(changes)
+    return _ipf_write_json(path, document)
+
+
+class ContextLockLifecycleTests(unittest.TestCase):
+    def test_candidate_gate_strict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone, approved, tree = _ipf_setup(tmp)
+            result = _ipf_cli(clone, "verify")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("WORKFLOW_OK", result.stdout)
+            advance = _ipf_merge(clone, tree, IPF_BASE)
+            _ipf_set_main(clone, advance)
+            _ipf_git(clone, "checkout", "--quiet", approved)
+            result = _ipf_cli(clone, "verify")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("CONTEXT_LOCK_MAIN_STALE", result.stderr)
+            attestation = _ipf_attestation(
+                Path(tmp) / "advance.json", merge=advance, tree=tree,
+                base=IPF_BASE, approved=approved)
+            result = _ipf_cli(clone, "verify")
+            self.assertIn("CONTEXT_LOCK_MAIN_STALE", result.stderr)
+            result = _ipf_cli(clone, "verify-integrated",
+                              "--attestation", str(attestation))
+            self.assertNotEqual(result.returncode, 0)
+            bad = _ipf_write_json(Path(tmp) / "unknown.json", {"schema": "bogus"})
+            result = _ipf_cli(clone, "verify-integrated", "--attestation", str(bad))
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("INTEGRATION_ATTESTATION_SCHEMA", result.stderr)
+
+    def test_integrated_gate_and_drift(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone, approved, tree = _ipf_setup(tmp)
+            merge = _ipf_merge(clone, tree, IPF_BASE)
+            _ipf_set_main(clone, merge)
+            attestation = _ipf_attestation(
+                Path(tmp) / "integration.json", merge=merge, tree=tree,
+                base=IPF_BASE, approved=approved)
+            result = _ipf_cli(clone, "verify-integrated",
+                              "--attestation", str(attestation))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("WORKFLOW_INTEGRATED_OK", result.stdout)
+            for command in ("compile", "c12", "dry-run"):
+                result = _ipf_cli(clone, command)
+                self.assertNotEqual(result.returncode, 0, command)
+                self.assertIn("CONTEXT_LOCK_MAIN_STALE", result.stderr)
+            wrong_tree = _ipf_attestation(
+                Path(tmp) / "wrong-tree.json", merge=merge, tree="a" * 40,
+                base=IPF_BASE, approved=approved)
+            result = _ipf_cli(clone, "verify-integrated",
+                              "--attestation", str(wrong_tree))
+            self.assertNotEqual(result.returncode, 0)
+            two_parents = _ipf_merge(clone, tree, IPF_BASE, approved)
+            _ipf_set_main(clone, two_parents)
+            att_two = _ipf_attestation(
+                Path(tmp) / "two-parents.json", merge=two_parents, tree=tree,
+                base=IPF_BASE, approved=approved)
+            result = _ipf_cli(clone, "verify-integrated", "--attestation", str(att_two))
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("INTEGRATION_MERGE_PARENT_INVALID", result.stderr)
+            _ipf_set_main(clone, merge)
+            fake_head = _ipf_attestation(
+                Path(tmp) / "fake-head.json", merge=merge, tree=tree,
+                base=IPF_BASE, approved="b" * 40)
+            result = _ipf_cli(clone, "verify-integrated",
+                              "--attestation", str(fake_head))
+            self.assertNotEqual(result.returncode, 0)
+            incomplete_path = _ipf_attestation(
+                Path(tmp) / "incomplete.json", merge=merge, tree=tree,
+                base=IPF_BASE, approved=approved)
+            incomplete = json.loads(incomplete_path.read_text(encoding="utf-8"))
+            incomplete.pop("merge_parent")
+            _ipf_write_json(incomplete_path, incomplete)
+            result = _ipf_cli(clone, "verify-integrated",
+                              "--attestation", str(incomplete_path))
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("INTEGRATION_ATTESTATION_INCOMPLETE", result.stderr)
+            for path, expected in (
+                ("workflow/migrations.py", "CONTEXT_LOCK_WORKTREE_IMPLEMENTATION_DRIFT"),
+                ("docs/Checkpoint.md", "CONTEXT_LOCK_WORKTREE_CANONICAL_DRIFT"),
+                ("sources/NexLabs_Workflows/README.md", "CONTEXT_LOCK_WORKTREE_SOURCE_DRIFT"),
+            ):
+                with self.subTest(path=path):
+                    comment = ("# IPF drift test\n" if path.endswith(".py")
+                               else "\n<!-- IPF drift test -->\n")
+                    with (clone / path).open("a", encoding="utf-8", newline="\n") as handle:
+                        handle.write(comment)
+                    result = _ipf_cli(clone, "verify-integrated",
+                                      "--attestation", str(attestation))
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(expected, result.stderr)
+                    _ipf_git(clone, "checkout", "--quiet", "--", path)
+
+    def test_checkpoint_successor_and_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone, approved, tree = _ipf_setup(tmp)
+            merge = _ipf_merge(clone, tree, IPF_BASE)
+            _ipf_set_main(clone, merge)
+            historical = json.loads((clone / "locks/NLE-WF-WO-001-context-lock.json")
+                                    .read_text(encoding="utf-8"))
+            allowlist = {"schema": "nle-wf-checkpoint-allowlist.v1",
+                         "work_order": "NLE-WF-WO-001", "paths": ["docs/Checkpoint.md"]}
+            allow_path = _ipf_write_json(Path(tmp) / "allow.json", allowlist)
+
+            def promote(document, path):
+                with (clone / path).open("a", encoding="utf-8", newline="\n") as handle:
+                    handle.write("\n<!-- IPF promotion simulation -->\n")
+                _ipf_git(clone, "add", path)
+                _ipf_git(clone, "-c", "user.name=IPF Test",
+                         "-c", "user.email=ipf@local.invalid", "commit", "-m", "IPF promotion")
+                promotion = _ipf_git(clone, "rev-parse", "HEAD").stdout.strip()
+                _ipf_set_main(clone, promotion)
+                successor = dict(document)
+                successor["base_sha"] = merge if document is historical else previous
+                successor["canonical_fingerprints_sha256"] = dict(
+                    document["canonical_fingerprints_sha256"])
+                successor["canonical_git_blob_fingerprints"] = dict(
+                    document["canonical_git_blob_fingerprints"])
+                data = subprocess.run(
+                    ["git", "-C", str(clone), "show", f"HEAD:{path}"],
+                    capture_output=True, check=True).stdout
+                successor["canonical_fingerprints_sha256"][path] = \
+                    hashlib.sha256(data).hexdigest()
+                successor["canonical_git_blob_fingerprints"][path] = subprocess.run(
+                    ["git", "-C", str(clone), "hash-object", "--stdin"], input=data,
+                    capture_output=True, check=True).stdout.decode("ascii").strip()
+                return promotion, _ipf_write_json(
+                    Path(tmp) / f"successor-{len(list(Path(tmp).glob('successor-*')))}.json",
+                    successor)
+
+            previous = merge
+            promotion, successor_path = promote(historical, "docs/Checkpoint.md")
+            result = _ipf_cli(clone, "verify-checkpoint", "--lock", str(successor_path),
+                              "--allowlist", str(allow_path))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("WORKFLOW_CHECKPOINT_OK", result.stdout)
+            successor = json.loads(successor_path.read_text(encoding="utf-8"))
+            previous = promotion
+            promotion2, successor2 = promote(successor, "docs/Checkpoint.md")
+            allow2 = _ipf_write_json(Path(tmp) / "allow2.json", {
+                "schema": "nle-wf-checkpoint-allowlist.v1",
+                "work_order": "NLE-WF-WO-001", "paths": ["docs/Checkpoint.md"]})
+            result = _ipf_cli(clone, "verify-checkpoint", "--lock", str(successor2),
+                              "--allowlist", str(allow2),
+                              "--historical", str(successor_path))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            unauthorized = json.loads(successor2.read_text(encoding="utf-8"))
+            unauthorized["canonical_fingerprints_sha256"]["docs/Backlog.md"] = "a" * 64
+            unauthorized_path = _ipf_write_json(Path(tmp) / "unauthorized.json",
+                                                unauthorized)
+            result = _ipf_cli(clone, "verify-checkpoint", "--lock",
+                              str(unauthorized_path), "--allowlist", str(allow2),
+                              "--historical", str(successor_path))
+            self.assertNotEqual(result.returncode, 0)
+            _ipf_set_main(clone, IPF_BASE)
+            _ipf_git(clone, "checkout", "--quiet", approved)
+            result = _ipf_cli(clone, "verify")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(_ipf_git(IPF_REPO, "rev-parse", "HEAD").stdout.strip(),
+                             "212e6eb54d02ddda6992f74f795b8ada02a38b71")
 
 
 class CompilerAndC12Tests(unittest.TestCase):

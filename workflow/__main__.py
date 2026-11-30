@@ -16,6 +16,9 @@ from security.core import EXPECTED_POLICY, policy_fingerprint
 from workflow.commands import CommandScope, WorkflowCommands
 
 from .compiler import compile_catalog, dry_run
+from .context_lock import (
+    CANONICAL_PATHS, IMPLEMENTATION_PATHS, verify_checkpoint, verify_integrated,
+)
 from .contracts import (
     ROOT, WorkflowEvent, canonical_bytes, load_workflows, validate_c12,
 )
@@ -24,34 +27,6 @@ from .ledger import Ledger
 SOURCE_LOCK_SHA256 = "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e"
 PAYLOAD = "a" * 64
 NOW = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
-CANONICAL_PATHS = frozenset({
-    ".github/workflows/docs-validation.yml", "docs/Architecture.md",
-    "docs/Backlog.md", "docs/Checkpoint.md", "docs/Decisions-Ledger.md",
-    "docs/Definition-of-Done.md", "docs/Requirements.md", "docs/Scope.md",
-    "docs/Security.md", "docs/decisions-index.json", "locks/source-lock.json",
-    "registry/core.py", "scripts/validate_sources.py", "security/approval.py",
-    "security/authorization.py", "security/contracts.py", "security/core.py",
-    "security/policy.json", "sources/NexLabs_Workflows/README.md",
-    "sources/NexLabs_Workflows/VALIDATION.txt",
-    "sources/NexLabs_Workflows/catalogo-workflows.md",
-    "sources/NexLabs_Workflows/spec.txt",
-    "sources/NexLabs_Workflows/summary.json",
-    "sources/NexLabs_Workflows/workflows.json",
-})
-IMPLEMENTATION_PATHS = frozenset({
-    ".github/workflows/docs-validation.yml",
-    "evidence/NLE-WF-WO-001-CD02-EXECUTION.md",
-    "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
-    "tests/test_workflow_adversarial.py", "tests/test_workflow_controls.py",
-    "work-orders/NLE-WF-WO-001.md", "workflow/README.md", "workflow/__init__.py",
-    "workflow/__main__.py", "workflow/authorization.py", "workflow/commands.py",
-    "workflow/compiler.py", "workflow/contracts.py", "workflow/ledger.py",
-    "workflow/migrations.py", "workflow/outcomes.py", "workflow/schema_validation.py",
-    "workflow/schemas/command-v1.json", "workflow/schemas/event-v1.json",
-    "workflow/schemas/plan-v1.json", "workflow/schemas/run-v1.json",
-})
-
-
 def _git_blob(path: str, ref: str = "HEAD") -> bytes:
     completed = subprocess.run(
         ["git", "-C", str(ROOT), "show", f"{ref}:{path}"],
@@ -227,6 +202,16 @@ def main(argv: list[str] | None = None) -> int:
     dry.add_argument("--workflow", default="NLE-WF-GOV-03")
     dry.add_argument("--tenant", default="tenant-1")
     dry.add_argument("--run-id", default="dry-run-1")
+    integrated = commands.add_parser(
+        "verify-integrated",
+        help="verify a squash-integrated state with an explicit external attestation")
+    integrated.add_argument("--attestation", required=True)
+    checkpoint = commands.add_parser(
+        "verify-checkpoint",
+        help="verify an authorized canonical successor without mutating history")
+    checkpoint.add_argument("--lock", required=True)
+    checkpoint.add_argument("--allowlist", required=True)
+    checkpoint.add_argument("--historical")
     args = parser.parse_args(argv)
     try:
         if args.command in {"c12", "compile", "dry-run"}:
@@ -241,6 +226,25 @@ def main(argv: list[str] | None = None) -> int:
                 dry_run(args.workflow, args.run_id, args.tenant, NOW,
                         NOW + timedelta(hours=1))
             ))
+        elif args.command == "verify-integrated":
+            verify_source_lock()
+            document = json.loads(_git_blob("locks/NLE-WF-WO-001-context-lock.json")
+                                  .decode("utf-8"))
+            result = verify_integrated(document, ROOT, Path(args.attestation),
+                                       verify_source_lock)
+            print("WORKFLOW_INTEGRATED_OK " + json.dumps(
+                result, sort_keys=True, ensure_ascii=False))
+        elif args.command == "verify-checkpoint":
+            verify_source_lock()
+            historical_source = (Path(args.historical) if args.historical else None)
+            historical = json.loads(
+                historical_source.read_text(encoding="utf-8") if historical_source
+                else _git_blob("locks/NLE-WF-WO-001-context-lock.json").decode("utf-8"))
+            successor = json.loads(Path(args.lock).read_text(encoding="utf-8"))
+            result = verify_checkpoint(
+                successor, historical, ROOT, Path(args.allowlist), verify_source_lock)
+            print("WORKFLOW_CHECKPOINT_OK " + json.dumps(
+                result, sort_keys=True, ensure_ascii=False))
         else:
             result = verify()
             print("WORKFLOW_OK workflows=%(workflows)d c12=%(c12)d events=%(events)d "

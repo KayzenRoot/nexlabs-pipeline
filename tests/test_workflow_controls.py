@@ -488,6 +488,15 @@ class CliTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(workflow_main([command]), 0)
 
+    def test_lifecycle_modes_require_explicit_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = str(Path(tmp) / "absent.json")
+            self.assertEqual(
+                workflow_main(["verify-integrated", "--attestation", missing]), 1)
+            self.assertEqual(
+                workflow_main(["verify-checkpoint", "--lock", missing,
+                               "--allowlist", missing]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

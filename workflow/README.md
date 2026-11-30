@@ -41,3 +41,26 @@ operations require revision and, where applicable, lease/fencing.
 validates produced event/run/plan documents against the versioned schemas. `compile_run`
 emits `nexlabs.workflow-plan.v1`; persisted runs use the expanded `run-v1.json` contract.
 SQLite remains local/offline and is not a production isolation boundary.
+
+## INT-PF-01/CD-01 — Context Lock lifecycle
+
+`workflow/context_lock.py` separates three mutually exclusive states, all
+fail-closed. `verify`, `compile`, `c12` and `dry-run` keep the strict
+PRE_MERGE_CANDIDATE checks and never fall back to an integrated state:
+
+```sh
+python -m workflow verify
+python -m workflow verify-integrated --attestation <external-evidence.json>
+python -m workflow verify-checkpoint --lock <successor-lock.json> \
+    --allowlist <authorized-paths.json> [--historical <previous-lock.json>]
+```
+
+INTEGRATED requires an explicit external attestation anchored to the exact
+approved HEAD/tree: a squash commit with the approved tree, one parent equal
+to the authorized base, HEAD and `origin/main` at that merge, both historical
+fingerprint sets, 364 sources and a clean worktree. The offline verifier
+checks Git objects and declared evidence structure only — it does not
+authenticate the owner, GitHub or an auditor. CHECKPOINT_PROMOTED requires a
+successor lock with its own base and an explicit canonical-path allowlist;
+the historical lock stays intact and remains verifiable. No bypass flag,
+self-declared state or automatic fallback exists.
