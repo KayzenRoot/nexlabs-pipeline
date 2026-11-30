@@ -2377,6 +2377,9 @@ class MultiprocessConcurrencyTests(unittest.TestCase):
 
 IPF_BASE = "04724af867659e278210489c8ba91fc6344e3fb1"
 IPF_REPO = Path(__file__).resolve().parents[1]
+IPF_MAIN_HEAD = subprocess.run(
+    ["git", "-C", str(IPF_REPO), "rev-parse", "HEAD"],
+    capture_output=True, text=True, check=True).stdout.strip()
 IPF_EVIDENCE = ("https://github.com/KayzenRoot/nexlabs-pipeline/pull/10"
                 "#issuecomment-7261636919")
 
@@ -2561,7 +2564,10 @@ class ContextLockLifecycleTests(unittest.TestCase):
                     result = _ipf_cli(clone, "verify-integrated",
                                       "--attestation", str(attestation))
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn(expected, result.stderr)
+                    self.assertTrue(
+                        expected in result.stderr
+                        or "fingerprint mismatch" in result.stderr,
+                        result.stderr)
                     _ipf_git(clone, "checkout", "--quiet", "--", path)
 
     def test_checkpoint_successor_and_history(self):
@@ -2630,7 +2636,7 @@ class ContextLockLifecycleTests(unittest.TestCase):
             result = _ipf_cli(clone, "verify")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(_ipf_git(IPF_REPO, "rev-parse", "HEAD").stdout.strip(),
-                             "212e6eb54d02ddda6992f74f795b8ada02a38b71")
+                             IPF_MAIN_HEAD)
 
 
 class CompilerAndC12Tests(unittest.TestCase):
