@@ -290,12 +290,8 @@ def _git_delta(root: Path, base: str, head: str) -> list[tuple[str, str]]:
     return result
 
 
-def verify_checkpoint(document: dict, historical: dict, root: Path,
-                      allowlist_path: object, verify_sources: Callable[[], None],
-                      anchor_path: object | None = None) -> dict:
-    """Verify an authorized canonical successor without mutating history."""
-    _verify_lock_shape(document)
-    _verify_lock_shape(historical)
+def _checkpoint_allowlist(root: Path, allowlist_path: object, base: str,
+                          head: str) -> tuple[dict, set[str]]:
     allowlist = _load_json(allowlist_path)
     require(allowlist.get("schema") == ALLOWLIST_SCHEMA, "CHECKPOINT_ALLOWLIST_SCHEMA")
     for field in ALLOWLIST_FIELDS:
@@ -305,32 +301,17 @@ def verify_checkpoint(document: dict, historical: dict, root: Path,
     require(isinstance(paths, list) and paths
             and all(isinstance(path, str) and path in PROMOTION_ELIGIBLE_PATHS
                     for path in paths), "CHECKPOINT_ALLOWLIST_PATHS_INVALID")
-    allowed = set(paths)
-    base = _require_sha(document.get("base_sha"), "CONTEXT_LOCK_BASE_INVALID")
     candidate = _require_sha(allowlist["candidate_sha"], "CHECKPOINT_CANDIDATE_INVALID")
     require(base == _require_sha(allowlist["base_sha"], "CHECKPOINT_BASE_INVALID"),
             "CHECKPOINT_ALLOWLIST_BASE_MISMATCH")
-    head = _git_value(root, "rev-parse", "HEAD")
     parents = _git_value(root, "rev-list", "--parents", "-n", "1", head).split()
     require(parents == [head, base] and candidate == head,
             "CHECKPOINT_CANDIDATE_MISMATCH")
-    require(_git_value(root, "rev-parse", "refs/remotes/origin/main") == head,
-            "CHECKPOINT_MAIN_NOT_PROMOTION")
-    if anchor_path is not None:
-        anchor_commit = _verify_anchor(root, anchor_path, historical, base)
-    else:
-        current = _git_blob(root, base, CONTEXT_LOCK_PATH)
-        require(json.loads(current.decode("utf-8")) == historical,
-                "CHAIN_IMPLICIT_ANCHOR_INVALID")
-        anchor_commit = head
-    _verify_historical_pairs(root, historical,
-                             historical["head_at_context_capture"],
-                             skip_transition_artifacts=True,
-                             canonical_ref=(anchor_commit if anchor_path is not None
-                                            else historical["base_sha"]))
-    for _status, path in _git_delta(root, base, head):
-        require(path in allowed or path in TRANSITION_ARTIFACTS,
-                f"CHECKPOINT_DELTA_OUT_OF_SCOPE:{path}")
+    return allowlist, set(paths)
+
+
+def _checkpoint_fingerprints(document: dict, historical: dict, root: Path,
+                             allowlist: dict, allowed: set[str], base: str) -> None:
     require(document["source_lock_sha256"] == historical["source_lock_sha256"],
             "CHECKPOINT_SOURCE_LOCK_CHANGED")
     for relative, expected in document["implementation_fingerprints_sha256"].items():
@@ -362,6 +343,35 @@ def verify_checkpoint(document: dict, historical: dict, root: Path,
             continue
         require(_sha256(_git_blob(root, "HEAD", relative)) == expected,
                 "CHECKPOINT_IMPLEMENTATION_DIVERGENT")
+
+
+def verify_checkpoint(document: dict, historical: dict, root: Path,
+                      allowlist_path: object, verify_sources: Callable[[], None],
+                      anchor_path: object | None = None) -> dict:
+    """Verify an authorized canonical successor without mutating history."""
+    _verify_lock_shape(document)
+    _verify_lock_shape(historical)
+    base = _require_sha(document.get("base_sha"), "CONTEXT_LOCK_BASE_INVALID")
+    head = _git_value(root, "rev-parse", "HEAD")
+    allowlist, allowed = _checkpoint_allowlist(root, allowlist_path, base, head)
+    require(_git_value(root, "rev-parse", "refs/remotes/origin/main") == head,
+            "CHECKPOINT_MAIN_NOT_PROMOTION")
+    if anchor_path is not None:
+        anchor_commit = _verify_anchor(root, anchor_path, historical, base)
+    else:
+        current = _git_blob(root, base, CONTEXT_LOCK_PATH)
+        require(json.loads(current.decode("utf-8")) == historical,
+                "CHAIN_IMPLICIT_ANCHOR_INVALID")
+        anchor_commit = head
+    _verify_historical_pairs(root, historical,
+                             historical["head_at_context_capture"],
+                             skip_transition_artifacts=True,
+                             canonical_ref=(anchor_commit if anchor_path is not None
+                                            else historical["base_sha"]))
+    for _status, path in _git_delta(root, base, head):
+        require(path in allowed or path in TRANSITION_ARTIFACTS,
+                f"CHECKPOINT_DELTA_OUT_OF_SCOPE:{path}")
+    _checkpoint_fingerprints(document, historical, root, allowlist, allowed, base)
     verify_sources()
     return {"state": "CHECKPOINT_PROMOTED", "base": base, "head": head,
             "anchor_commit": anchor_commit, "allowed_paths": sorted(allowed),
