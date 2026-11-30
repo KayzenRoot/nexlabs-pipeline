@@ -4,8 +4,8 @@
  "status": "CANDIDATE_PENDING_CD03_INDEPENDENT_AUDIT",
  "base_sha": "04724af867659e278210489c8ba91fc6344e3fb1",
  "base_tree_sha": "d0f135f2ba896a5fe22f21610bae78f025c0650e",
- "head_at_context_capture": "a81fe7097b660c7d762262ee7a20d1181ff57d33",
- "head_note": "Code head a81fe70 contains INT-PF-01/CD-02 (Round 17 findings F01-F04): complete checkpoint delta, verifiable historical chain, functional CLI by state, evidence path integrity. Previous approved head 212e6eb / tree 8ff4c530 and CD-01 head 65e372b remain historical; all prior findings preserved. This lock/evidence commit is the final PR HEAD; independent audit PENDING.",
+ "head_at_context_capture": "d322e68915411d3258cf32fba9ccd1cda4a91b67",
+ "head_note": "Code head d322e68 contains INT-PF-01/CD-02 with Sonar root cause resolved (0 issues); Round 17 findings F01-F04 addressed; all prior findings preserved. This lock/evidence commit is the final PR HEAD; independent audit PENDING.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
@@ -82,7 +82,7 @@
   "workflow/outcomes.py": "c0b3a0a7941f11326304676ca60792051d461552",
   "workflow/schema_validation.py": "7e22c1ec486fdb55ae52aca53fbd98d69ed56ef1",
   "workflow/schemas/plan-v1.json": "a0a59e6b0837e2a6fa3ee07cf5f9d0c597d80507",
-  "workflow/context_lock.py": "1ea2dff2084e20ca1404eac7dc2c0f9c6dac17fb"
+  "workflow/context_lock.py": "7d912533b667b7ad041ed9d82648fefe68d901a5"
  },
  "implementation_fingerprints_sha256": {
   "workflow/__init__.py": "0b94f56eccb8b14e0e87be5a861f0b59a0e65f64f16df833b7e7d4502be602da",
@@ -106,7 +106,7 @@
   "workflow/outcomes.py": "148462c39cf3f93f6fd7f6d8e4be549be4fc04ddc21bc227bb7784e831732eb8",
   "workflow/schema_validation.py": "4696501471740b6cb7521a080ca568504c0fe66bbbe5448323f2a63c0f2641be",
   "workflow/schemas/plan-v1.json": "06490e849aeff0dc1f8e66b6ec379802fe135d2dd4c584d3f8b38afed76d69f3",
-  "workflow/context_lock.py": "f8b3a8931aaeb2700037aa7cf06c542b20842a5ed88af6a705950516c400a4ef"
+  "workflow/context_lock.py": "26f4723dc90f828c6d2f1adf444cb144473494b62e407fc6b480d14c39cb42d3"
  },
  "fingerprint_sets": {
   "canonical_base": 24,
@@ -146,14 +146,14 @@
   "grants": 0
  },
  "ci": {
-  "code_head": "a81fe7097b660c7d762262ee7a20d1181ff57d33",
-  "code_head_run_id": 46430707556,
-  "code_head_run_note": "Only the four Context Lock gate-tests fail (expected: the lock at that commit still fingerprints the previous docs head); all 206 tests pass on Linux and Windows. Previous docs head 65e372b: CI 46412607048 SUCCESS.",
+  "code_head": "d322e68915411d3258cf32fba9ccd1cda4a91b67",
+  "code_head_run_id": 46436240439,
+  "code_head_run_note": "Only the four Context Lock gate-tests fail (expected pre-docs); all 206 tests pass. Sonar 0 issues after cognitive-complexity refactor.",
   "previous_approved_head": "212e6eb54d02ddda6992f74f795b8ada02a38b71",
   "previous_approved_tree": "8ff4c530e400256f4893b364833cdc7a337a50ef",
   "previous_ci_run_id": 46303373169,
   "final_evidence_head": "COMMIT_CONTAINING_THIS_LOCK",
-  "final_head_note": "CI of the final docs HEAD is read back by exact SHA and recorded in the PR body and final report.",
+  "final_head_note": "CI of final docs HEAD is read back by exact SHA and recorded in PR body and final report.",
   "sonar": "0_open_issues_quality_gate_passed_final_readback"
  },
  "independent_audit": "PENDING_CD03_EXTERNAL_INDEPENDENT_AUDIT",

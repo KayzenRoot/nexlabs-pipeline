@@ -247,3 +247,5 @@ Auditoria Rodada 17: **CORRECTION REQUIRED** com IPF-F01/F02/F03 (HIGH) e IPF-F0
 - **IPF-F04 — integridade do caminho de evidência:** `evidence_path()` verifica tipo, NUL, `..`, links/reparse points (incluindo junctions do Windows) e arquivo regular **antes** de `resolve()`, com erros de filesystem determinísticos; `resolve()` sozinho não é apresentado como prova.
 - **Isolamento dos fixtures:** clones descartáveis via `git clone --no-hardlinks` + remote bare local, nunca `copytree` de worktree vinculado; HEAD/refs/remote do repositório principal verificados antes e depois.
 - Baseline 206/206; code head **206/206** locais (4 gate-tests de lock esperados antes deste commit documental); `git diff --check` limpo; 364 fontes e 24+22 fingerprints preservados.
+
+**Atualização final CD-02 (code head `d322e68`):** finding `python:S3776` em `verify_checkpoint` corrigido por decomposição em `_checkpoint_allowlist` e `_checkpoint_fingerprints`, sem alteração semântica; Sonar 0 issues. Suíte 206/206.
