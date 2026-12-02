@@ -115,18 +115,18 @@
  "fingerprint_status": "IMPLEMENTATION_SET_RECALCULATED_FOR_CD05_CODE_AND_FINAL_EVIDENCE",
  "tests": {
   "full_windows": "195/195 on prior code head; security-windows on new final SHA pending",
-  "workflow_verify": "PENDING_FINAL_LOCK_REFRESH",
-  "compile": "PENDING_FINAL_LOCK_REFRESH",
-  "c12": "PENDING_FINAL_LOCK_REFRESH",
-  "dry_run": "PENDING_FINAL_LOCK_REFRESH",
+  "workflow_verify": "PASS after CD-05 lock refresh; 62 workflows, 5 C12, ledger smoke",
+  "compile": "PASS after CD-05 lock refresh and in 12-state CLI matrix",
+  "c12": "PASS after CD-05 lock refresh; five dispatch-only contracts remain disabled",
+  "dry_run": "PASS after CD-05 lock refresh and in 12-state CLI matrix",
   "source_validator": "7/7 groups PASS; 364 locked sources preserved",
   "registry": "PASS; 105 agents, 92 packages, 1110 assignments, 1071 competencies, 0 runtime writes",
-  "security_verify": "PENDING final SHA CI",
-  "security_scan": "PENDING final SHA security review",
-  "context_lock_drift_regression": "PASS; candidate regression rejects committed drift and unrelated explicit SHA",
+  "security_verify": "PASS after CD-05 lock refresh; default deny, offline, secrets opaque",
+  "security_scan": "PENDING GitHub workflow and ECC evidence for final SHA",
+  "context_lock_drift_regression": "PASS; committed drift and unrelated SHA rejected",
   "context_lock_cli_matrix": "PASS; 12/12 combinations after CD-05",
-  "context_lock_checkpoint_history": "PASS; promotion, disallowed delta and successive squash checkpoint cases after CD-05",
-  "local_full_suite": "211 executed; 4 current-checkout CLI gates rejected stale lock before final fingerprint refresh; clean snapshot rerun pending"
+  "context_lock_checkpoint_history": "PASS; promotion, disallowed delta and successive squash cases after CD-05",
+  "local_full_suite": "211 run before final lock refresh; 4 live CLI checks rejected stale/dirty lock; affected CLI tests passed after refresh; final clean CI pending"
  },
  "f01_f06": {
   "F01_R1": "FULL_RESOURCE_SCOPE_AND_SCOPED_RECOVERY_IMPLEMENTED",
@@ -157,10 +157,10 @@
   "previous_approved_tree": "8ff4c530e400256f4893b364833cdc7a337a50ef",
   "previous_ci_run_id": 46303373169,
   "final_evidence_head": "COMMIT_CONTAINING_THIS_LOCK",
-  "final_head_note": "Read back CI, SonarCloud, Socket and ECC for the final HEAD by exact SHA and record externally in the PR body; no self-reference.",
+  "final_head_note": "Read back CI, SonarCloud, Socket and ECC for final HEAD by exact SHA and record externally in the PR body; no self-reference.",
   "sonar": "PENDING_FINAL_SHA_READBACK"
  },
- "independent_audit": "ROUND19_HIGH_FIXED; C8E87D4_CI_HAD_TWO_LIFECYCLE_FAILURES_FIXED_IN_CD05; FINAL_HEAD_REAUDIT_PENDING",
+ "independent_audit": "ROUND19_HIGH_FIXED; C8E87D4_CI_FAILURES_FIXED_IN_CD05; FINAL_HEAD_REAUDIT_PENDING",
  "verdict": "CANDIDATE_CORRECTION_APPLIED_PENDING_FINAL_CI_ECC_AND_REAUDIT",
  "scope_lock": {
   "mode": "OFFLINE_CONTRACT_ONLY",
@@ -178,7 +178,7 @@
   "ECC evidence on final SHA pending",
   "Independent HIGH_ASSURANCE re-audit of exact final HEAD pending"
  ],
- "next_action": "Finish lock refresh, run candidate CLI checks, push final SHA, read back CI/SonarCloud/Socket/ECC, then obtain independent HIGH_ASSURANCE re-audit. No merge, checkpoint, runtime, agents, models or spend.",
+ "next_action": "Push final lock/evidence candidate, read back CI/SonarCloud/Socket/ECC on exact SHA, then obtain independent HIGH_ASSURANCE re-audit. No merge, checkpoint, runtime, agents, models or spend.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
