@@ -276,3 +276,24 @@ O CI do HEAD `c8e87d472ddade29529ea4bce2f578d837c12919` executou 211 testes e fa
 Correção no code head `7f44131`: o candidato mantém a verificação estrita de ancestralidade e blob do HEAD; o estado integrado compara `CODE_HEAD` com o `approved_head` e mantém a equivalência da árvore squash; o checkpoint valida primeiro o delta/allowlist e depois compara fingerprints SHA-256 e Git blob no `HEAD` corrente.
 
 Verificação local após a correção: `test_checkpoint_delta_and_history` **1/1 PASS**; suíte de 211 testes executada enquanto o Context Lock ainda estava desatualizado, com quatro falhas nos testes que consultam a CLI do worktree. A matriz de 12 estados/comandos e a regressão candidata passaram nessa execução. Depois do refresh do lock, reexecutar os testes de CLI afetados e depender do CI limpo do novo SHA para aceitação completa. ECC e auditoria independente do novo SHA também pendentes.
+
+## 23. INT-PF-01/CD-06 — pré-validação da promoção de checkpoint
+
+Code head: `ece58373101a674a74cb2d672a3bc788f876dae4`; base observada em `origin/main`: `45d2518c397a58d01cf12904ff971d47636612fb`.
+
+### Contexto e escopo
+
+Depois da integração do PR #10, confirmada em `45d2518c397a58d01cf12904ff971d47636612fb`, a promoção prevista no plano ficou bloqueada: o gate PR existente aplicava a comparação canônica de candidato à alteração autorizada de checkpoint, enquanto o verificador pós-squash requer `origin/main` no próprio HEAD. A issue #18 define esta correção como HIGH_ASSURANCE, somente offline e sem promoção ou runtime.
+
+### Mudanças
+
+- `workflow/__main__.py`: adiciona `--state pr`, exige os SHAs do evento `pull_request`, detecta delta em paths promovíveis, despacha a pré-validação de promoção ou mantém o fluxo candidato estrito para PRs comuns. O fluxo comum confere pais ordenados `[merge ref, origin/main, PR head]` e igualdade de árvore entre PR head e merge ref.
+- `workflow/context_lock.py`: valida base atual, cadeia de pais, árvores, manifest/allowlist, âncora e Context Lock histórico, delta exato, blob/modo do artefato sucessor, fingerprints de implementação, Source Pack e worktree limpo. Saída permanece `STRUCTURAL_ONLY` com `external_approval_verified=false`.
+- `.github/workflows/docs-validation.yml`: envia os SHAs imutáveis do evento e executa `verify`, `compile`, `c12` e `dry-run` em `--state pr` nos jobs Linux e Windows.
+- `workflow/README.md` e regressões adversariais: documentam os estados e cobrem promoção válida, PR comum, base obsoleta, head/árvore/pais incorretos, allowlist, path fora de escopo, âncora e fingerprints.
+
+### Resultados locais direcionados
+
+- `python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_checkpoint_preflight_rejects -v`: **1 método PASS**, com nove subcasos negativos.
+- `python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_state_ -v`: **3 métodos PASS**, cobrindo PR comum válido, head/árvore inválidos e promoção válida.
+- A execução de CI Linux/Windows, validações externas Sonar/Socket/ECC e auditoria independente HIGH_ASSURANCE no SHA documental final permanecem pendentes. Não há promoção de checkpoint nem autorização para iniciar `NLE-INFRA-WO-003` neste delta.

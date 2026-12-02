@@ -1,11 +1,11 @@
 {
  "work_order": "NLE-WF-WO-001",
- "delta": "CD-03",
- "status": "CANDIDATE_PENDING_CD03_INDEPENDENT_AUDIT",
- "base_sha": "04724af867659e278210489c8ba91fc6344e3fb1",
- "base_tree_sha": "d0f135f2ba896a5fe22f21610bae78f025c0650e",
- "head_at_context_capture": "7f441311463911ccd269d1a3e944929e27de727e",
- "head_note": "Code head 7f44131 contains the CD-05 squash-lifecycle refinement after the CD-04 candidate fingerprint fix. Candidate state binds references to candidate HEAD; integrated and checkpoint states preserve approved squash ancestry and post-allowlist drift checks. Final lock/evidence commit follows; CI and independent re-audit pending.",
+ "delta": "NLE-WF-WO-001/INT-PF-01/CD-06",
+ "status": "CANDIDATE_PENDING_CD06_CI_ECC_AND_REAUDIT",
+ "base_sha": "45d2518c397a58d01cf12904ff971d47636612fb",
+ "base_tree_sha": "1c070321f012a8a2c414de08016cffdfec3693b5",
+ "head_at_context_capture": "ece58373101a674a74cb2d672a3bc788f876dae4",
+ "head_note": "CD-06 code head ece58373101a674a74cb2d672a3bc788f876dae4; final evidence and Context Lock are recorded in the subsequent documentation commit. PR #10 integration is the current base. PR preflight remains structural-only; checkpoint promotion is not part of this delta.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
@@ -32,7 +32,7 @@
   "security/policy.json": "63ea1ee4c8f7011de79827f548d1396113fd2f87",
   "registry/core.py": "6f0c13e6f96e7ccd2b26ddbaba5efe31c3321219",
   "scripts/validate_sources.py": "3ce0d19aa907df5b7d9099154d59601588a978c1",
-  ".github/workflows/docs-validation.yml": "9af099ea1d60810b2d8b84af9654e985128e7f4a"
+  ".github/workflows/docs-validation.yml": "408563c28641d47694720f6b7c172052216fd553"
  },
  "canonical_fingerprints_sha256": {
   "docs/Checkpoint.md": "416a0b5f33539973c0c4b3acd8e9917e4c43fb19ec767b491d3572d474978011",
@@ -58,75 +58,76 @@
   "security/policy.json": "53a59cffd48a1637c7db634d56b6531a04bb9e880a03edf539fb4a6a3544884d",
   "registry/core.py": "3c3e61544d95c299c35653dc791fd4b1f4177e583d9cb87b070a657d8d75e181",
   "scripts/validate_sources.py": "61fe8bf6e48c7f71d158e7122be1cd7a411ddd2c90b4978ef13739ea16596272",
-  ".github/workflows/docs-validation.yml": "e0f6a3f7cf26f3370be8c4e989adba76f0528bcd771cd466ccf5d9536f216510"
+  ".github/workflows/docs-validation.yml": "8e53cad49db3854a9cd4bcb603f2b89639ff5d3be0724236f3140400141a409e"
  },
  "implementation_git_blob_fingerprints": {
   "workflow/__init__.py": "4c05c11aa5926541254c86939c74437716efd44e",
-  "workflow/__main__.py": "4581ef8ca03080bc5d13b3b68f1e93caf9b2e8d0",
+  "workflow/__main__.py": "b7c7c2f5987d97315782fce3240c551426cd3ccc",
   "workflow/authorization.py": "11f6e223de7f64d5ae44cf5192a056d1f12dd681",
   "workflow/commands.py": "669ac9d1d9d043d1f775334550075ea7a6f1b0d7",
   "workflow/compiler.py": "07f62fd94a4d435683eb01e00e10fa0cfa16ab9b",
   "workflow/contracts.py": "4f772f001f3cd217bff7d7afc5a88908346ef876",
   "workflow/ledger.py": "46a1ce1c2be53b503ec5232cf545c37b4d54b3a4",
   "workflow/migrations.py": "44783461bbbdffb518bc8b0e26cf067bb260744d",
-  "workflow/README.md": "ec724c88eb931b3ec2748fb95b12dedd1871a54b",
+  "workflow/README.md": "360e74de724d92539626c94fc2e8238c829e32a5",
   "workflow/schemas/event-v1.json": "a298d638d6b5fb3f4200b71e85e6f42f269c9bf6",
   "workflow/schemas/run-v1.json": "9431f10c0dfd43c6e9ef5e6a52dac794639fd3f1",
   "workflow/schemas/command-v1.json": "bf7709bcd6150a546c903509bc7bb3e85773db55",
   "tests/test_workflow_controls.py": "481c1badae1e1c41346784d83a44c9e5161b6fc5",
-  "tests/test_workflow_adversarial.py": "08a692ea46b3be88ecc85838e4625c88318e1f18",
-  "work-orders/NLE-WF-WO-001.md": "22c4fc498b27dde364587f4dd8a20cb0c914d822",
-  ".github/workflows/docs-validation.yml": "408563c28641d47694720f6b7c172052216fd553",
+  "tests/test_workflow_adversarial.py": "d9d373ae24f2e48bfedfb73ef6c327b627033ca9",
+  "work-orders/NLE-WF-WO-001.md": "c9abc6749f817d66c6a43e503f805f6838c53ad7",
+  ".github/workflows/docs-validation.yml": "bf71752af3d9ba3dd86b7cd599cd639598751f1b",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "09f6efe250432f93b5503c6dddb9ad210a57146f",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "43d3d3c9411d8b8b8f95ba813936b4ea90e871ba",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "623754a0c46c25ec8afeafd6dd51db5d0dae6e91",
   "workflow/outcomes.py": "c0b3a0a7941f11326304676ca60792051d461552",
   "workflow/schema_validation.py": "7e22c1ec486fdb55ae52aca53fbd98d69ed56ef1",
   "workflow/schemas/plan-v1.json": "a0a59e6b0837e2a6fa3ee07cf5f9d0c597d80507",
-  "workflow/context_lock.py": "4c30af6d8161860a450bfb5dc5e36ca817512503"
+  "workflow/context_lock.py": "192f7dc123c002da39184f050807f858f8002b63"
  },
  "implementation_fingerprints_sha256": {
   "workflow/__init__.py": "0b94f56eccb8b14e0e87be5a861f0b59a0e65f64f16df833b7e7d4502be602da",
-  "workflow/__main__.py": "35790e5968897977e069f35b2e180f7ad0f01129322facbade8a4167a8dc2f1e",
+  "workflow/__main__.py": "36fe1391a37d5156691aa405ac9afff8707db38baa51fd53b1c48a010a620ae6",
   "workflow/authorization.py": "97083c7ef3c454d69790721ea3557effcadb36aaafaf0d5a8681a2a941523bed",
   "workflow/commands.py": "f9232c05399c31df1af69a5599b2514af4523f1dee7895af6475ac9f8ab5108e",
   "workflow/compiler.py": "223a8f29dee4fc927f0526e8b509f1e3ef98189985f05b341a739252770245c7",
   "workflow/contracts.py": "fe2f660f1c1842b47dae86c13158b2b2e381f783cb7b2f627e653ec633fe12e9",
   "workflow/ledger.py": "b15aaacaa60c10c45793f5f821eb66bb99bf0d359e25b46e25e4d1d1d020b670",
   "workflow/migrations.py": "859aa05f3dd13677c5cbb4eb5e1923982c9ba673b7de5e01c101a4337481ed57",
-  "workflow/README.md": "8e2732e79bb78f246042599e5a8badc316004d3cc09b59349f35ff35da568410",
+  "workflow/README.md": "3a786cc8d1420af451c81e4c94e51e37105c8e48ea78ed5d847017a49cc2b963",
   "workflow/schemas/event-v1.json": "fc6035557d00b0e7934e3ecbbd644e945e0e77d0a0bb0a275c45f02fc11df2fd",
   "workflow/schemas/run-v1.json": "18d1899b36ff3803b4e72f6c12fa66a2987fe0b888a2fec96f3aa6b06e836d15",
   "workflow/schemas/command-v1.json": "93506be469ebe9017362839f8cbc7adb050560f89bb07cad9586415bb2a1db06",
   "tests/test_workflow_controls.py": "c31b524e6df3d8c266e34a1d831842b8af0b2a473de13d49f760c33d96710942",
-  "tests/test_workflow_adversarial.py": "35bdc44149c97b22d3b2426d66f00e36c8e34ad6d0dc6b06bfd455acea19a990",
-  "work-orders/NLE-WF-WO-001.md": "3aded38bc2f29c7d1285a89516a9f66ff8e21da9a8d9f4906ae505861eb6408e",
-  ".github/workflows/docs-validation.yml": "8e53cad49db3854a9cd4bcb603f2b89639ff5d3be0724236f3140400141a409e",
+  "tests/test_workflow_adversarial.py": "627a35935ed69ea9a585cba9a83fe0dd6234a80b871023d02160f4ba7adf8675",
+  "work-orders/NLE-WF-WO-001.md": "93a78fefa997939602faa3df334bf26d89d499248a7fee04cb7baf678324d2ed",
+  ".github/workflows/docs-validation.yml": "d6db2a653c034dab265fb8ac797e1480a00e13baabb8b6a3a1e46294e4e57752",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "37d804981e98ffcca94095d78f5d6e0febd6f11b894e8e2800a01b31431ab16d",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "9f89d32df40fe48259c0452e2e519030972f3f8fee05093e0da7b0164ec720a6",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "cc67157c85e45fbdbc90b5e056859c7a1b2283e103dceb9eabdcf2d1a448cd40",
   "workflow/outcomes.py": "148462c39cf3f93f6fd7f6d8e4be549be4fc04ddc21bc227bb7784e831732eb8",
   "workflow/schema_validation.py": "4696501471740b6cb7521a080ca568504c0fe66bbbe5448323f2a63c0f2641be",
   "workflow/schemas/plan-v1.json": "06490e849aeff0dc1f8e66b6ec379802fe135d2dd4c584d3f8b38afed76d69f3",
-  "workflow/context_lock.py": "df2257d59d0bed411326b39ecd27458b4e50086f9712a8db8376aa2eb4ce33b1"
+  "workflow/context_lock.py": "6983ffc64cb7dffce78e90fdceb5a6165468d2743eaffd8b96c7bb9dd52accaa"
  },
  "fingerprint_sets": {
   "canonical_base": 24,
-  "implementation_cd03": 22
+  "implementation_cd06": 22
  },
- "fingerprint_status": "IMPLEMENTATION_SET_RECALCULATED_FOR_CD05_CODE_AND_FINAL_EVIDENCE",
+ "fingerprint_status": "IMPLEMENTATION_SET_RECALCULATED_FOR_CD06_CODE_AND_FINAL_EVIDENCE",
  "tests": {
-  "full_windows": "195/195 on prior code head; security-windows on new final SHA pending",
-  "workflow_verify": "PASS after CD-05 lock refresh; 62 workflows, 5 C12, ledger smoke",
-  "compile": "PASS after CD-05 lock refresh and in 12-state CLI matrix",
-  "c12": "PASS after CD-05 lock refresh; five dispatch-only contracts remain disabled",
-  "dry_run": "PASS after CD-05 lock refresh and in 12-state CLI matrix",
+  "full_windows": "PENDING exact final SHA Windows security job",
+  "workflow_verify": "PENDING exact final SHA GitHub PR checks with --state pr",
+  "compile": "PENDING exact final SHA GitHub PR checks with --state pr",
+  "c12": "PENDING exact final SHA GitHub PR checks with --state pr",
+  "dry_run": "PENDING exact final SHA GitHub PR checks with --state pr",
   "source_validator": "7/7 groups PASS; 364 locked sources preserved",
   "registry": "PASS; 105 agents, 92 packages, 1110 assignments, 1071 competencies, 0 runtime writes",
   "security_verify": "PASS after CD-05 lock refresh; default deny, offline, secrets opaque",
-  "security_scan": "PENDING GitHub workflow and ECC evidence for final SHA",
+  "security_scan": "PENDING exact final SHA GitHub workflow and ECC evidence",
   "context_lock_drift_regression": "PASS; committed drift and unrelated SHA rejected",
   "context_lock_cli_matrix": "PASS; 12/12 combinations after CD-05",
   "context_lock_checkpoint_history": "PASS; promotion, disallowed delta and successive squash cases after CD-05",
-  "local_full_suite": "211 run before final lock refresh; 4 live CLI checks rejected stale/dirty lock; affected CLI tests passed after refresh; final clean CI pending"
+  "local_full_suite": "CD-06 targeted adversarial groups PASS; full suite not rerun locally after final Context Lock refresh; exact final SHA CI pending",
+  "pr_state_targeted": "PASS: 3 pr_state methods plus 1 promotion-negative method; 13 synthetic CLI cases across valid and fail-closed base/head/tree/parent/delta/allowlist/anchor/manifest/fingerprint scenarios"
  },
  "f01_f06": {
   "F01_R1": "FULL_RESOURCE_SCOPE_AND_SCOPED_RECOVERY_IMPLEMENTED",
@@ -150,18 +151,20 @@
   "grants": 0
  },
  "ci": {
-  "code_head": "7f441311463911ccd269d1a3e944929e27de727e",
+  "code_head": "ece58373101a674a74cb2d672a3bc788f876dae4",
   "code_head_run_id": null,
-  "code_head_run_note": "No standalone CI run; final Context Lock and evidence follow this code head. Final SHA CI/read-back is pending.",
+  "code_head_run_note": "Targeted CD-06 PR-state regressions pass locally; final evidence and lock follow this code head. Exact final SHA CI/read-back pending.",
   "previous_approved_head": "212e6eb54d02ddda6992f74f795b8ada02a38b71",
   "previous_approved_tree": "8ff4c530e400256f4893b364833cdc7a337a50ef",
   "previous_ci_run_id": 46303373169,
   "final_evidence_head": "COMMIT_CONTAINING_THIS_LOCK",
   "final_head_note": "Read back CI, SonarCloud, Socket and ECC for final HEAD by exact SHA and record externally in the PR body; no self-reference.",
-  "sonar": "PENDING_FINAL_SHA_READBACK"
+  "sonar": "PENDING_FINAL_SHA_READBACK",
+  "socket": "PENDING_FINAL_SHA_READBACK",
+  "ecc": "PENDING_FINAL_SHA_EVIDENCE"
  },
- "independent_audit": "ROUND19_HIGH_FIXED; C8E87D4_CI_FAILURES_FIXED_IN_CD05; FINAL_HEAD_REAUDIT_PENDING",
- "verdict": "CANDIDATE_CORRECTION_APPLIED_PENDING_FINAL_CI_ECC_AND_REAUDIT",
+ "independent_audit": "CD06_HIGH_ASSURANCE_REAUDIT_PENDING",
+ "verdict": "CD06_IMPLEMENTED_LOCAL_GATES_PASS_PENDING_REMOTE_ACCEPTANCE",
  "scope_lock": {
   "mode": "OFFLINE_CONTRACT_ONLY",
   "additional_spend_usd": 0,
@@ -174,11 +177,11 @@
   "model_calls": false
  },
  "blockers": [
-  "Final SHA CI and Windows security checks pending",
-  "ECC evidence on final SHA pending",
-  "Independent HIGH_ASSURANCE re-audit of exact final HEAD pending"
+  "Exact final SHA Linux and Windows GitHub checks pending",
+  "Exact final SHA SonarCloud, Socket and ECC evidence pending",
+  "Independent HIGH_ASSURANCE review of exact final HEAD pending"
  ],
- "next_action": "Push final lock/evidence candidate, read back CI/SonarCloud/Socket/ECC on exact SHA, then obtain independent HIGH_ASSURANCE re-audit. No merge, checkpoint, runtime, agents, models or spend.",
+ "next_action": "Push the final Context Lock/evidence candidate as a draft PR; read back all checks and ECC for the exact final SHA; obtain independent HIGH_ASSURANCE re-audit. No checkpoint promotion until this correction is accepted and integrated.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
