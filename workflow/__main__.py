@@ -88,8 +88,15 @@ def _git_ok(*args: str) -> bool:
 def verify_context_lock() -> None:
     document = json.loads(_git_blob(CONTEXT_LOCK_PATH).decode("utf-8"))
     base = document["base_sha"]
+    code_head = document["head_at_context_capture"]
     require(_git_ok("merge-base", "--is-ancestor", base, "HEAD"),
             "CONTEXT_LOCK_BASE_NOT_ANCESTOR")
+    require(_git_ok("cat-file", "-e", f"{code_head}^{{commit}}"),
+            "CONTEXT_LOCK_CODE_HEAD_INVALID")
+    require(_git_ok("merge-base", "--is-ancestor", base, code_head),
+            "CONTEXT_LOCK_CODE_HEAD_BASE_MISMATCH")
+    require(_git_ok("merge-base", "--is-ancestor", code_head, "HEAD"),
+            "CONTEXT_LOCK_CODE_HEAD_NOT_ANCESTOR")
     require(_git_ok("diff", "--quiet", "HEAD", "--", "sources"),
             "CONTEXT_LOCK_WORKTREE_SOURCE_DRIFT")
     implementation = document["implementation_fingerprints_sha256"]
@@ -107,6 +114,9 @@ def verify_context_lock() -> None:
     require(set(document["canonical_git_blob_fingerprints"]) == CANONICAL_PATHS
             and set(document["implementation_git_blob_fingerprints"])
             == IMPLEMENTATION_PATHS, "CONTEXT_LOCK_BLOB_SET_MISMATCH")
+    refs = document.get("implementation_fingerprint_refs", {})
+    require(isinstance(refs, dict) and set(refs).issubset(implementation),
+            "CONTEXT_LOCK_IMPLEMENTATION_REFS_INVALID")
     base_tree = subprocess.run(
         ["git", "-C", str(ROOT), "rev-parse", f"{base}^{{tree}}"],
         capture_output=True, check=False,
@@ -126,12 +136,24 @@ def verify_context_lock() -> None:
                     "CONTEXT_LOCK_CANONICAL_HEAD_DRIFT")
     for relative, expected in implementation.items():
         ref = resolve_implementation_ref(document, relative,
-                                 document["head_at_context_capture"], "HEAD")
+                                 code_head, "HEAD")
+        require(_git_ok("cat-file", "-e", f"{ref}^{{commit}}"),
+                "CONTEXT_LOCK_IMPLEMENTATION_REF_INVALID")
+        require(_git_ok("merge-base", "--is-ancestor", base, ref),
+                "CONTEXT_LOCK_IMPLEMENTATION_REF_BASE_MISMATCH")
+        require(_git_ok("merge-base", "--is-ancestor", ref, "HEAD"),
+                "CONTEXT_LOCK_IMPLEMENTATION_REF_NOT_ANCESTOR")
         data = _git_blob(relative, ref)
         require(hashlib.sha256(data).hexdigest() == expected,
                 "CONTEXT_LOCK_IMPLEMENTATION_MISMATCH")
         require(_git_hash_blob(data) == document["implementation_git_blob_fingerprints"][relative],
                 "CONTEXT_LOCK_IMPLEMENTATION_BLOB_MISMATCH")
+        head_data = _git_blob(relative, "HEAD")
+        require(hashlib.sha256(head_data).hexdigest() == expected,
+                "CONTEXT_LOCK_IMPLEMENTATION_HEAD_MISMATCH")
+        require(_git_hash_blob(head_data)
+                == document["implementation_git_blob_fingerprints"][relative],
+                "CONTEXT_LOCK_IMPLEMENTATION_HEAD_BLOB_MISMATCH")
 
 
 def _verification_commands(ledger: Ledger) -> WorkflowCommands:

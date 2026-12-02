@@ -157,6 +157,10 @@ def _verify_lock_shape(document: dict) -> None:
     require(set(document.get("canonical_git_blob_fingerprints", {})) == CANONICAL_PATHS
             and set(document.get("implementation_git_blob_fingerprints", {}))
             == IMPLEMENTATION_PATHS, "CONTEXT_LOCK_BLOB_SET_MISMATCH")
+    refs = document.get("implementation_fingerprint_refs", {})
+    require(isinstance(refs, dict)
+            and set(refs).issubset(IMPLEMENTATION_PATHS),
+            "CONTEXT_LOCK_IMPLEMENTATION_REFS_INVALID")
 
 
 def _verify_worktree_clean(root: Path) -> None:
@@ -189,6 +193,23 @@ def _verify_historical_pairs(root: Path, document: dict, implementation_ref: str
     base = _require_sha(document.get("base_sha"), "CONTEXT_LOCK_BASE_INVALID")
     require(_git_ok(root, "merge-base", "--is-ancestor", base, "HEAD"),
             "CONTEXT_LOCK_BASE_NOT_ANCESTOR")
+    code_head = _require_sha(document.get("head_at_context_capture"),
+                             "CONTEXT_LOCK_CODE_HEAD_INVALID")
+    require(_git_ok(root, "cat-file", "-e", f"{code_head}^{{commit}}"),
+            "CONTEXT_LOCK_CODE_HEAD_MISSING")
+    require(_git_ok(root, "merge-base", "--is-ancestor", base, code_head),
+            "CONTEXT_LOCK_CODE_HEAD_BASE_MISMATCH")
+    for ref, label in ((implementation_ref, "IMPLEMENTATION_HEAD"),
+                       (evidence_ref, "EVIDENCE_HEAD")):
+        require(_git_ok(root, "cat-file", "-e", f"{ref}^{{commit}}"),
+                f"CONTEXT_LOCK_{label}_INVALID")
+        require(_git_ok(root, "merge-base", "--is-ancestor", base, ref),
+                f"CONTEXT_LOCK_{label}_BASE_MISMATCH")
+    require(_git_ok(root, "merge-base", "--is-ancestor", code_head,
+                    implementation_ref),
+            "CONTEXT_LOCK_CODE_HEAD_NOT_ANCESTOR")
+    require(_git_ok(root, "merge-base", "--is-ancestor", evidence_ref, "HEAD"),
+            "CONTEXT_LOCK_EVIDENCE_HEAD_NOT_ANCESTOR")
     expected_tree = document.get("base_tree_sha")
     if expected_tree:
         require(_git_value(root, "rev-parse", f"{base}^{{tree}}")
@@ -211,11 +232,27 @@ def _verify_historical_pairs(root: Path, document: dict, implementation_ref: str
             continue
         ref = resolve_implementation_ref(document, relative, implementation_ref,
                                  evidence_ref)
+        require(_git_ok(root, "cat-file", "-e", f"{ref}^{{commit}}"),
+                "CONTEXT_LOCK_IMPLEMENTATION_REF_INVALID")
+        require(_git_ok(root, "merge-base", "--is-ancestor", base, ref),
+                "CONTEXT_LOCK_IMPLEMENTATION_REF_BASE_MISMATCH")
+        ref_label = document.get("implementation_fingerprint_refs", {}).get(
+            relative, "CODE_HEAD")
+        reference_head = (evidence_ref if ref_label in ("FINAL_EVIDENCE_HEAD", "HEAD")
+                          else implementation_ref)
+        require(_git_ok(root, "merge-base", "--is-ancestor", ref, reference_head),
+                "CONTEXT_LOCK_IMPLEMENTATION_REF_NOT_ANCESTOR")
         data = _git_blob(root, ref, relative)
         require(_sha256(data) == expected, f"CONTEXT_LOCK_IMPLEMENTATION_MISMATCH:{relative}")
         require(_blob_id(root, data)
                 == document["implementation_git_blob_fingerprints"][relative],
                 "CONTEXT_LOCK_IMPLEMENTATION_BLOB_MISMATCH")
+        head_data = _git_blob(root, "HEAD", relative)
+        require(_sha256(head_data) == expected,
+                f"CONTEXT_LOCK_IMPLEMENTATION_HEAD_MISMATCH:{relative}")
+        require(_blob_id(root, head_data)
+                == document["implementation_git_blob_fingerprints"][relative],
+                "CONTEXT_LOCK_IMPLEMENTATION_HEAD_BLOB_MISMATCH")
 
 
 def verify_integrated(document: dict, root: Path, attestation_path: object,

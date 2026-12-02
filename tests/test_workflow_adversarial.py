@@ -2686,6 +2686,46 @@ class ContextLockLifecycleTests(unittest.TestCase):
 
 
 class ContextLockResidualTests(unittest.TestCase):
+    def test_candidate_lock_rejects_code_head_drift_and_unrelated_refs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone, approved, _tree = _ipf_setup(tmp)
+            relative = "workflow/__main__.py"
+            implementation = clone / relative
+            with implementation.open("a", encoding="utf-8", newline="\n") as handle:
+                handle.write("\n# candidate lock drift regression\n")
+            _ipf_git(clone, "add", relative)
+            _ipf_git(clone, "-c", "user.name=IPF Test",
+                     "-c", "user.email=ipf@local.invalid", "commit",
+                     "-m", "change implementation after captured code head")
+
+            drift = _ipf_cli(clone, "verify")
+            self.assertNotEqual(drift.returncode, 0)
+            self.assertIn("CONTEXT_LOCK_IMPLEMENTATION_HEAD_MISMATCH", drift.stderr)
+
+            _ipf_git(clone, "checkout", "--quiet", "--detach", approved)
+            lock_path = clone / CONTEXT_LOCK_PATH
+            document = json.loads(lock_path.read_text(encoding="utf-8"))
+            base = document["base_sha"]
+            tree = _ipf_git(clone, "rev-parse", f"{approved}^{{tree}}").stdout.strip()
+            unrelated = subprocess.run(
+                ["git", "-C", str(clone), "-c", "user.name=IPF Test",
+                 "-c", "user.email=ipf@local.invalid", "commit-tree", tree,
+                 "-p", base], input="unrelated code-head ref\n", capture_output=True,
+                text=True, check=True,
+            ).stdout.strip()
+            document.setdefault("implementation_fingerprint_refs", {})[
+                relative] = unrelated
+            _ipf_write_json(lock_path, document)
+            _ipf_git(clone, "add", CONTEXT_LOCK_PATH)
+            _ipf_git(clone, "-c", "user.name=IPF Test",
+                     "-c", "user.email=ipf@local.invalid", "commit",
+                     "-m", "reference an unrelated implementation commit")
+
+            unrelated_ref = _ipf_cli(clone, "verify")
+            self.assertNotEqual(unrelated_ref.returncode, 0)
+            self.assertIn("CONTEXT_LOCK_IMPLEMENTATION_REF_NOT_ANCESTOR",
+                          unrelated_ref.stderr)
+
     def test_cli_matrix_all_commands_and_states(self):
         with tempfile.TemporaryDirectory() as tmp:
             clone, approved, tree = _ipf_setup(tmp)
