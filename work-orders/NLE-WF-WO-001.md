@@ -1,0 +1,135 @@
+# NLE-WF-WO-001/CD-01 — Event, authorization and ledger contracts
+
+**Classification:** NECESSARY
+**Risk:** HIGH_ASSURANCE
+**Parent:** NLE-WF-WO-001 (event, authorization and ledger)
+**Base:** `04724af867659e278210489c8ba91fc6344e3fb1`
+**Mode:** OFFLINE_CONTRACT_ONLY — no runtime activation
+
+## OBJECTIVE
+
+Recover and publish the offline workflow-control slice: strict event envelopes, a durable append-only SQLite ledger, state machine, deny-by-default authorization using the approved security contracts, durable approval nonce/replay protection, lease fencing, crash recovery, outbox/DLQ and the C12 dispatch-only contract for the five affected workflows.
+
+## SCOPE
+
+- Standard-library-only Python package `workflow/`.
+- Event envelope validation, canonical hash and idempotency.
+- SQLite ledger with WAL, full synchronous writes, append-only event triggers, transactional run/event/outbox writes.
+- State machine with explicit transitions and terminal states.
+- Reuse of `security.authorization` for exact-scope workflow authorization and `security.approval` for HIGH_ASSURANCE approval.
+- Durable nonce consumption; concurrency and lease fencing; recovery from expired leases and unknown effects.
+- C12 validation for `NLE-WF-GOV-03`, `NLE-WF-QNT-01`, `NLE-WF-QNT-02`, `NLE-WF-QNT-03`, `NLE-WF-QNT-05`.
+- Tests, CLI, Work Order, Context Lock and Evidence Bundle.
+
+## OUT OF SCOPE
+
+Paperclip API/DB writes, dispatcher execution, workflow/agent/routine activation, live network, WireGuard, VPS/SSH, secrets or credential resolution, model calls, production effect delivery, merge, checkpoint promotion and any spend.
+
+## ACCEPTANCE CRITERIA
+
+- **AC01:** Context Lock captures the real base tree `d0f135f2…`, 364 Source Pack files and zero canonical/implementation fingerprint divergence; approved implementation is preserved.
+- **AC02:** Event envelope rejects unknown types, invalid IDs, non-UTC or reversed timestamps, non-SHA-256 payloads, unsafe payload references and unknown risk/classification.
+- **AC03:** Event ledger is durable and append-only: unique event/idempotency keys, immutable events (UPDATE/DELETE fail), WAL and integrity check.
+- **AC04:** State machine permits only declared transitions, rejects invalid/terminal transitions and records each transition with revision.
+- **AC05:** Workflow authorization is deny-by-default, exact-scope and zero-spend/external-effect using the approved security contracts.
+- **AC06:** HIGH_ASSURANCE approval is bound to the full request scope; durable nonce is single-use across process restart; replay and self-approval deny. Offline verification uses the security package's test-only HMAC adapter; real human identity and production key custody remain an explicit later production gate and are not claimed by this CD.
+- **AC07:** Run creation is atomic with its event and transition; duplicate event/idempotency produces no second run or partial row.
+- **AC08:** Concurrent writers yield exactly one winner for the same idempotency/run; distinct events all commit; lease ownership and fencing reject stale writers.
+- **AC09:** Recovery converts expired RUNNING leases to RETRY_WAIT and EFFECT_IN_PROGRESS to UNKNOWN_EFFECT without blind retry; no automatic effect delivery.
+- **AC10:** Outbox uniqueness, DLQ sanitized references and terminal/quarantine behavior are enforced; no external effect is implemented.
+- **AC11:** C12 output contains exactly the five dispatch-only workflows; dispatcher is never executor, accountable or reviewer; no skill, memory or client grants; all remain DISABLED.
+- **AC12:** Retry policy blocks 401/403, respects 429 Retry-After, caps attempts at 2 and never retries unknown effects; spend remains 0.
+- **AC13:** `python -m workflow verify` validates source lock, catalog/C12 and a durable ledger smoke test deterministically.
+- **AC14:** Full canonical suite/validators on Linux; security and workflow suites plus `workflow verify` on Windows; SonarCloud, Socket and ECC pass; independent HIGH_ASSURANCE audit APPROVED on the exact HEAD; no runtime activation or spend.
+
+## TESTS
+
+```text
+python -m unittest discover -s tests -v
+python scripts/validate_sources.py
+python -m registry verify
+python -m security verify
+python -m workflow verify
+python scripts/security/scan_repository.py
+```
+
+## STOP CONDITIONS
+
+Any HIGH/CRITICAL finding, failed check, source drift, stale Context Lock, secret exposure, real network/VPS/runtime write, agent/workflow activation, additional spend or missing independent audit blocks merge and the next Work Order.
+
+## DELIVERABLES
+
+Workflow package, schemas/contracts, tests, CLI, Work Order, Context Lock, Evidence Bundle and draft PR. No merge, checkpoint promotion, VPS, secrets, agents, models or spend.
+
+## HIGH_ASSURANCE Correction Delta CD-02 | 2026-11-27
+
+A auditoria oficial no HEAD `82180fa4c9a29fc735ecb492c1e497bc75d0d53a` emitiu CORRECTION REQUIRED com F01–F06. Correções no mesmo Work Order/PR:
+
+- **F01:** `WorkflowCommands` é a única fronteira pública de mutação; autorização security.authorization/approval, nonce, mutação e transição na mesma transação; Ledger expõe apenas leitura e primitivas privadas; payload assinado deriva dos parâmetros do comando e de `policy_epoch`; risco de evento não pode ser rebaixado; `APPROVED → VERIFIED → COMPLETED`.
+- **F02:** tenant/project/task/workflow/risk no run; FKs compostas; referências de event/run/outbox/DLQ/approval validadas; append com run existente do mesmo tenant; revisão obrigatória; colisão de idempotência/payload rejeitada; outbox bloqueado em run terminal ou BLOCKED; SQL parametrizado; WAL obrigatório sem fallback silencioso; integrity/FK check; SQLite explicitamente local.
+- **F03:** nonce exige expiração futura, retenção de 24h, replay/rollback/atomicidade; aprovação persistida com escopo completo, incluindo approver_role/evidence_refs/max_spend/issued_at; `run_id` nullable para append/recovery; migração v3 transacional, resiliente a legado/parcial/retomada; schema v6 resumível com backfill fail-closed de risco (ausente/não-string/lista/objeto/inválido vira HIGH_ASSURANCE); rollback remove nonce/aprovação; HMAC test-only.
+- **F04:** recovery libera lease expirada, incrementa attempts/revision e aplica cap sem exceder 2; lease ativa preservada; fencing obrigatório em RUNNING/EFFECT_IN_PROGRESS; EFFECT_IN_PROGRESS pode ser claimado e verificado; stale/revogado/deadline expirado nunca retorna a retry; BLOCKED tem saídas definidas; UNKNOWN_EFFECT exige `reconciliation_ref`; deadline/TTL; 429/5xx cap 2 consistente com o ledger.
+- **F05:** RunContract com risk, schemas versionados e conferidos contra contratos, migrações v4 transacionais/resumíveis com backfill de risco fail-closed, 62-workflow compiler com summary/grants derivados, DAG/validate_dag, CLI verify/compile/dry-run, source lock/deadline/stale/revogação irreversível e approval persistida restaurados.
+- **F06:** Context Lock verifica base tree, ancestralidade, `origin/main` obrigatório, drift/worktree de fontes e implementação, canônicos no base e HEAD, conjuntos 24 canônicos + 17 de implementação e 364 fontes; C12 usa allowlist no workflow/steps e varredura recursiva de campos aninhados de privilégio/memória/skill/client; zero grants é verificado nos 62 workflows.
+
+## Acceptance Criteria CD-02
+
+AC01 Context Lock/base/364/fingerprints; AC02 Event Contract; AC03 Run/ledger/migrações/imutabilidade; AC04 estados e APPROVED→VERIFIED→COMPLETED; AC05 command boundary/deny-by-default; AC06 approval/nonce/replay/rollback offline; AC07 atomicidade; AC08 concorrência/lease/fencing; AC09 recovery/retry/reconciliação; AC10 outbox/DLQ; AC11 C12 canônico; AC12 retry/limites; AC13 CLI verify/compile/dry-run; AC14 CI/auditoria. Status local: AC01–AC13 PASS em 156/156 testes; AC14 PENDING final HEAD.
+
+**Não declarar o Work Order pai completo enquanto a auditoria independente CD-02 e os gates remotos não estiverem APPROVED.** Sem merge, checkpoint, VPS, Paperclip runtime, segredos, agentes, workflows, modelo ou despesa.
+
+## HIGH_ASSURANCE CD-03 — Reconciliation | 2026-11-28
+
+Auditoria CD-03 no HEAD `1e61917` emitiu CORRECTION REQUIRED com F01-R1–F07. Correções no mesmo Work Order/PR:
+
+- **F01-R1:** binding completo tenant/project/task/workflow/run/actor/action/target/risk dentro da transação; recovery filtrado pelo escopo; testes cross-project/task/workflow.
+- **F01-R2:** validação canônica de workflow/version/activation/gate/risk/segregação; autorização por operação e estado; HUMAN_APPROVAL_REQUIRED e C12; aprovação verificada; authorizer substituível removido; DISABLED sem efeitos.
+- **F02/F04-R3:** outbox com revisão/stale/revoked/deadline/lease; flags com revision e audit_events; DLQ com revisão/auditoria; claim com revisão e lease expirada exigindo recovery.
+- **F03/F04-R4:** ownership transacional por thread/instância; migrações v3/v4/v5 transacionais e resumíveis; classificação COMMITTED/REPLAY_REJECTED/CONFLICT/STORAGE_ERROR; testes multiprocesso, crash, rollback e migração interrompida.
+- **F05:** RunContract completo conforme README original; DDL/schema/migração/compilador reconciliados; skill_lock/model/quota/refs/status/gate; validação real de event/run/plan contra JSON Schemas.
+- **F06:** conjuntos exatos de 24 paths canônicos + 21 de implementação; integridade antes de verify/compile/c12/dry-run; lock CD-03; 364 fontes, 62 workflows e C12 preservados.
+- **F07:** auditoria independente pendente no HEAD final.
+
+Status local: AC01–AC13 PASS em 195/195 testes; AC14 PENDING. Sem merge, checkpoint, VPS, Paperclip runtime, segredos, agentes, workflows ativos, modelo, efeitos externos ou despesa.
+
+## HIGH_ASSURANCE CD-03 — Correction Delta 03 | 2026-11-28
+
+A décima auditoria independente no HEAD `24fde2c3afdf5f07aba2ab1b2e437e65cd14117d` (code head `53c2ca0`) emitiu CORRECTION REQUIRED com F07–F13. Correções no mesmo Work Order/PR, code head `28059123ef4e7d9f4bacd37cabe28aa209018ced`:
+
+- **F07:** Context Lock/Evidence Bundle coerentes — code head e HEAD documental separados, CI real por run/SHA, sem referência a auditoria aprovada; `independent_audit` registra CORRECTION REQUIRED da décima auditoria e reauditoria pendente.
+- **F08:** append negado em estados terminais (COMPLETED/CANCELLED/QUARANTINED) no boundary e dentro da transação, com definição centralizada `TERMINAL`; RECEIVED/RUNNING/VERIFIED permanecem permitidos; sem evento/auditoria parcial.
+- **F09:** `dead_letter` cancela atomicamente a outbox `PENDING` do run, audita `workflow.outbox.cancel` com actor/timestamp e inclui o contador no audit do DLQ; enqueue permanece negado em QUARANTINED; rollback integral provado.
+- **F10:** migração v3 valida por PRAGMA/sqlite_master as 23 colunas (tipo/NOT NULL/default/PK/AUTOINCREMENT), UNIQUE composto, `idx_approvals_run` não-unique `(run_id, tenant_id)`, `idx_approvals_null_run` unique parcial com predicado, FK `(run_id, tenant_id) → runs(run_id, tenant_id)` e `foreign_key_check`; fixtures adversariais por divergência com rollback e versão não registrada; branch legado preservada.
+- **F11:** multiprocesso com READY handshake + `Barrier` compartilhada, timeouts, cleanup, exitcodes e resultados estruturados nos cenários mesmo run/idempotência, eventos distintos, nonce, lease/fencing (epoch monotônico, claim pós-lease negado) e recovery; crash/rollback com READY e integrity/FK; sem sleep como sincronização.
+- **F12:** `VERIFIED → QUARANTINED` legal, apenas via `dead_letter`; QUARANTINED terminal; transition/reconcile genéricos negam o alvo.
+- **F13:** `_append_event` fail-closed — scope completo obrigatório com `run_id`, identificadores validados via `run_scoped`, fallback parcial removido, eventos sem run preservados pelo contrato interno.
+
+Aceitação AC-F07–AC-F13: PASS local; AC01–AC14 anteriores válidos em 195/195 testes. CI do HEAD documental final por read-back no SHA; auditoria independente HIGH_ASSURANCE PENDING. Sem merge, checkpoint, NLE-WF-WO-002, NLE-INFRA-WO-003, VPS, SSH, Paperclip runtime, segredos, agentes, workflows, chamadas de modelo, deploy, efeitos externos ou despesa (US$0).
+
+## NLE-WF-WO-001/INT-PF-01/CD-01 — Context Lock lifecycle | 2026-11-30
+
+Auditoria INT-PF-01 aceita; correção direcionada IPF01 no mesmo WO/PR, code head `befdfc0e5e067abdacd3eae19431a988b6d180a4`. Novo módulo `workflow/context_lock.py` (22º fingerprint de implementação) com estados mutuamente exclusivos: candidato (estrito, inalterado), integrado (atestação externa + squash com árvore aprovada, pai único = base autorizada, 364 fontes e fingerprints históricos) e sucessor canônico (allowlist explícita, base própria, lock histórico preservado). Nenhuma flag de bypass; nenhum fallback automático; fail-closed em estado desconhecido. Testes Git reais descartáveis cobrem IPF-P1–P20; 206/206 locais. F07–F13 e F10-R1/R2 preservados. Auditoria independente do novo HEAD pendente; sem merge, checkpoint, VPS, agentes, workflows, runtime, deploy ou despesa (US$0).
+
+## NLE-WF-WO-001/INT-PF-01/CD-02 — Rodada 17 | 2026-11-30
+
+Correção exclusiva de IPF-F01/F02/F03/F04 no code head `a81fe7097b660c7d762262ee7a20d1181ff57d33`: delta Git completo na promoção com allowlist vinculada e paths elegíveis explícitos; cadeia histórica com âncora Git verificável e fronteira `STRUCTURAL_ONLY`; CLI funcional em candidate/integrated/checkpoint sem fallback; evidence_path fail-closed para symlink/reparse antes de resolve. F07–F13/F10-R1/R2 preservados; 206/206 testes; CI no HEAD final; Draft mantido; sem merge/checkpoint/próximo WO; US$0.
+
+## NLE-WF-WO-001/INT-PF-01/CD-03 — Rodada 18 | 2026-11-30
+
+Correção exclusiva de IPF-F01-R1/F02-R1/F03-R1/F04: fingerprints com referências por revisão Git (CODE_HEAD vs FINAL_EVIDENCE_HEAD), artefato de transição versionado validado por blob/modo, matriz CLI 4×3 com trust em stderr e provas de paths Windows (junction real). 210/210 testes, CI no HEAD final, Draft mantido; sem merge/checkpoint/próximo WO; US$0.
+
+## NLE-WF-WO-001/INT-PF-01/CD-04 — Rodada 19 | 2026-12-02
+
+A auditoria independente HIGH_ASSURANCE do HEAD `087ca99637038da2631c97b40a419cb706172484` concluiu **CORRECTION REQUIRED** com achado HIGH: o gate candidato verificava fingerprints de `CODE_HEAD` na revisão indicada pelo lock, mas aceitava deriva commitada em caminhos de implementação do HEAD atual e referências explícitas sem vínculo à cadeia do candidato. Neste HEAD não foi observada divergência: `61e7e1c` é ancestral e o delta até o HEAD auditado contém somente Evidence Bundle, Context Lock e Work Order.
+
+Correção no code head `0b7d19d`: o candidato valida que o code head e cada referência são commits válidos na cadeia entre base e HEAD, e compara os fingerprints de conteúdo e Git blob tanto na referência quanto no HEAD efetivo. Os verificadores integrado e checkpoint vinculam `CODE_HEAD` ao commit de implementação aprovado, preservam a verificação de árvore squash e confirmam os fingerprints no HEAD corrente. A regressão adversarial cobre código alterado depois da captura e SHA explícito fora da cadeia.
+
+Verificação local direcionada: regressão adversarial **1/1 PASS**; matriz CLI completa **12/12 PASS** em `verify`, `compile`, `c12` e `dry-run` para candidato, integrado e checkpoint. CI do HEAD documental final e nova auditoria independente permanecem pendentes. Sem merge, promoção de checkpoint, Paperclip runtime, VPS, segredos, ativação de agentes/workflows, chamadas de modelo ou despesa.
+
+## NLE-WF-WO-001/INT-PF-01/CD-05 — Rodada 20 | 2026-12-02
+
+O CI do candidato `c8e87d472ddade29529ea4bce2f578d837c12919` reprovou 2 testes de ciclo de vida em 211. Um caso exigia que a rejeição do delta não autorizado precedesse o comparador de implementação; outro exercitava um segundo checkpoint após squash, em que o `CODE_HEAD` histórico não é ancestral do novo base.
+
+Correção no code head `7f44131`: a exigência base→`CODE_HEAD`→HEAD permanece estrita no candidato. Na integração, a cadeia é validada contra o `approved_head` e a árvore squash continua byte-equivalente. No checkpoint, referências históricas são verificadas contra seu head de implementação, e a comparação do HEAD corrente acontece após a validação do delta e da allowlist, preservando a rejeição específica de paths fora de escopo.
+
+`test_checkpoint_delta_and_history` passou após a correção; na suíte local o mesmo teste, a regressão de deriva/ref e a matriz 12×3 também passaram. A execução local completa de 211 durante o refresh do lock teve 4 falhas nos testes de CLI que verificam a árvore ainda não finalizada; serão reexecutados após a atualização dos fingerprints. CI limpo do novo SHA, Windows security, ECC e auditoria independente permanecem pendentes. Sem merge, promoção, runtime, agentes ativos, modelo, rede ou despesa.

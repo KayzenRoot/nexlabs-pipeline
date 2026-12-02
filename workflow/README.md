@@ -1,0 +1,66 @@
+# Offline workflow controls | NLE-WF-WO-001
+
+This package is an offline workflow contract, not a dispatcher or runtime.
+
+```sh
+python -m workflow verify
+python -m workflow c12
+```
+
+- `workflow/contracts.py` defines strict events, state transitions, retry decisions and C12.
+- `workflow/ledger.py` is a durable SQLite ledger: WAL, full synchronous writes, append-only event triggers, unique event/idempotency, nonces, leases, outbox, DLQ and recovery.
+- `workflow/authorization.py` reuses the approved exact-scope security authorization and durable nonce store.
+- `workflow/__main__.py` performs a deterministic offline verification with a temporary ledger.
+
+No Paperclip API/DB writes, network, WireGuard, VPS/SSH, secrets, agents, workflows, model calls or external effects exist in this package. All workflows remain DISABLED; C12 dispatch is a contract only. Approval and identity providers remain production gates from the security work order.
+
+## CD-02 additions
+
+```sh
+python -m workflow verify
+python -m workflow compile
+python -m workflow dry-run --workflow NLE-WF-GOV-03 --tenant tenant-1
+```
+
+`WorkflowCommands` is the only mutation boundary. It binds security authorization,
+approval, durable nonce and the ledger transition in one transaction. Ledger mutation
+primitives are private storage methods. Versioned migrations are in `workflow/migrations.py`;
+event/run/command schemas are under `workflow/schemas/`; the deterministic 62-workflow
+compiler and per-run DAG are in `workflow/compiler.py`. SQLite remains local/offline,
+not a production isolation boundary.
+
+## CD-03 additions
+
+`WorkflowCommands` binds the full persisted resource scope (tenant/project/task/workflow/run)
+inside the ledger transaction, validates the canonical workflow/version/activation/gate/risk,
+uses state-specific action names, and persists approvals only after effective verification.
+Recovery is scoped to the authorized workflow/project/task; outbox, flags, DLQ and lease
+operations require revision and, where applicable, lease/fencing.
+
+`workflow/outcomes.py` classifies transaction outcomes; `workflow/schema_validation.py`
+validates produced event/run/plan documents against the versioned schemas. `compile_run`
+emits `nexlabs.workflow-plan.v1`; persisted runs use the expanded `run-v1.json` contract.
+SQLite remains local/offline and is not a production isolation boundary.
+
+## INT-PF-01/CD-01 — Context Lock lifecycle
+
+`workflow/context_lock.py` separates three mutually exclusive states, all
+fail-closed. `verify`, `compile`, `c12` and `dry-run` keep the strict
+PRE_MERGE_CANDIDATE checks and never fall back to an integrated state:
+
+```sh
+python -m workflow verify
+python -m workflow verify-integrated --attestation <external-evidence.json>
+python -m workflow verify-checkpoint --lock <successor-lock.json> \
+    --allowlist <authorized-paths.json> [--historical <previous-lock.json>]
+```
+
+INTEGRATED requires an explicit external attestation anchored to the exact
+approved HEAD/tree: a squash commit with the approved tree, one parent equal
+to the authorized base, HEAD and `origin/main` at that merge, both historical
+fingerprint sets, 364 sources and a clean worktree. The offline verifier
+checks Git objects and declared evidence structure only — it does not
+authenticate the owner, GitHub or an auditor. CHECKPOINT_PROMOTED requires a
+successor lock with its own base and an explicit canonical-path allowlist;
+the historical lock stays intact and remains verifiable. No bypass flag,
+self-declared state or automatic fallback exists.
