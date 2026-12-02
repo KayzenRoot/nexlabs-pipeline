@@ -1,11 +1,11 @@
 {
  "work_order": "NLE-WF-WO-001",
  "delta": "NLE-WF-WO-001/INT-PF-01/CD-06.2",
- "status": "CANDIDATE_PENDING_FINAL_SHA_CI_SONAR_SOCKET_ECC_AND_REAUDIT",
+ "status": "CANDIDATE_PENDING_INTEGRATION_LIVE_EXACT_SHA_READBACK",
  "base_sha": "45d2518c397a58d01cf12904ff971d47636612fb",
  "base_tree_sha": "1c070321f012a8a2c414de08016cffdfec3693b5",
  "head_at_context_capture": "44e424acaba82c743e3477327e4985293bb1537a",
- "head_note": "CD-06.2 code head 44e424acaba82c743e3477327e4985293bb1537a; final Work Order/Evidence head 20575ecd49ccbfae4e14e31de258dff9aa4adc6d; successor fingerprint metadata is bound to the historical lock; eligible paths and transition artifact require regular 100644 blobs; ordinary PR trust output is explicit. Final lock SHA remote checks and independent re-audit remain pending.",
+ "head_note": "CD-06.2 code head 44e424acaba82c743e3477327e4985293bb1537a; final Work Order/Evidence head 20575ecd49ccbfae4e14e31de258dff9aa4adc6d; successor fingerprint metadata is bound to the historical lock; eligible paths and transition artifact require regular 100644 blobs; ordinary PR trust output is explicit. Mutable final gates are read live from GitHub on the exact candidate SHA and are not copied into this source lock.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
@@ -160,10 +160,10 @@
   "previous_approved_tree": "8ff4c530e400256f4893b364833cdc7a337a50ef",
   "previous_ci_run_id": 46303373169,
   "final_evidence_head": "20575ecd49ccbfae4e14e31de258dff9aa4adc6d",
-  "final_head_note": "Work Order and Evidence remain bound to final_evidence_head 20575ecd49ccbfae4e14e31de258dff9aa4adc6d. Pre-evidence HEAD 0baf88f was read back: Actions, SonarCloud and Socket passed; local checks passed; ECC evidence was not surfaced; independent review approved code but blocked integration on medium lock freshness. This lock-only refresh creates a new HEAD, so rerun exact-SHA gates and review; do not infer future results.",
-  "sonar": "PASS on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00; exact lock-refresh HEAD read-back pending",
-  "socket": "PASS on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00; exact lock-refresh HEAD read-back pending",
-  "ecc": "NOT_FOUND on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00; exact-SHA ECC evidence pending",
+  "final_head_note": "Work Order and Evidence remain bound to final_evidence_head 20575ecd49ccbfae4e14e31de258dff9aa4adc6d. On candidate 32d38cb9b85f4b8cc3bde3e6832a6645b477f35b, docs-validation, security-windows, SonarCloud and both Socket checks passed (Actions run 46982990778); the ECC Security Evidence PASS comment exists for 97cf31527ba94babb6e34da460370702a8472214 but was not found for 32d38cb; the independent review returned CORRECTION_REQUIRED because this lock treated mutable gate outcomes as source staleness. This correction separates the immutable source/fingerprint lock from live GitHub gate evidence. Read all required checks, the ECC bot comment, review-thread resolution and independent audit on the exact candidate SHA before integration. Record final read-back in the PR; do not rewrite this lock solely to copy later gate outcomes, because that would create a different candidate SHA. No future result is inferred.",
+  "sonar": "Historical PASS on exact candidate 32d38cb9b85f4b8cc3bde3e6832a6645b477f35b; read the current exact PR head live before integration",
+  "socket": "Historical PASS on exact candidate 32d38cb9b85f4b8cc3bde3e6832a6645b477f35b (Pull Request Alerts and Project Report); read the current exact PR head live before integration",
+  "ecc": "PASS by ECC Tools / Security Evidence bot comment on exact SHA 97cf31527ba94babb6e34da460370702a8472214; no comment found for exact SHA 32d38cb9b85f4b8cc3bde3e6832a6645b477f35b; current exact-head PASS comment remains required",
   "previous_cd06_run_id": 46910285248,
   "previous_cd06_run_sha": "ad7c8219a0bf3e3623e538b357be5a7869fddfd9",
   "previous_cd06_run_conclusion": "docs-validation and security-windows SUCCESS; ECC Security Evidence passed; Sonar Quality Gate passed with one new S1192 issue. Superseded by later HIGH finding.",
@@ -171,8 +171,8 @@
   "failed_initial_cd06_run_sha": "41be21e8cbf2b0f4b3a8f88e86fa3d0a1b74cb04",
   "failed_initial_cd06_run_conclusion": "FAILURE: 17 Linux and 17 Windows lifecycle failures from stale fixture base; fixture now derives IPF_BASE from Context Lock"
  },
- "independent_audit": "CODE_CORRECTION_APPROVED_ON_0baf88f; MEDIUM_EVIDENCE_FRESHNESS_BLOCKED_INTEGRATION; exact lock-refresh HEAD review pending",
- "verdict": "CD06_2_CORRECTIONS_IMPLEMENTED_PENDING_FINAL_VALIDATION",
+ "independent_audit": "CODE_CORRECTION_APPROVED_ON_0baf88f; 32d38cb9b85f4b8cc3bde3e6832a6645b477f35b review CORRECTION_REQUIRED for mutable gate-state lock freshness, with no new code findings; independent review of this lock correction and its exact candidate SHA remains required",
+ "verdict": "CD06_2_CORRECTIONS_IMPLEMENTED_PENDING_INTEGRATION",
  "scope_lock": {
   "mode": "OFFLINE_CONTRACT_ONLY",
   "additional_spend_usd": 0,
@@ -185,18 +185,21 @@
   "model_calls": false
  },
  "blockers": [
-  "Rerun exact-SHA Linux, Windows, SonarCloud and Socket gates after this Context Lock-only refresh commit",
-  "Exact-SHA ECC Security Evidence was not surfaced; obtain it or keep integration blocked",
-  "Independent review approved code on pre-evidence HEAD 0baf88f; repeat review on the refreshed exact HEAD",
+  "Before integration, the live exact-head docs-validation, security-windows, SonarCloud, Socket Pull Request Alerts and Socket Project Report results must all be SUCCESS",
+  "Before integration, ECC Tools / Security Evidence must post an exact-head enforce-mode PASS comment; this evidence is a PR comment, not a check-run",
+  "Independent HIGH_ASSURANCE review must approve the exact candidate SHA with no unresolved HIGH/CRITICAL correction",
   "Resolve all five PR #19 review threads; GitHub requires conversation resolution"
  ],
-  "next_action": "On the PR's current exact head, complete required Linux/Windows/SonarCloud/Socket/ECC checks and independent HIGH_ASSURANCE review; resolve all PR #19 review threads; then re-read main and repository rules before normal squash. After integration, prepare the separate checkpoint-promotion PR and verify the post-squash main read-back. No bypass.",
+ "external_gate_evidence": {
+  "authority": "live GitHub PR #19 check-runs, ECC Tools / Security Evidence comment, review threads and independent audit bound to the exact base_sha and current head SHA",
+  "policy": "Read these mutable outcomes immediately before integration. Do not copy their final state into this source lock after read-back, because committing that update changes the candidate SHA and invalidates exact-SHA evidence. If source fingerprints or base/main change, create a new candidate and repeat all required checks."
+ },
+ "next_action": "On the current PR head, read the exact-SHA GitHub checks and ECC evidence, obtain independent HIGH_ASSURANCE approval, resolve all PR #19 review threads, and re-read main and repository rules. Use normal squash only if every gate passes. After integration, prepare the separate checkpoint-promotion PR and verify the post-squash main read-back. No bypass.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
   "any canonical or implementation fingerprint changes",
-  "source-lock/source pack changes",
-  "CI/Sonar/ECC or audit state changes"
+   "source-lock/source pack changes"
  ],
  "f07_f13": {
   "F07": "APPROVED_BY_FOURTEENTH_AUDIT_PRESERVED",
