@@ -30,6 +30,8 @@ ATTESTATION_SCHEMA = "nle-wf-integration-attestation.v1"
 ALLOWLIST_SCHEMA = "nle-wf-checkpoint-allowlist.v1"
 ANCHOR_SCHEMA = "nle-wf-historical-anchor.v1"
 PROMOTION_CANDIDATE_SCHEMA = "nle-wf-checkpoint-promotion-candidate.v1"
+CHECKPOINT_CANDIDATE_MERGE_HEAD_MISMATCH = (
+    "CHECKPOINT_CANDIDATE_MERGE_HEAD_MISMATCH")
 ATTESTATION_FIELDS = (
     "work_order", "approved_head", "approved_tree", "authorized_base",
     "merge_commit", "merge_tree", "merge_parent", "main_readback",
@@ -483,7 +485,7 @@ def verify_checkpoint_candidate(document: dict, historical: dict, root: Path,
     require(base == _git_value(root, "rev-parse", "refs/remotes/origin/main"),
             "CHECKPOINT_CANDIDATE_BASE_MISMATCH")
     require(merge == _git_value(root, "rev-parse", "HEAD"),
-            "CHECKPOINT_CANDIDATE_MERGE_HEAD_MISMATCH")
+            CHECKPOINT_CANDIDATE_MERGE_HEAD_MISMATCH)
     for revision, error in ((base, "CHECKPOINT_CANDIDATE_BASE_MISSING"),
                             (candidate, "CHECKPOINT_PR_HEAD_MISSING"),
                             (merge, "CHECKPOINT_PR_MERGE_MISSING")):

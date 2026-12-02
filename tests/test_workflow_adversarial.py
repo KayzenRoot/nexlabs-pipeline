@@ -2375,8 +2375,9 @@ class MultiprocessConcurrencyTests(unittest.TestCase):
                     "PRAGMA foreign_key_check").fetchall())
 
 
-IPF_BASE = "04724af867659e278210489c8ba91fc6344e3fb1"
 IPF_REPO = Path(__file__).resolve().parents[1]
+IPF_BASE = json.loads((IPF_REPO / CONTEXT_LOCK_PATH).read_text(
+    encoding="utf-8"))["base_sha"]
 IPF_MAIN_HEAD = subprocess.run(
     ["git", "-C", str(IPF_REPO), "rev-parse", "HEAD"],
     capture_output=True, text=True, check=True).stdout.strip()

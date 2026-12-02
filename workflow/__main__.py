@@ -18,7 +18,8 @@ from workflow.commands import CommandScope, WorkflowCommands
 
 from .compiler import compile_catalog, dry_run
 from .context_lock import (
-    CANONICAL_PATHS, IMPLEMENTATION_PATHS, PROMOTION_ELIGIBLE_PATHS,
+    CANONICAL_PATHS, CHECKPOINT_CANDIDATE_MERGE_HEAD_MISMATCH,
+    IMPLEMENTATION_PATHS, PROMOTION_ELIGIBLE_PATHS,
     _require_sha, evidence_path, resolve_implementation_ref, verify_checkpoint,
     verify_checkpoint_candidate, verify_integrated,
 )
@@ -208,12 +209,12 @@ def _verify_state(args) -> dict | None:
             "CHECKPOINT_PR_MERGE_INVALID")
         base = _git_value("rev-parse", "refs/remotes/origin/main")
         require(merge_ref == _git_value("rev-parse", "HEAD"),
-                "CHECKPOINT_CANDIDATE_MERGE_HEAD_MISMATCH")
+                CHECKPOINT_CANDIDATE_MERGE_HEAD_MISMATCH)
         changed = set(_git_value("diff", "--no-renames", "--name-only",
                                  base, candidate).splitlines())
         document = json.loads(_git_blob(CONTEXT_LOCK_PATH).decode("utf-8"))
         promotion = bool(changed & PROMOTION_ELIGIBLE_PATHS)
-        require(not ("checkpoint_promotion" in document) or promotion,
+        require("checkpoint_promotion" not in document or promotion,
                 "CHECKPOINT_PROMOTION_PATHS_MISSING")
         if promotion:
             historical = json.loads(
