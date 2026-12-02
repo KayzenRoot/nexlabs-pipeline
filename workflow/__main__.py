@@ -19,7 +19,8 @@ from workflow.commands import CommandScope, WorkflowCommands
 from .compiler import compile_catalog, dry_run
 from .context_lock import (
     CANONICAL_PATHS, CHECKPOINT_CANDIDATE_MERGE_HEAD_MISMATCH,
-    IMPLEMENTATION_PATHS, PROMOTION_ELIGIBLE_PATHS,
+    CHECKPOINT_PROMOTION_KEY, IMPLEMENTATION_PATHS, ORIGIN_MAIN_REF,
+    PROMOTION_ELIGIBLE_PATHS,
     _require_sha, evidence_path, resolve_implementation_ref, verify_checkpoint,
     verify_checkpoint_candidate, verify_integrated,
 )
@@ -207,18 +208,23 @@ def _verify_state(args) -> dict | None:
         merge_ref = _require_sha(
             os.environ.get("NLE_WORKFLOW_PR_MERGE_SHA"),
             "CHECKPOINT_PR_MERGE_INVALID")
-        base = _git_value("rev-parse", "refs/remotes/origin/main")
+        base = _git_value("rev-parse", ORIGIN_MAIN_REF)
         require(merge_ref == _git_value("rev-parse", "HEAD"),
                 CHECKPOINT_CANDIDATE_MERGE_HEAD_MISMATCH)
         changed = set(_git_value("diff", "--no-renames", "--name-only",
                                  base, candidate).splitlines())
         document = json.loads(_git_blob(CONTEXT_LOCK_PATH).decode("utf-8"))
+        historical = json.loads(
+            _git_blob(CONTEXT_LOCK_PATH, base).decode("utf-8"))
         promotion = bool(changed & PROMOTION_ELIGIBLE_PATHS)
-        require("checkpoint_promotion" not in document or promotion,
+        promotion_manifest_changed = (
+            (CHECKPOINT_PROMOTION_KEY in document)
+            != (CHECKPOINT_PROMOTION_KEY in historical)
+            or document.get(CHECKPOINT_PROMOTION_KEY)
+            != historical.get(CHECKPOINT_PROMOTION_KEY))
+        require(not promotion_manifest_changed or promotion,
                 "CHECKPOINT_PROMOTION_PATHS_MISSING")
         if promotion:
-            historical = json.loads(
-                _git_blob(CONTEXT_LOCK_PATH, base).decode("utf-8"))
             return verify_checkpoint_candidate(
                 document, historical, ROOT, candidate, merge_ref, verify_source_lock)
         parents = _git_value("rev-list", "--parents", "-n", "1", merge_ref).split()

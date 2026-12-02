@@ -23,7 +23,10 @@ from security.approval import HmacSha256TestVerifier, canonical_approval_bytes
 from security.contracts import ApprovalEnvelope, Grant, Principal, SecurityError
 from security.core import EXPECTED_POLICY, policy_fingerprint
 from workflow.commands import CommandScope, WorkflowCommands, _payload_digest
-from workflow.context_lock import CONTEXT_LOCK_PATH, IMPLEMENTATION_PATHS
+from workflow.context_lock import (
+    CANONICAL_PATHS, CHECKPOINT_PROMOTION_KEY, CONTEXT_LOCK_PATH,
+    IMPLEMENTATION_PATHS,
+)
 from workflow.compiler import compile_catalog, dry_run, validate_dag
 from workflow.contracts import (
     MAX_ATTEMPTS, RunContract, RunOptions, WorkflowError, WorkflowEvent,
@@ -2579,7 +2582,7 @@ class ContextLockLifecycleTests(unittest.TestCase):
         if bad_implementation:
             implementation_path = sorted(IMPLEMENTATION_PATHS)[0]
             successor["implementation_fingerprints_sha256"][implementation_path] = "0" * 64
-        successor["checkpoint_promotion"] = {
+        successor[CHECKPOINT_PROMOTION_KEY] = {
             "schema": manifest_schema,
             "base_sha": base,
             "paths": list(manifest_paths if manifest_paths is not None else paths),
@@ -2649,6 +2652,104 @@ class ContextLockLifecycleTests(unittest.TestCase):
             }
             result = _ipf_cli(clone, "verify", "--state", "pr", env=env)
             self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_pr_state_accepts_ordinary_candidate_with_inherited_promotion_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone, _approved, _tree = _ipf_setup(tmp)
+            historical_bytes = subprocess.run(
+                ["git", "-C", str(clone), "show",
+                 f"{IPF_BASE}:{CONTEXT_LOCK_PATH}"],
+                capture_output=True, check=True).stdout
+            anchor_blob = subprocess.run(
+                ["git", "-C", str(clone), "hash-object", "--stdin"],
+                input=historical_bytes, capture_output=True, check=True
+            ).stdout.decode("ascii").strip()
+            lock_path = clone / CONTEXT_LOCK_PATH
+            promoted_lock = json.loads(lock_path.read_text(encoding="utf-8"))
+            promoted_lock[CHECKPOINT_PROMOTION_KEY] = {
+                "schema": "nle-wf-checkpoint-promotion-candidate.v1",
+                "base_sha": IPF_BASE,
+                "paths": ["docs/Checkpoint.md"],
+                "anchor": {
+                    "schema": "nle-wf-historical-anchor.v1",
+                    "work_order": "NLE-WF-WO-001",
+                    "commit": IPF_BASE,
+                    "path": CONTEXT_LOCK_PATH,
+                    "sha256": hashlib.sha256(historical_bytes).hexdigest(),
+                    "git_blob_id": anchor_blob,
+                },
+            }
+            _ipf_write_json(lock_path, promoted_lock)
+            _ipf_git(clone, "add", CONTEXT_LOCK_PATH)
+            _ipf_git(clone, "-c", "user.name=IPF Test",
+                     "-c", "user.email=ipf@local.invalid", "commit",
+                     "-m", "IPF synthetic checkpoint promotion read-back")
+            base = _ipf_git(clone, "rev-parse", "HEAD").stdout.strip()
+            _ipf_set_main(clone, base)
+
+            candidate_lock = json.loads(lock_path.read_text(encoding="utf-8"))
+            candidate_lock["base_sha"] = base
+            candidate_lock["base_tree_sha"] = _ipf_git(
+                clone, "rev-parse", f"{base}^{{tree}}").stdout.strip()
+            candidate_lock["head_at_context_capture"] = base
+            for path in CANONICAL_PATHS:
+                data = subprocess.run(
+                    ["git", "-C", str(clone), "show", f"{base}:{path}"],
+                    capture_output=True, check=True).stdout
+                candidate_lock["canonical_fingerprints_sha256"][path] = \
+                    hashlib.sha256(data).hexdigest()
+                candidate_lock["canonical_git_blob_fingerprints"][path] = \
+                    subprocess.run(["git", "-C", str(clone), "rev-parse",
+                                    f"{base}:{path}"], capture_output=True,
+                                   check=True).stdout.decode("ascii").strip()
+            for path in IMPLEMENTATION_PATHS:
+                data = subprocess.run(
+                    ["git", "-C", str(clone), "show", f"{base}:{path}"],
+                    capture_output=True, check=True).stdout
+                candidate_lock["implementation_fingerprints_sha256"][path] = \
+                    hashlib.sha256(data).hexdigest()
+                candidate_lock["implementation_git_blob_fingerprints"][path] = \
+                    subprocess.run(["git", "-C", str(clone), "rev-parse",
+                                    f"{base}:{path}"], capture_output=True,
+                                   check=True).stdout.decode("ascii").strip()
+            _ipf_write_json(lock_path, candidate_lock)
+            _ipf_git(clone, "add", CONTEXT_LOCK_PATH)
+            _ipf_git(clone, "-c", "user.name=IPF Test",
+                     "-c", "user.email=ipf@local.invalid", "commit",
+                     "-m", "IPF ordinary candidate after checkpoint promotion")
+            candidate = _ipf_git(clone, "rev-parse", "HEAD").stdout.strip()
+            tree = _ipf_git(clone, "rev-parse", f"{candidate}^{{tree}}").stdout.strip()
+            merge_ref = _ipf_merge(clone, tree, base, extra_parent=candidate)
+            _ipf_git(clone, "checkout", "--quiet", "--detach", merge_ref)
+            env = {
+                "NLE_WORKFLOW_PR_HEAD_SHA": candidate,
+                "NLE_WORKFLOW_PR_MERGE_SHA": merge_ref,
+            }
+            result = _ipf_cli(clone, "verify", "--state", "pr", env=env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_pr_state_rejects_new_null_promotion_manifest_without_eligible_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone, _approved, _tree = _ipf_setup(tmp)
+            lock_path = clone / CONTEXT_LOCK_PATH
+            candidate_lock = json.loads(lock_path.read_text(encoding="utf-8"))
+            candidate_lock[CHECKPOINT_PROMOTION_KEY] = None
+            _ipf_write_json(lock_path, candidate_lock)
+            _ipf_git(clone, "add", CONTEXT_LOCK_PATH)
+            _ipf_git(clone, "-c", "user.name=IPF Test",
+                     "-c", "user.email=ipf@local.invalid", "commit",
+                     "-m", "IPF reject null promotion manifest")
+            candidate = _ipf_git(clone, "rev-parse", "HEAD").stdout.strip()
+            tree = _ipf_git(clone, "rev-parse", f"{candidate}^{{tree}}").stdout.strip()
+            merge_ref = _ipf_merge(clone, tree, IPF_BASE, extra_parent=candidate)
+            _ipf_git(clone, "checkout", "--quiet", "--detach", merge_ref)
+            env = {
+                "NLE_WORKFLOW_PR_HEAD_SHA": candidate,
+                "NLE_WORKFLOW_PR_MERGE_SHA": merge_ref,
+            }
+            result = _ipf_cli(clone, "verify", "--state", "pr", env=env)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("CHECKPOINT_PROMOTION_PATHS_MISSING", result.stderr)
 
     def test_pr_state_binds_event_head_and_merge_tree(self):
         cases = ("wrong_head", "wrong_tree")

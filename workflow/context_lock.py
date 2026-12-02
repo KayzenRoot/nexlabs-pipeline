@@ -26,6 +26,8 @@ from security.contracts import require
 SOURCE_LOCK_SHA256 = "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e"
 WORK_ORDER = "NLE-WF-WO-001"
 CONTEXT_LOCK_PATH = "locks/NLE-WF-WO-001-context-lock.json"
+ORIGIN_MAIN_REF = "refs/remotes/origin/main"
+CHECKPOINT_PROMOTION_KEY = "checkpoint_promotion"
 ATTESTATION_SCHEMA = "nle-wf-integration-attestation.v1"
 ALLOWLIST_SCHEMA = "nle-wf-checkpoint-allowlist.v1"
 ANCHOR_SCHEMA = "nle-wf-historical-anchor.v1"
@@ -287,7 +289,7 @@ def verify_integrated(document: dict, root: Path, attestation_path: object,
     require(parents == [merge, merge_parent] and merge_parent == base,
             "INTEGRATION_MERGE_PARENT_INVALID")
     require(_git_value(root, "rev-parse", "HEAD") == merge, "INTEGRATION_HEAD_NOT_MERGE")
-    require(_git_value(root, "rev-parse", "refs/remotes/origin/main") == merge,
+    require(_git_value(root, "rev-parse", ORIGIN_MAIN_REF) == merge,
             "INTEGRATION_MAIN_READBACK_MISMATCH")
     _verify_historical_pairs(root, document, approved_head, evidence_ref="HEAD")
     for relative, expected in document["canonical_fingerprints_sha256"].items():
@@ -427,7 +429,7 @@ def verify_checkpoint(document: dict, historical: dict, root: Path,
     base = _require_sha(document.get("base_sha"), "CONTEXT_LOCK_BASE_INVALID")
     head = _git_value(root, "rev-parse", "HEAD")
     allowlist, allowed = _checkpoint_allowlist(root, allowlist_path, base, head)
-    require(_git_value(root, "rev-parse", "refs/remotes/origin/main") == head,
+    require(_git_value(root, "rev-parse", ORIGIN_MAIN_REF) == head,
             "CHECKPOINT_MAIN_NOT_PROMOTION")
     if anchor_path is not None:
         anchor_commit = _verify_anchor(root, anchor_path, historical, base)
@@ -482,7 +484,7 @@ def verify_checkpoint_candidate(document: dict, historical: dict, root: Path,
     base = _require_sha(document.get("base_sha"), "CONTEXT_LOCK_BASE_INVALID")
     candidate = _require_sha(candidate_head, "CHECKPOINT_PR_HEAD_INVALID")
     merge = _require_sha(merge_ref, "CHECKPOINT_PR_MERGE_INVALID")
-    require(base == _git_value(root, "rev-parse", "refs/remotes/origin/main"),
+    require(base == _git_value(root, "rev-parse", ORIGIN_MAIN_REF),
             "CHECKPOINT_CANDIDATE_BASE_MISMATCH")
     require(merge == _git_value(root, "rev-parse", "HEAD"),
             CHECKPOINT_CANDIDATE_MERGE_HEAD_MISMATCH)
@@ -502,7 +504,7 @@ def verify_checkpoint_candidate(document: dict, historical: dict, root: Path,
             and _git_value(root, "rev-parse", f"{base}^{{tree}}")
             == document.get("base_tree_sha"), "CHECKPOINT_CANDIDATE_BASE_TREE_MISMATCH")
 
-    manifest = document.get("checkpoint_promotion")
+    manifest = document.get(CHECKPOINT_PROMOTION_KEY)
     require(isinstance(manifest, dict)
             and manifest.get("schema") == PROMOTION_CANDIDATE_SCHEMA,
             "CHECKPOINT_PROMOTION_MANIFEST_INVALID")
