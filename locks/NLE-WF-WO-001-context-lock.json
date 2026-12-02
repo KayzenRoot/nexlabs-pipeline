@@ -190,7 +190,7 @@
   "Independent review approved code on pre-evidence HEAD 0baf88f; repeat review on the refreshed exact HEAD",
   "Resolve all five PR #19 review threads; GitHub requires conversation resolution"
  ],
- "next_action": "After this Context Lock-only refresh is committed, push without rewriting history; obtain exact-SHA Linux/Windows/SonarCloud/Socket/ECC evidence; repeat the independent HIGH_ASSURANCE review on that exact head; resolve every PR #19 review thread; then use normal squash only if all gates and repository rules pass. After integration, prepare the separate checkpoint-promotion PR and verify the post-squash main read-back. No bypass.",
+  "next_action": "On the PR's current exact head, complete required Linux/Windows/SonarCloud/Socket/ECC checks and independent HIGH_ASSURANCE review; resolve all PR #19 review threads; then re-read main and repository rules before normal squash. After integration, prepare the separate checkpoint-promotion PR and verify the post-squash main read-back. No bypass.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
