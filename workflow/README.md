@@ -44,16 +44,27 @@ SQLite remains local/offline and is not a production isolation boundary.
 
 ## INT-PF-01/CD-01 — Context Lock lifecycle
 
-`workflow/context_lock.py` separates three mutually exclusive states, all
+`workflow/context_lock.py` separates four mutually exclusive states, all
 fail-closed. `verify`, `compile`, `c12` and `dry-run` keep the strict
-PRE_MERGE_CANDIDATE checks and never fall back to an integrated state:
+PRE_MERGE_CANDIDATE checks and never fall back to an integrated state. CI uses
+the explicit `pr` state on GitHub's synthetic merge ref:
 
 ```sh
 python -m workflow verify
+python -m workflow verify --state pr
 python -m workflow verify-integrated --attestation <external-evidence.json>
 python -m workflow verify-checkpoint --lock <successor-lock.json> \
     --allowlist <authorized-paths.json> [--historical <previous-lock.json>]
 ```
+
+The `pr` state requires `NLE_WORKFLOW_PR_HEAD_SHA` and
+`NLE_WORKFLOW_PR_MERGE_SHA` from the `pull_request` event. It binds the merge
+ref's ordered base/head parents and tree to those values. Ordinary PRs still run
+the strict candidate Context Lock. A promotion PR must declare the transition
+manifest and exact canonical allowlist; it receives pre-merge structural checks,
+while `verify-checkpoint` remains the post-squash `origin/main` read-back gate.
+GitHub Actions supplies both event values; a local invocation without them
+fails closed.
 
 INTEGRATED requires an explicit external attestation anchored to the exact
 approved HEAD/tree: a squash commit with the approved tree, one parent equal

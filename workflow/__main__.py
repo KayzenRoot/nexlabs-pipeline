@@ -5,6 +5,7 @@ import argparse
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -17,8 +18,9 @@ from workflow.commands import CommandScope, WorkflowCommands
 
 from .compiler import compile_catalog, dry_run
 from .context_lock import (
-    CANONICAL_PATHS, IMPLEMENTATION_PATHS, evidence_path, resolve_implementation_ref,
-    verify_checkpoint, verify_integrated,
+    CANONICAL_PATHS, IMPLEMENTATION_PATHS, PROMOTION_ELIGIBLE_PATHS,
+    _require_sha, evidence_path, resolve_implementation_ref, verify_checkpoint,
+    verify_checkpoint_candidate, verify_integrated,
 )
 from .contracts import (
     ROOT, WorkflowEvent, canonical_bytes, load_workflows, validate_c12,
@@ -36,6 +38,13 @@ def _git_blob(path: str, ref: str = "HEAD") -> bytes:
     )
     require(completed.returncode == 0, "SOURCE_GIT_OBJECT_UNAVAILABLE")
     return completed.stdout
+
+
+def _git_value(*args: str) -> str:
+    completed = subprocess.run(["git", "-C", str(ROOT), *args],
+                               capture_output=True, check=False)
+    require(completed.returncode == 0, "CONTEXT_LOCK_GIT_OBJECT_UNAVAILABLE")
+    return completed.stdout.decode("ascii").strip()
 
 
 def verify_source_lock() -> None:
@@ -190,6 +199,39 @@ def _verify_state(args) -> dict | None:
         verify_source_lock()
         verify_context_lock()
         return {"state": "PRE_MERGE_CANDIDATE"}
+    if state == "pr":
+        candidate = _require_sha(
+            os.environ.get("NLE_WORKFLOW_PR_HEAD_SHA"),
+            "CHECKPOINT_PR_HEAD_INVALID")
+        merge_ref = _require_sha(
+            os.environ.get("NLE_WORKFLOW_PR_MERGE_SHA"),
+            "CHECKPOINT_PR_MERGE_INVALID")
+        base = _git_value("rev-parse", "refs/remotes/origin/main")
+        require(merge_ref == _git_value("rev-parse", "HEAD"),
+                "CHECKPOINT_CANDIDATE_MERGE_HEAD_MISMATCH")
+        changed = set(_git_value("diff", "--no-renames", "--name-only",
+                                 base, candidate).splitlines())
+        document = json.loads(_git_blob(CONTEXT_LOCK_PATH).decode("utf-8"))
+        promotion = bool(changed & PROMOTION_ELIGIBLE_PATHS)
+        require(not ("checkpoint_promotion" in document) or promotion,
+                "CHECKPOINT_PROMOTION_PATHS_MISSING")
+        if promotion:
+            historical = json.loads(
+                _git_blob(CONTEXT_LOCK_PATH, base).decode("utf-8"))
+            return verify_checkpoint_candidate(
+                document, historical, ROOT, candidate, merge_ref, verify_source_lock)
+        parents = _git_value("rev-list", "--parents", "-n", "1", merge_ref).split()
+        require(parents == [merge_ref, base, candidate],
+                "CHECKPOINT_PR_MERGE_PARENTS_INVALID")
+        require(_git_value("rev-parse", f"{candidate}^{{tree}}")
+                == _git_value("rev-parse", f"{merge_ref}^{{tree}}"),
+                "CHECKPOINT_PR_MERGE_TREE_MISMATCH")
+        verify_source_lock()
+        verify_context_lock()
+        return {"state": "PRE_MERGE_CANDIDATE", "base": base,
+                "candidate_head": candidate, "merge_ref": merge_ref,
+                "trust": "STRUCTURAL_ONLY",
+                "external_approval_verified": False}
     document = json.loads(_git_blob(CONTEXT_LOCK_PATH).decode("utf-8"))
     if state == "integrated":
         require(args.attestation, "INTEGRATION_ATTESTATION_REQUIRED")
@@ -247,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     def add_state_flags(parser):
-        parser.add_argument("--state", choices=("candidate", "integrated", "checkpoint"),
+        parser.add_argument("--state", choices=("candidate", "pr", "integrated", "checkpoint"),
                             default="candidate")
         parser.add_argument("--attestation")
         parser.add_argument("--lock")
