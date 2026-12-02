@@ -279,7 +279,7 @@ Verificação local após a correção: `test_checkpoint_delta_and_history` **1/
 
 ## 23. INT-PF-01/CD-06 — pré-validação da promoção de checkpoint
 
-Code head: `ece58373101a674a74cb2d672a3bc788f876dae4`; base observada em `origin/main`: `45d2518c397a58d01cf12904ff971d47636612fb`.
+Code head: `b09bdcfe6092909edd78d3493ebcefb123cfa5c2`; base observada em `origin/main`: `45d2518c397a58d01cf12904ff971d47636612fb`.
 
 ### Contexto e escopo
 
@@ -294,6 +294,6 @@ Depois da integração do PR #10, confirmada em `45d2518c397a58d01cf12904ff971d4
 
 ### Resultados locais direcionados
 
-- `python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_checkpoint_preflight_rejects -v`: **1 método PASS**, com nove subcasos negativos.
-- `python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_state_ -v`: **3 métodos PASS**, cobrindo PR comum válido, head/árvore inválidos e promoção válida.
-- A execução de CI Linux/Windows, validações externas Sonar/Socket/ECC e auditoria independente HIGH_ASSURANCE no SHA documental final permanecem pendentes. Não há promoção de checkpoint nem autorização para iniciar `NLE-INFRA-WO-003` neste delta.
+- `python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_ -v`: **4 métodos PASS** no code head `b09bdcfe6092909edd78d3493ebcefb123cfa5c2`, incluindo nove subcasos negativos da promoção, PR comum válido, head/árvore inválidos e promoção válida.
+- O run GitHub `46906812497` no HEAD anterior `41be21e8cbf2b0f4b3a8f88e86fa3d0a1b74cb04` falhou nos jobs Linux (215 testes, 17 falhas) e Windows (92 testes, 17 falhas). Os erros decorreram do fixture `IPF_BASE` fixado em `04724af867659e278210489c8ba91fc6344e3fb1`, diferente do `base_sha=45d2518c397a58d01cf12904ff971d47636612fb` do lock. O fixture foi alterado para obter a base diretamente do Context Lock; os quatro métodos passaram localmente depois desse ajuste.
+- Sonar no HEAD anterior apontou S1940 (expressão booleana simplificável) e S1192 (literal de erro repetido); ambos foram corrigidos no code head `b09bdcfe6092909edd78d3493ebcefb123cfa5c2`. Os novos checks Linux/Windows, Sonar/Socket/ECC e auditoria independente HIGH_ASSURANCE permanecem pendentes no SHA final. Não há promoção de checkpoint nem autorização para iniciar `NLE-INFRA-WO-003` neste delta.
