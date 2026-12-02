@@ -268,3 +268,11 @@ Auditoria independente HIGH_ASSURANCE do HEAD `087ca99637038da2631c97b40a419cb70
 Fix no code head `0b7d19d`: o gate candidato confere commits, ancestralidade base→code head→HEAD e todas as referências por caminho; exige fingerprints SHA-256 e Git blob iguais tanto na revisão referenciada quanto no HEAD atual. Os caminhos integrado e checkpoint vinculam `CODE_HEAD` ao head aprovado da implementação, preservam a equivalência da árvore squash e revalidam os blobs do HEAD corrente.
 
 Verificação local executada: `test_candidate_lock_rejects_code_head_drift_and_unrelated_refs` **PASS** (1 teste; cobre alteração de código commitada e ref SHA não ancestral); `test_cli_matrix_all_commands_and_states` **PASS** (12 combinações, 4 comandos × 3 estados). O CI do novo HEAD documental final ainda precisa ser lido por SHA. O parecer também não encontrou evidência ECC para o SHA anterior; confirmar/publicar a evidência ECC aplicável ao novo SHA, depois pedir reauditoria independente. AC14 permanece pendente; sem merge, checkpoint, ativação ou efeitos externos.
+
+## 22. INT-PF-01/CD-05 — ajuste dos estados de squash
+
+O CI do HEAD `c8e87d472ddade29529ea4bce2f578d837c12919` executou 211 testes e falhou em dois casos de `test_checkpoint_delta_and_history`: a comparação de blob antecedia o gate de delta não autorizado, e um segundo checkpoint após squash foi rejeitado por ancestralidade `base → CODE_HEAD` que não existe nessa topologia.
+
+Correção no code head `7f44131`: o candidato mantém a verificação estrita de ancestralidade e blob do HEAD; o estado integrado compara `CODE_HEAD` com o `approved_head` e mantém a equivalência da árvore squash; o checkpoint valida primeiro o delta/allowlist e depois compara fingerprints SHA-256 e Git blob no `HEAD` corrente.
+
+Verificação local após a correção: `test_checkpoint_delta_and_history` **1/1 PASS**; suíte de 211 testes executada enquanto o Context Lock ainda estava desatualizado, com quatro falhas nos testes que consultam a CLI do worktree. A matriz de 12 estados/comandos e a regressão candidata passaram nessa execução. Depois do refresh do lock, reexecutar os testes de CLI afetados e depender do CI limpo do novo SHA para aceitação completa. ECC e auditoria independente do novo SHA também pendentes.

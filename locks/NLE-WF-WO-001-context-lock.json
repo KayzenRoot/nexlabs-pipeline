@@ -4,8 +4,8 @@
  "status": "CANDIDATE_PENDING_CD03_INDEPENDENT_AUDIT",
  "base_sha": "04724af867659e278210489c8ba91fc6344e3fb1",
  "base_tree_sha": "d0f135f2ba896a5fe22f21610bae78f025c0650e",
- "head_at_context_capture": "0b7d19d5f47daeeecdd4113b4445d9125619af6a",
- "head_note": "Code head 0b7d19d contains the CD-04 Context Lock correction. Implementation refs are per path; candidate verification binds every code fingerprint to the reviewed HEAD, while integrated/checkpoint verification preserves squash-tree validation. Final evidence lock commit follows; independent re-audit pending.",
+ "head_at_context_capture": "7f441311463911ccd269d1a3e944929e27de727e",
+ "head_note": "Code head 7f44131 contains the CD-05 squash-lifecycle refinement after the CD-04 candidate fingerprint fix. Candidate state binds references to candidate HEAD; integrated and checkpoint states preserve approved squash ancestry and post-allowlist drift checks. Final lock/evidence commit follows; CI and independent re-audit pending.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
@@ -75,14 +75,14 @@
   "workflow/schemas/command-v1.json": "bf7709bcd6150a546c903509bc7bb3e85773db55",
   "tests/test_workflow_controls.py": "481c1badae1e1c41346784d83a44c9e5161b6fc5",
   "tests/test_workflow_adversarial.py": "08a692ea46b3be88ecc85838e4625c88318e1f18",
-  "work-orders/NLE-WF-WO-001.md": "89158025f1de5a8ad2c7f7721e80da30439be1ea",
+  "work-orders/NLE-WF-WO-001.md": "22c4fc498b27dde364587f4dd8a20cb0c914d822",
   ".github/workflows/docs-validation.yml": "408563c28641d47694720f6b7c172052216fd553",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "09f6efe250432f93b5503c6dddb9ad210a57146f",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "13e1aae487ca4f50780bb7990d4e7dc80b15622b",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "43d3d3c9411d8b8b8f95ba813936b4ea90e871ba",
   "workflow/outcomes.py": "c0b3a0a7941f11326304676ca60792051d461552",
   "workflow/schema_validation.py": "7e22c1ec486fdb55ae52aca53fbd98d69ed56ef1",
   "workflow/schemas/plan-v1.json": "a0a59e6b0837e2a6fa3ee07cf5f9d0c597d80507",
-  "workflow/context_lock.py": "7685e73e7a7f178c166364baf4a2e5dc60d675ed"
+  "workflow/context_lock.py": "4c30af6d8161860a450bfb5dc5e36ca817512503"
  },
  "implementation_fingerprints_sha256": {
   "workflow/__init__.py": "0b94f56eccb8b14e0e87be5a861f0b59a0e65f64f16df833b7e7d4502be602da",
@@ -99,32 +99,34 @@
   "workflow/schemas/command-v1.json": "93506be469ebe9017362839f8cbc7adb050560f89bb07cad9586415bb2a1db06",
   "tests/test_workflow_controls.py": "c31b524e6df3d8c266e34a1d831842b8af0b2a473de13d49f760c33d96710942",
   "tests/test_workflow_adversarial.py": "35bdc44149c97b22d3b2426d66f00e36c8e34ad6d0dc6b06bfd455acea19a990",
-  "work-orders/NLE-WF-WO-001.md": "8f2ee6eaff53011c428f2c4823077250084a8beda924abb37b4b39b0c776f464",
+  "work-orders/NLE-WF-WO-001.md": "3aded38bc2f29c7d1285a89516a9f66ff8e21da9a8d9f4906ae505861eb6408e",
   ".github/workflows/docs-validation.yml": "8e53cad49db3854a9cd4bcb603f2b89639ff5d3be0724236f3140400141a409e",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "37d804981e98ffcca94095d78f5d6e0febd6f11b894e8e2800a01b31431ab16d",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "46427ccf4afa986b7f434472847c0ad40438b4b3ee92eec5f82b92799005af3f",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "9f89d32df40fe48259c0452e2e519030972f3f8fee05093e0da7b0164ec720a6",
   "workflow/outcomes.py": "148462c39cf3f93f6fd7f6d8e4be549be4fc04ddc21bc227bb7784e831732eb8",
   "workflow/schema_validation.py": "4696501471740b6cb7521a080ca568504c0fe66bbbe5448323f2a63c0f2641be",
   "workflow/schemas/plan-v1.json": "06490e849aeff0dc1f8e66b6ec379802fe135d2dd4c584d3f8b38afed76d69f3",
-  "workflow/context_lock.py": "7aa1536b2fd9cec7150675c683ecab517a9073698c56b3b3ab08896db15d50b4"
+  "workflow/context_lock.py": "df2257d59d0bed411326b39ecd27458b4e50086f9712a8db8376aa2eb4ce33b1"
  },
  "fingerprint_sets": {
   "canonical_base": 24,
   "implementation_cd03": 22
  },
- "fingerprint_status": "IMPLEMENTATION_SET_RECALCULATED_FOR_CD04_CODE_AND_FINAL_EVIDENCE",
+ "fingerprint_status": "IMPLEMENTATION_SET_RECALCULATED_FOR_CD05_CODE_AND_FINAL_EVIDENCE",
  "tests": {
-  "full_windows": "195/195 on prior code head; not rerun in CD-04",
-  "workflow_verify": "PASS on final candidate snapshot (WORKFLOW_OK; workflows=62, c12=5, ledger smoke passed)",
-  "compile": "PASS in the 12-combination candidate/integrated/checkpoint CLI matrix",
-  "c12": "PASS; five dispatch-only contracts emitted and retained disabled",
-  "dry_run": "PASS in the 12-combination candidate/integrated/checkpoint CLI matrix",
+  "full_windows": "195/195 on prior code head; security-windows on new final SHA pending",
+  "workflow_verify": "PENDING_FINAL_LOCK_REFRESH",
+  "compile": "PENDING_FINAL_LOCK_REFRESH",
+  "c12": "PENDING_FINAL_LOCK_REFRESH",
+  "dry_run": "PENDING_FINAL_LOCK_REFRESH",
   "source_validator": "7/7 groups PASS; 364 locked sources preserved",
   "registry": "PASS; 105 agents, 92 packages, 1110 assignments, 1071 competencies, 0 runtime writes",
   "security_verify": "PENDING final SHA CI",
   "security_scan": "PENDING final SHA security review",
-  "context_lock_drift_regression": "PASS; committed code drift and unrelated explicit SHA rejected",
-  "context_lock_cli_matrix": "PASS; 12/12 command/state combinations"
+  "context_lock_drift_regression": "PASS; candidate regression rejects committed drift and unrelated explicit SHA",
+  "context_lock_cli_matrix": "PASS; 12/12 combinations after CD-05",
+  "context_lock_checkpoint_history": "PASS; promotion, disallowed delta and successive squash checkpoint cases after CD-05",
+  "local_full_suite": "211 executed; 4 current-checkout CLI gates rejected stale lock before final fingerprint refresh; clean snapshot rerun pending"
  },
  "f01_f06": {
   "F01_R1": "FULL_RESOURCE_SCOPE_AND_SCOPED_RECOVERY_IMPLEMENTED",
@@ -132,7 +134,7 @@
   "F02_F04_R3": "OUTBOX_FLAGS_DLQ_CLAIM_REVISION_LEASE_RECOVERY_IMPLEMENTED",
   "F03_F04_R4": "THREAD_OWNERSHIP_TRANSACTIONS_MULTIPROCESS_MIGRATIONS_IMPLEMENTED",
   "F05": "FULL_RUN_CONTRACT_DDL_SCHEMA_COMPILER_PLAN_VALIDATION_IMPLEMENTED",
-  "F06": "CODE_HEAD_AND_REFERENCE_ANCESTRY_AND_HEAD_BLOB_INTEGRITY_ENFORCED; SQUASH_LIFECYCLE_PRESERVED",
+  "F06": "CANDIDATE_REF_AND_HEAD_BLOBS_ENFORCED; INTEGRATED_APPROVED_TREE_AND_CHECKPOINT_ALLOWLIST_ORDER_PRESERVED",
   "F07": "DOCUMENTATION_COHERENCE_CORRECTED_IN_DELTA03"
  },
  "c12": {
@@ -148,9 +150,9 @@
   "grants": 0
  },
  "ci": {
-  "code_head": "0b7d19d5f47daeeecdd4113b4445d9125619af6a",
+  "code_head": "7f441311463911ccd269d1a3e944929e27de727e",
   "code_head_run_id": null,
-  "code_head_run_note": "No standalone CI run: final Context Lock and evidence are committed after this code head; final HEAD CI/read-back is pending.",
+  "code_head_run_note": "No standalone CI run; final Context Lock and evidence follow this code head. Final SHA CI/read-back is pending.",
   "previous_approved_head": "212e6eb54d02ddda6992f74f795b8ada02a38b71",
   "previous_approved_tree": "8ff4c530e400256f4893b364833cdc7a337a50ef",
   "previous_ci_run_id": 46303373169,
@@ -158,8 +160,8 @@
   "final_head_note": "Read back CI, SonarCloud, Socket and ECC for the final HEAD by exact SHA and record externally in the PR body; no self-reference.",
   "sonar": "PENDING_FINAL_SHA_READBACK"
  },
- "independent_audit": "ROUND19_CORRECTION_REQUIRED_HIGH_FIXED_IN_CD04_CODE_HEAD; FINAL_HEAD_REAUDIT_PENDING",
- "verdict": "CANDIDATE_CORRECTION_APPLIED_PENDING_CI_AND_REAUDIT",
+ "independent_audit": "ROUND19_HIGH_FIXED; C8E87D4_CI_HAD_TWO_LIFECYCLE_FAILURES_FIXED_IN_CD05; FINAL_HEAD_REAUDIT_PENDING",
+ "verdict": "CANDIDATE_CORRECTION_APPLIED_PENDING_FINAL_CI_ECC_AND_REAUDIT",
  "scope_lock": {
   "mode": "OFFLINE_CONTRACT_ONLY",
   "additional_spend_usd": 0,
@@ -172,10 +174,11 @@
   "model_calls": false
  },
  "blockers": [
-  "Final HEAD CI/read-back including ECC evidence pending",
+  "Final SHA CI and Windows security checks pending",
+  "ECC evidence on final SHA pending",
   "Independent HIGH_ASSURANCE re-audit of exact final HEAD pending"
  ],
- "next_action": "Push the final lock/evidence candidate, read back CI/SonarCloud/Socket/ECC on exact SHA, then obtain independent HIGH_ASSURANCE re-audit. No merge, checkpoint, runtime, agents, models or spend.",
+ "next_action": "Finish lock refresh, run candidate CLI checks, push final SHA, read back CI/SonarCloud/Socket/ECC, then obtain independent HIGH_ASSURANCE re-audit. No merge, checkpoint, runtime, agents, models or spend.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
@@ -214,6 +217,14 @@
    "severity": "HIGH",
    "finding": "CODE_HEAD fingerprints were not anchored to the current candidate HEAD; committed implementation drift and unrelated explicit SHA references could pass.",
    "correction_code_head": "0b7d19d5f47daeeecdd4113b4445d9125619af6a",
+   "reaudit": "PENDING_FINAL_HEAD"
+  },
+  {
+   "round": 20,
+   "audited_head": "c8e87d472ddade29529ea4bce2f578d837c12919",
+   "verdict": "CORRECTION_REQUIRED_CI_FAILURES",
+   "finding": "docs-validation ran 211 tests and failed two lifecycle cases: expected checkpoint delta error was preempted by head fingerprint check; second squash checkpoint rejected historical CODE_HEAD as descendant of new base.",
+   "correction_code_head": "7f441311463911ccd269d1a3e944929e27de727e",
    "reaudit": "PENDING_FINAL_HEAD"
   }
  ],

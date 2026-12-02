@@ -125,3 +125,11 @@ A auditoria independente HIGH_ASSURANCE do HEAD `087ca99637038da2631c97b40a419cb
 Correção no code head `0b7d19d`: o candidato valida que o code head e cada referência são commits válidos na cadeia entre base e HEAD, e compara os fingerprints de conteúdo e Git blob tanto na referência quanto no HEAD efetivo. Os verificadores integrado e checkpoint vinculam `CODE_HEAD` ao commit de implementação aprovado, preservam a verificação de árvore squash e confirmam os fingerprints no HEAD corrente. A regressão adversarial cobre código alterado depois da captura e SHA explícito fora da cadeia.
 
 Verificação local direcionada: regressão adversarial **1/1 PASS**; matriz CLI completa **12/12 PASS** em `verify`, `compile`, `c12` e `dry-run` para candidato, integrado e checkpoint. CI do HEAD documental final e nova auditoria independente permanecem pendentes. Sem merge, promoção de checkpoint, Paperclip runtime, VPS, segredos, ativação de agentes/workflows, chamadas de modelo ou despesa.
+
+## NLE-WF-WO-001/INT-PF-01/CD-05 — Rodada 20 | 2026-12-02
+
+O CI do candidato `c8e87d472ddade29529ea4bce2f578d837c12919` reprovou 2 testes de ciclo de vida em 211. Um caso exigia que a rejeição do delta não autorizado precedesse o comparador de implementação; outro exercitava um segundo checkpoint após squash, em que o `CODE_HEAD` histórico não é ancestral do novo base.
+
+Correção no code head `7f44131`: a exigência base→`CODE_HEAD`→HEAD permanece estrita no candidato. Na integração, a cadeia é validada contra o `approved_head` e a árvore squash continua byte-equivalente. No checkpoint, referências históricas são verificadas contra seu head de implementação, e a comparação do HEAD corrente acontece após a validação do delta e da allowlist, preservando a rejeição específica de paths fora de escopo.
+
+`test_checkpoint_delta_and_history` passou após a correção; na suíte local o mesmo teste, a regressão de deriva/ref e a matriz 12×3 também passaram. A execução local completa de 211 durante o refresh do lock teve 4 falhas nos testes de CLI que verificam a árvore ainda não finalizada; serão reexecutados após a atualização dos fingerprints. CI limpo do novo SHA, Windows security, ECC e auditoria independente permanecem pendentes. Sem merge, promoção, runtime, agentes ativos, modelo, rede ou despesa.
