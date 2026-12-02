@@ -115,14 +115,14 @@
  "fingerprint_status": "IMPLEMENTATION_SET_RECALCULATED_FOR_CD04_CODE_AND_FINAL_EVIDENCE",
  "tests": {
   "full_windows": "195/195 on prior code head; not rerun in CD-04",
-  "workflow_verify": "PENDING_FINAL_LOCK_REFRESH",
-  "compile": "PENDING_FINAL_LOCK_REFRESH",
-  "c12": "PENDING_FINAL_LOCK_REFRESH",
-  "dry_run": "PENDING_FINAL_LOCK_REFRESH",
-  "source_validator": "7/7; 364 sources",
-  "registry": "105/92/1110; 105 intents; 0 writes",
-  "security_verify": "PASS",
-  "security_scan": "497 files; 0 findings",
+  "workflow_verify": "PASS on final candidate snapshot (WORKFLOW_OK; workflows=62, c12=5, ledger smoke passed)",
+  "compile": "PASS in the 12-combination candidate/integrated/checkpoint CLI matrix",
+  "c12": "PASS; five dispatch-only contracts emitted and retained disabled",
+  "dry_run": "PASS in the 12-combination candidate/integrated/checkpoint CLI matrix",
+  "source_validator": "7/7 groups PASS; 364 locked sources preserved",
+  "registry": "PASS; 105 agents, 92 packages, 1110 assignments, 1071 competencies, 0 runtime writes",
+  "security_verify": "PENDING final SHA CI",
+  "security_scan": "PENDING final SHA security review",
   "context_lock_drift_regression": "PASS; committed code drift and unrelated explicit SHA rejected",
   "context_lock_cli_matrix": "PASS; 12/12 command/state combinations"
  },
@@ -155,8 +155,8 @@
   "previous_approved_tree": "8ff4c530e400256f4893b364833cdc7a337a50ef",
   "previous_ci_run_id": 46303373169,
   "final_evidence_head": "COMMIT_CONTAINING_THIS_LOCK",
-  "final_head_note": "Final HEAD CI, SonarCloud, Socket and ECC evidence/read-back pending; record exact run and SHA in PR body.",
-  "sonar": "PENDING_FINAL_HEAD_READBACK"
+  "final_head_note": "Read back CI, SonarCloud, Socket and ECC for the final HEAD by exact SHA and record externally in the PR body; no self-reference.",
+  "sonar": "PENDING_FINAL_SHA_READBACK"
  },
  "independent_audit": "ROUND19_CORRECTION_REQUIRED_HIGH_FIXED_IN_CD04_CODE_HEAD; FINAL_HEAD_REAUDIT_PENDING",
  "verdict": "CANDIDATE_CORRECTION_APPLIED_PENDING_CI_AND_REAUDIT",
