@@ -322,3 +322,30 @@ Correções no code head `44e424acaba82c743e3477327e4985293bb1537a`: mapas de im
 - `git diff --check`: **PASS** antes do commit de código.
 
 As regressões acima foram executadas no worktree com os arquivos do code head `44e424a`; ainda não são CI remoto. CI Linux/Windows, SonarCloud, Socket, ECC, auditoria independente do SHA final e read-back das regras no momento da integração permanecem **PENDING**. O Context Lock final será regenerado após esta evidência. Issue #18 recebeu a correção de status no comentário `7358755823`. Nenhuma integração, promoção do checkpoint, ativação, VPS, segredo, deploy ou despesa foi realizada; custo adicional **US$0**.
+
+## Evidence Delta CD-06.3 — regressões de estado PR | 2026-12-02
+
+- **WORK_ORDER_ID:** `NLE-WF-WO-001/INT-PF-01/CD-06.3`
+- **Base / tree:** `17f7c69d3c964d1148ecb0f65edde99530cf1667` / `dbaa994f93bf4a14d38a8a341d8d6c1f913ed529` (`main` observado).
+- **Code head / tree:** `427b15a7721871cf0deefb21d753dd5cf00dc64c` / `37f516b536f13f2959e357711395fe38de815abe`.
+- **Pais:** base `17f7c69d3c964d1148ecb0f65edde99530cf1667`.
+- **Arquivos de código:** `tests/test_workflow_adversarial.py`, `tests/test_workflow_controls.py`.
+
+O run `46992534959` do candidato CP-01 `6b80e62f213ab2ee65f5796cd42c2f4567092db1` falhou: `docs-validation` registrou 25 falhas e `security-windows`, 4. O log mostrou que `_ipf_setup` partia do merge HEAD da promoção em vez da base do Context Lock, contaminando o baseline sintético; os testes de CLI também usavam o estado estrito durante um evento PR. SonarCloud, Socket Security Pull Request Alerts, Socket Project Report e ECC Security Evidence em modo enforce passaram naquele SHA. Esses resultados não qualificam a correção CD-06.3 nem substituem novos gates.
+
+No code head `427b15a7721871cf0deefb21d753dd5cf00dc64c`, os fixtures agora partem de `IPF_BASE`, recalculam a base/árvore e metadados canônicos e aplicam os arquivos de implementação correntes. `CliTests` seleciona `--state pr` apenas quando os SHAs do head e do merge estão presentes; o padrão local continua estrito.
+
+### Verificação local
+
+- `python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_state -v`: **5 métodos PASS** após o ajuste do fixture, no conteúdo do code head `427b15a`.
+- Os testes de `CliTests` e os quatro comandos locais com o Context Lock reancorado ainda precisam ser executados; o CI remoto deve confirmar Linux e Windows no HEAD final documental.
+- A comparação do diff do code head com a base contém somente os dois arquivos de teste acima.
+
+### Gates remotos e estado
+
+- **CI/ECC/Sonar/Socket CD-06.3:** PENDING no HEAD final desta correção.
+- **Auditoria independente HIGH_ASSURANCE CD-06.3:** PENDING para o HEAD final; aprovação documental da PR #20 não é reutilizada.
+- **PR #20 / CP-01:** permanece draft e sem merge. Seu read-back pós-squash e `verify-checkpoint` não foram executados.
+- **Issue #18:** permanece aberta até a correção e o fluxo separado de checkpoint terem evidência suficiente.
+
+Sem merge da correção ou do checkpoint, sem promoção, runtime, ativação, VPS, SSH, segredos, deploy ou despesa adicional (`US$0`).

@@ -163,3 +163,84 @@ No code head `44e424acaba82c743e3477327e4985293bb1537a`, `workflow/context_lock.
 Verificação local direcionada no worktree após a correção: regressões de metadados de fingerprint **1/1 PASS**; modos/tipos **1/1 PASS**; marcador de confiança comum **1/1 PASS**; candidato de promoção válido **1/1 PASS**; ciclo de checkpoint e read-back **1/1 PASS**. A primeira execução da regressão de tipo symlink verificou que o parser já o rejeita como `CHECKPOINT_DELTA_AMBIGUOUS`; a expectativa foi alinhada a essa rejeição fail-closed e a repetição passou. `git diff --check` passou antes do commit.
 
 CI, SonarCloud, Socket, ECC e auditoria independente do SHA final desta correção ainda estão pendentes. O Context Lock será atualizado após a captura da evidência final; nenhum gate futuro será marcado como concluído antecipadamente. Sem merge, promoção de checkpoint, runtime, ativação de agentes/workflows, VPS, segredos, deploy, chamadas de modelo ou despesa adicional (US$0).
+
+## NLE-WF-WO-001/INT-PF-01/CD-06.3 — corrigir fixtures e seleção do estado PR | 2026-12-02
+
+**WORK_ORDER_ID:** `NLE-WF-WO-001/INT-PF-01/CD-06.3`
+
+**Classificação:** NECESSARY
+
+**Risco:** HIGH_ASSURANCE
+
+**Modo:** correção offline de testes/CI; sem ativação de runtime.
+
+### OBJECTIVE
+
+Corrigir as regressões de teste identificadas no candidato de promoção CP-01, preservando o validador estrito de candidatos comuns e a separação entre pré-validação PR e verificação pós-squash.
+
+### CONTEXT
+
+Na PR #20, base `17f7c69d3c964d1148ecb0f65edde99530cf1667`, o HEAD `6b80e62f213ab2ee65f5796cd42c2f4567092db1` e a árvore `fd59782fe2b91463a5369c5bd3db67a7f30a80d4` acionaram o run `46992534959`: `docs-validation` falhou em 25 testes e `security-windows` em 4. SonarCloud, ambos os checks Socket e ECC Security Evidence em modo enforce passaram; a auditoria independente daquele SHA avaliou apenas a consistência documental/Context Lock da PR de checkpoint e não aprovou a implementação CD-06.3.
+
+O diagnóstico foi reproduzido nos testes: `_ipf_setup` usava o merge HEAD candidato como baseline sintética, fazendo os documentos e o manifesto da promoção parecerem estado histórico. Em paralelo, `CliTests` executava o modo estrito padrão durante CI de PR, embora o evento forneça os SHAs necessários para `--state pr`.
+
+### SCOPE
+
+- Construir os fixtures Git adversariais sobre o `IPF_BASE` obtido do Context Lock e sobrepor somente os caminhos de implementação usados pelo caso.
+- Recalcular no fixture a base/árvore, os fingerprints e blobs canônicos correspondentes a `IPF_BASE`.
+- Fazer os testes de CLI selecionar explicitamente `--state pr` somente quando os SHAs de head e merge do evento estiverem disponíveis; manter o modo estrito padrão em execução local.
+- Atualizar este Work Order, o Evidence Bundle e o Context Lock para a correção CD-06.3.
+
+### OUT OF SCOPE
+
+Promover ou integrar CP-01/PR #20, concluir o Work Order pai, iniciar outro Work Order, ativar Paperclip, agentes ou workflows, executar chamadas de modelo, acessar rede/VPS/SSH, usar segredos, fazer deploy ou incorrer em despesa.
+
+### FILES / SOURCES TO READ
+
+`tests/test_workflow_adversarial.py`, `tests/test_workflow_controls.py`, `workflow/context_lock.py`, `.github/workflows/docs-validation.yml`, este Work Order, `evidence/NLE-WF-WO-001-CD03-EXECUTION.md`, `locks/NLE-WF-WO-001-context-lock.json`, PR #20 e issue #18.
+
+### REQUIREMENTS / ARCHITECTURE RULES
+
+- Fixtures de PR comum devem começar da revisão-base do lock, nunca de um merge ref que já contenha os documentos candidatos.
+- O candidato de implementação sob teste deve ser aplicado ao fixture somente nos caminhos de implementação definidos pelo próprio contrato.
+- `--state pr` depende da presença conjunta dos SHAs do evento; sem ambos, os comandos locais preservam o estado estrito.
+- Nenhum fallback, bypass, alteração de allowlist, mudança de runtime ou relaxamento de verificação é permitido.
+- O Context Lock deve usar `main` observado como base, manter o Source Lock e os conjuntos canônicos/de implementação exatos e distinguir code head de evidence head.
+
+### CONSTRAINTS
+
+Custo adicional `US$0`; sem VPS, ativação, rede, credenciais, modelo, efeitos externos ou deploy. A PR de correção permanece separada da PR de checkpoint.
+
+### ACCEPTANCE CRITERIA
+
+- [x] Cinco métodos selecionados por `-k pr_state` passam localmente após a correção dos fixtures.
+- [ ] Os comandos CLI permanecem estritos localmente e escolhem `--state pr` somente com os dois SHAs do evento.
+- [ ] `docs-validation`, `security-windows`, SonarCloud e os dois checks Socket passam no HEAD final exato.
+- [ ] ECC Tools / Security Evidence passa em modo enforce no HEAD final exato.
+- [ ] Auditoria independente HIGH_ASSURANCE aprova o HEAD final exato e todas as conversas de review ficam resolvidas.
+- [ ] A integração segue as proteções atuais de `main`, sem bypass; a promoção CP-01 continua dependente de uma PR separada e de `verify-checkpoint` pós-squash.
+
+### TESTS
+
+```text
+python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_state -v
+python -m unittest discover -s tests -p test_workflow_controls.py -k CliTests -v
+python -m workflow verify
+python -m workflow compile
+python -m workflow c12
+python -m workflow dry-run
+```
+
+GitHub Actions, ECC e a auditoria independente devem ser consultados no SHA final publicado. Execuções locais não substituem esses gates.
+
+### DELIVERABLES
+
+Correção de regressões em PR própria, Evidence Bundle e Context Lock vinculados a base/head exatos, CI/ECC/auditoria do GitHub e CP-01 mantido separado e pendente.
+
+### REVIEW FORMAT
+
+Registrar base, code head, HEAD documental, tree, caminhos, comandos e resultados, run/checks por SHA, achados e veredito independente. O aceite da revisão documental de CP-01 não vale como auditoria da implementação CD-06.3.
+
+### STOP CONDITION
+
+Parar se `main` mudar, o lock ficar stale, aparecer caminho fora do escopo, um gate falhar, houver achado HIGH/CRITICAL, a auditoria independente faltar ou for exigida autorização específica de merge. Não usar bypass nem promover CP-01 antes do read-back pós-squash.
