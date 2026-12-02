@@ -2381,9 +2381,6 @@ class MultiprocessConcurrencyTests(unittest.TestCase):
 IPF_REPO = Path(__file__).resolve().parents[1]
 IPF_BASE = json.loads((IPF_REPO / CONTEXT_LOCK_PATH).read_text(
     encoding="utf-8"))["base_sha"]
-IPF_MAIN_HEAD = subprocess.run(
-    ["git", "-C", str(IPF_REPO), "rev-parse", "HEAD"],
-    capture_output=True, text=True, check=True).stdout.strip()
 IPF_EVIDENCE = ("https://github.com/KayzenRoot/nexlabs-pipeline/pull/10"
                 "#issuecomment-7261636919")
 
@@ -2400,24 +2397,33 @@ def _ipf_write_json(path, document):
 
 
 def _ipf_setup(tmp):
-    """Disposable copy of the worktree with a local bare remote only."""
+    """Build fixtures from the locked base and overlay current implementation files."""
     clone = Path(tmp) / "clone"
-    # The main worktree is a linked worktree (.git is a file): copytree would
-    # share its gitdir. A real clone gives an independent object database.
     subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", str(IPF_REPO),
                     str(clone)], check=True)
-    for line in _ipf_git(IPF_REPO, "status", "--porcelain").stdout.splitlines():
-        relative = line[3:]
+    _ipf_git(clone, "checkout", "--quiet", "--detach", IPF_BASE)
+    for relative in sorted(IMPLEMENTATION_PATHS):
         source = IPF_REPO / relative
-        if source.is_file():
-            target = clone / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
+        target = clone / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
     bare = Path(tmp) / "remote.git"
     subprocess.run(["git", "init", "--quiet", "--bare", str(bare)], check=True)
     _ipf_git(clone, "add", "-A")
     lock_path = clone / "locks/NLE-WF-WO-001-context-lock.json"
     document = json.loads(lock_path.read_text(encoding="utf-8"))
+    document["base_sha"] = IPF_BASE
+    document["base_tree_sha"] = _ipf_git(
+        clone, "rev-parse", f"{IPF_BASE}^{{tree}}").stdout.strip()
+    for relative in sorted(CANONICAL_PATHS):
+        data = subprocess.run(
+            ["git", "-C", str(clone), "show", f"{IPF_BASE}:{relative}"],
+            capture_output=True, check=True).stdout
+        document["canonical_fingerprints_sha256"][relative] = \
+            hashlib.sha256(data).hexdigest()
+        document["canonical_git_blob_fingerprints"][relative] = subprocess.run(
+            ["git", "-C", str(clone), "rev-parse", f"{IPF_BASE}:{relative}"],
+            capture_output=True, check=True).stdout.decode("ascii").strip()
     document["implementation_fingerprints_sha256"] = {}
     document["implementation_git_blob_fingerprints"] = {}
     for relative in sorted(IMPLEMENTATION_PATHS):
