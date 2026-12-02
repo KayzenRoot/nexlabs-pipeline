@@ -330,6 +330,7 @@ As regressões acima foram executadas no worktree com os arquivos do code head `
 - **Code head / tree:** `427b15a7721871cf0deefb21d753dd5cf00dc64c` / `37f516b536f13f2959e357711395fe38de815abe`.
 - **Pais:** base `17f7c69d3c964d1148ecb0f65edde99530cf1667`.
 - **Arquivos de código:** `tests/test_workflow_adversarial.py`, `tests/test_workflow_controls.py`.
+- **HEAD de verificação local:** `73f25770bdb8c330cb85edf264175bbc2b664daa` (tree `5bab490441734a4e14b377cdef3b184bec5d756a`).
 
 O run `46992534959` do candidato CP-01 `6b80e62f213ab2ee65f5796cd42c2f4567092db1` falhou: `docs-validation` registrou 25 falhas e `security-windows`, 4. O log mostrou que `_ipf_setup` partia do merge HEAD da promoção em vez da base do Context Lock, contaminando o baseline sintético; os testes de CLI também usavam o estado estrito durante um evento PR. SonarCloud, Socket Security Pull Request Alerts, Socket Project Report e ECC Security Evidence em modo enforce passaram naquele SHA. Esses resultados não qualificam a correção CD-06.3 nem substituem novos gates.
 
@@ -338,7 +339,10 @@ No code head `427b15a7721871cf0deefb21d753dd5cf00dc64c`, os fixtures agora parte
 ### Verificação local
 
 - `python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_state -v`: **5 métodos PASS** após o ajuste do fixture, no conteúdo do code head `427b15a`.
-- Os testes de `CliTests` e os quatro comandos locais com o Context Lock reancorado ainda precisam ser executados; o CI remoto deve confirmar Linux e Windows no HEAD final documental.
+- `python -m unittest discover -s tests -p test_workflow_controls.py -k CliTests -v`: **3 testes PASS** no HEAD local `73f2577` (86,337 s); o padrão local permaneceu estrito e as rejeições de evidência lifecycle passaram.
+- `python -m workflow verify`: **PASS**, `WORKFLOW_OK workflows=62 c12=5 events=1 runs=1 nonces=0`.
+- `python -m workflow compile`, `python -m workflow c12` e `python -m workflow dry-run`: **PASS**, exit status `0` cada; o dry-run manteve `execution_allowed=false`, `actual_effects=0` e limite de gasto `US$0`.
+- A suíte completa não foi executada localmente; GitHub Actions deve confirmar os jobs Linux e Windows no HEAD final publicado.
 - A comparação do diff do code head com a base contém somente os dois arquivos de teste acima.
 
 ### Gates remotos e estado

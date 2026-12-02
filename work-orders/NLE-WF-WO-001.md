@@ -214,7 +214,7 @@ Custo adicional `US$0`; sem VPS, ativação, rede, credenciais, modelo, efeitos 
 ### ACCEPTANCE CRITERIA
 
 - [x] Cinco métodos selecionados por `-k pr_state` passam localmente após a correção dos fixtures.
-- [ ] Os comandos CLI permanecem estritos localmente e escolhem `--state pr` somente com os dois SHAs do evento.
+- [x] Os comandos CLI permanecem estritos localmente e escolhem `--state pr` somente com os dois SHAs do evento; `CliTests` e regressões do estado PR passaram localmente.
 - [ ] `docs-validation`, `security-windows`, SonarCloud e os dois checks Socket passam no HEAD final exato.
 - [ ] ECC Tools / Security Evidence passa em modo enforce no HEAD final exato.
 - [ ] Auditoria independente HIGH_ASSURANCE aprova o HEAD final exato e todas as conversas de review ficam resolvidas.
