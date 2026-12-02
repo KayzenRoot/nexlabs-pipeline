@@ -100,6 +100,17 @@ def _git_blob(root: Path, ref: str, path: str) -> bytes:
     return _git(root, "show", f"{ref}:{path}").stdout
 
 
+def _require_regular_git_file(root: Path, revision: str, relative: str,
+                              error: str) -> None:
+    """Require a tracked path to remain a regular, non-executable Git blob."""
+    entry = _git_value(root, "ls-tree", revision, "--", relative)
+    metadata, separator, path = entry.partition("\t")
+    fields = metadata.split()
+    require(separator and path == relative and len(fields) == 3
+            and fields[0] == "100644" and fields[1] == "blob",
+            f"{error}:{relative}")
+
+
 def _blob_id(root: Path, data: bytes) -> str:
     completed = subprocess.run(["git", "-C", str(root), "hash-object", "--stdin"],
                                input=data, capture_output=True, check=True)
@@ -376,11 +387,15 @@ def _checkpoint_fingerprints(document: dict, historical: dict, root: Path,
                              evidence_ref: str) -> None:
     require(document["source_lock_sha256"] == historical["source_lock_sha256"],
             "CHECKPOINT_SOURCE_LOCK_CHANGED")
-    for relative, expected in document["implementation_fingerprints_sha256"].items():
-        if relative in TRANSITION_ARTIFACTS:
-            continue
-        require(expected == historical["implementation_fingerprints_sha256"][relative],
-                "CHECKPOINT_IMPLEMENTATION_CHANGED")
+    require(document["implementation_fingerprints_sha256"]
+            == historical["implementation_fingerprints_sha256"],
+            "CHECKPOINT_IMPLEMENTATION_CHANGED")
+    require(document["implementation_git_blob_fingerprints"]
+            == historical["implementation_git_blob_fingerprints"],
+            "CHECKPOINT_IMPLEMENTATION_BLOB_METADATA_CHANGED")
+    require(document.get("implementation_fingerprint_refs", {})
+            == historical.get("implementation_fingerprint_refs", {}),
+            "CHECKPOINT_IMPLEMENTATION_REFS_CHANGED")
     _verify_worktree_clean(root)
     for relative, expected in document["canonical_fingerprints_sha256"].items():
         if relative in allowed:
@@ -396,6 +411,9 @@ def _checkpoint_fingerprints(document: dict, historical: dict, root: Path,
         else:
             require(expected == historical["canonical_fingerprints_sha256"][relative],
                     "CHECKPOINT_CANONICAL_CHANGE_UNAUTHORIZED")
+            require(document["canonical_git_blob_fingerprints"][relative]
+                    == historical["canonical_git_blob_fingerprints"][relative],
+                    "CHECKPOINT_CANONICAL_BLOB_METADATA_CHANGED")
             if relative not in IMPLEMENTATION_PATHS:
                 require(_git_blob(root, base, relative)
                         == _git_blob(root, "HEAD", relative),
@@ -429,6 +447,15 @@ def verify_checkpoint(document: dict, historical: dict, root: Path,
     base = _require_sha(document.get("base_sha"), "CONTEXT_LOCK_BASE_INVALID")
     head = _git_value(root, "rev-parse", "HEAD")
     allowlist, allowed = _checkpoint_allowlist(root, allowlist_path, base, head)
+    _require_regular_git_file(root, base, CONTEXT_LOCK_PATH,
+                              "CHECKPOINT_TRANSITION_ARTIFACT_MODE_INVALID")
+    _require_regular_git_file(root, head, CONTEXT_LOCK_PATH,
+                              "CHECKPOINT_TRANSITION_ARTIFACT_MODE_INVALID")
+    for relative in allowed:
+        _require_regular_git_file(root, base, relative,
+                                  "CHECKPOINT_PROMOTION_PATH_TYPE_INVALID")
+        _require_regular_git_file(root, head, relative,
+                                  "CHECKPOINT_PROMOTION_PATH_TYPE_INVALID")
     require(_git_value(root, "rev-parse", ORIGIN_MAIN_REF) == head,
             "CHECKPOINT_MAIN_NOT_PROMOTION")
     if anchor_path is not None:
@@ -460,9 +487,8 @@ def verify_checkpoint(document: dict, historical: dict, root: Path,
     committed = _git_blob(root, artifact_ref, CONTEXT_LOCK_PATH)
     require(json.loads(committed.decode("utf-8")) == document,
             "CHECKPOINT_SUCCESSOR_ARTIFACT_MISMATCH")
-    tree_line = _git_value(root, "ls-tree", artifact_ref, "--", CONTEXT_LOCK_PATH)
-    require(tree_line.startswith("100644 blob "),
-            "CHECKPOINT_TRANSITION_ARTIFACT_MODE_INVALID")
+    _require_regular_git_file(root, artifact_ref, CONTEXT_LOCK_PATH,
+                              "CHECKPOINT_TRANSITION_ARTIFACT_MODE_INVALID")
     _checkpoint_fingerprints(document, historical, root, allowlist, allowed,
                              base, artifact_ref)
     verify_sources()
@@ -535,15 +561,22 @@ def verify_checkpoint_candidate(document: dict, historical: dict, root: Path,
             "CHECKPOINT_SUCCESSOR_ARTIFACT_MISSING")
     require(allowed == changed - TRANSITION_ARTIFACTS,
             "CHECKPOINT_ALLOWLIST_DELTA_MISMATCH")
+    for relative in allowed:
+        for revision in (base, candidate, merge):
+            _require_regular_git_file(root, revision, relative,
+                                      "CHECKPOINT_PROMOTION_PATH_TYPE_INVALID")
+    _require_regular_git_file(root, base, CONTEXT_LOCK_PATH,
+                              "CHECKPOINT_TRANSITION_ARTIFACT_MODE_INVALID")
+    _require_regular_git_file(root, candidate, CONTEXT_LOCK_PATH,
+                              "CHECKPOINT_TRANSITION_ARTIFACT_MODE_INVALID")
+    _require_regular_git_file(root, merge, CONTEXT_LOCK_PATH,
+                              "CHECKPOINT_TRANSITION_ARTIFACT_MODE_INVALID")
     require(document["source_lock_sha256"] == historical["source_lock_sha256"],
             "CHECKPOINT_SOURCE_LOCK_CHANGED")
 
     committed = _git_blob(root, merge, CONTEXT_LOCK_PATH)
     require(json.loads(committed.decode("utf-8")) == document,
             "CHECKPOINT_SUCCESSOR_ARTIFACT_MISMATCH")
-    tree_line = _git_value(root, "ls-tree", merge, "--", CONTEXT_LOCK_PATH)
-    require(tree_line.startswith("100644 blob "),
-            "CHECKPOINT_TRANSITION_ARTIFACT_MODE_INVALID")
     _verify_worktree_clean(root)
     _verify_historical_pairs(
         root, historical, historical["head_at_context_capture"],

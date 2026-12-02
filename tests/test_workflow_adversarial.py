@@ -2505,7 +2505,8 @@ class ContextLockLifecycleTests(unittest.TestCase):
         return _ipf_write_json(path, document)
 
     def _promotion(self, clone, historical, tmp, *, path="docs/Checkpoint.md",
-                   extra=None, allowed_path="docs/Checkpoint.md"):
+                   extra=None, allowed_path="docs/Checkpoint.md",
+                   canonical_mode=None, successor_changes=None):
         """Real commit adding an allowed doc change plus the successor lock."""
         predecessor = _ipf_git(clone, "rev-parse", "HEAD").stdout.strip()
         with (clone / path).open("a", encoding="utf-8", newline="\n") as handle:
@@ -2527,8 +2528,10 @@ class ContextLockLifecycleTests(unittest.TestCase):
         successor["canonical_git_blob_fingerprints"][path] = subprocess.run(
             ["git", "-C", str(clone), "hash-object", "--stdin"], input=data,
             capture_output=True, check=True).stdout.decode("ascii").strip()
+        self._apply_successor_changes(successor, successor_changes)
         _ipf_write_json(clone / CONTEXT_LOCK_PATH, successor)
         _ipf_git(clone, "add", "-A")
+        self._set_index_mode(clone, path, canonical_mode)
         _ipf_git(clone, "-c", "user.name=IPF Test",
                  "-c", "user.email=ipf@local.invalid", "commit", "-m", "IPF promotion")
         promotion = _ipf_git(clone, "rev-parse", "HEAD").stdout.strip()
@@ -2539,7 +2542,8 @@ class ContextLockLifecycleTests(unittest.TestCase):
     def _promotion_pr_candidate(self, clone, historical, paths=("docs/Checkpoint.md",),
                                 *, manifest_paths=None, extra=None, bad_anchor=False,
                                 manifest_schema="nle-wf-checkpoint-promotion-candidate.v1",
-                                bad_implementation=False, swapped_parents=False):
+                                bad_implementation=False, swapped_parents=False,
+                                canonical_mode=None, successor_changes=None):
         """Prepare a GitHub-style two-parent PR merge ref without moving main."""
         base = _ipf_git(clone, "rev-parse", "HEAD").stdout.strip()
         for path in paths:
@@ -2589,8 +2593,10 @@ class ContextLockLifecycleTests(unittest.TestCase):
             "anchor": anchor,
         }
         successor["status"] = "CANDIDATE_CHECKPOINT_PROMOTION"
+        self._apply_successor_changes(successor, successor_changes)
         _ipf_write_json(clone / CONTEXT_LOCK_PATH, successor)
         _ipf_git(clone, "add", "-A")
+        self._set_index_mode(clone, paths[0], canonical_mode)
         _ipf_git(clone, "-c", "user.name=IPF Test",
                  "-c", "user.email=ipf@local.invalid", "commit",
                  "-m", "IPF checkpoint promotion candidate")
@@ -2602,6 +2608,28 @@ class ContextLockLifecycleTests(unittest.TestCase):
         _ipf_git(clone, "update-ref", "refs/remotes/origin/main", base)
         _ipf_git(clone, "checkout", "--quiet", "--detach", merge_ref)
         return candidate, merge_ref, successor
+
+    @staticmethod
+    def _apply_successor_changes(successor, changes):
+        for field, value in (changes or {}).items():
+            if isinstance(value, dict) and isinstance(successor.get(field), dict):
+                successor[field].update(value)
+            else:
+                successor[field] = value
+
+    @staticmethod
+    def _set_index_mode(clone, path, mode):
+        if mode is None:
+            return
+        if mode == "100755":
+            _ipf_git(clone, "update-index", "--chmod=+x", path)
+            return
+        if mode == "120000":
+            blob = _ipf_git(clone, "rev-parse", f":{path}").stdout.strip()
+            _ipf_git(clone, "update-index", "--add", "--cacheinfo",
+                     f"120000,{blob},{path}")
+            return
+        raise AssertionError(f"Unsupported synthetic Git mode: {mode}")
 
     def _verify_checkpoint(self, clone, tmp, historical, successor, promotion,
                            data, *, path="docs/Checkpoint.md", base=None,
@@ -2650,8 +2678,15 @@ class ContextLockLifecycleTests(unittest.TestCase):
                 "NLE_WORKFLOW_PR_HEAD_SHA": approved,
                 "NLE_WORKFLOW_PR_MERGE_SHA": merge_ref,
             }
-            result = _ipf_cli(clone, "verify", "--state", "pr", env=env)
-            self.assertEqual(result.returncode, 0, result.stderr)
+            for command in ("verify", "compile", "c12", "dry-run"):
+                with self.subTest(command=command):
+                    result = _ipf_cli(clone, command, "--state", "pr", env=env)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn(
+                        "[TRUST] state=PRE_MERGE_CANDIDATE trust=STRUCTURAL_ONLY "
+                        "external_approval_verified=false",
+                        result.stderr,
+                    )
 
     def test_pr_state_accepts_ordinary_candidate_with_inherited_promotion_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -2981,6 +3016,83 @@ class ContextLockLifecycleTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(_ipf_git(IPF_REPO, "rev-parse", "HEAD").stdout.strip(),
                              IPF_MAIN_HEAD)
+
+    def test_checkpoint_promotion_rejects_canonical_mode_and_type_changes(self):
+        for stage in ("candidate", "post_squash"):
+            for mode in ("100755", "120000"):
+                with self.subTest(stage=stage, mode=mode), \
+                        tempfile.TemporaryDirectory() as tmp:
+                    clone, _approved, tree = _ipf_setup(tmp)
+                    integrated = _ipf_merge(clone, tree, IPF_BASE)
+                    _ipf_set_main(clone, integrated)
+                    historical = json.loads(
+                        _ipf_git(clone, "show",
+                                 f"{integrated}:{CONTEXT_LOCK_PATH}").stdout)
+                    if stage == "candidate":
+                        candidate, merge_ref, _successor = self._promotion_pr_candidate(
+                            clone, historical, canonical_mode=mode)
+                        env = {
+                            "NLE_WORKFLOW_PR_HEAD_SHA": candidate,
+                            "NLE_WORKFLOW_PR_MERGE_SHA": merge_ref,
+                        }
+                        result = _ipf_cli(clone, "verify", "--state", "pr", env=env)
+                    else:
+                        promotion, _successor, successor_path, data = self._promotion(
+                            clone, historical, tmp, canonical_mode=mode)
+                        result = self._verify_checkpoint(
+                            clone, tmp, historical, successor_path, promotion, data)
+                    self.assertNotEqual(result.returncode, 0)
+                    expected = ("CHECKPOINT_DELTA_AMBIGUOUS"
+                                if stage == "candidate" and mode == "120000"
+                                else "CHECKPOINT_PROMOTION_PATH_TYPE_INVALID:"
+                                "docs/Checkpoint.md")
+                    self.assertIn(expected, result.stderr)
+
+    def test_checkpoint_successor_fingerprint_metadata_is_bound(self):
+        cases = (
+            (
+                "canonical_blob",
+                {"canonical_git_blob_fingerprints": {"docs/Scope.md": "0" * 40}},
+                "CHECKPOINT_CANONICAL_BLOB_METADATA_CHANGED",
+            ),
+            (
+                "implementation_blob",
+                {"implementation_git_blob_fingerprints": {
+                    "workflow/__init__.py": "0" * 40}},
+                "CHECKPOINT_IMPLEMENTATION_BLOB_METADATA_CHANGED",
+            ),
+            (
+                "implementation_ref",
+                {"implementation_fingerprint_refs": {
+                    "workflow/__init__.py": "HEAD"}},
+                "CHECKPOINT_IMPLEMENTATION_REFS_CHANGED",
+            ),
+        )
+        for stage in ("candidate", "post_squash"):
+            for case, changes, expected in cases:
+                with self.subTest(stage=stage, case=case), \
+                        tempfile.TemporaryDirectory() as tmp:
+                    clone, _approved, tree = _ipf_setup(tmp)
+                    integrated = _ipf_merge(clone, tree, IPF_BASE)
+                    _ipf_set_main(clone, integrated)
+                    historical = json.loads(
+                        _ipf_git(clone, "show",
+                                 f"{integrated}:{CONTEXT_LOCK_PATH}").stdout)
+                    if stage == "candidate":
+                        candidate, merge_ref, _successor = self._promotion_pr_candidate(
+                            clone, historical, successor_changes=changes)
+                        env = {
+                            "NLE_WORKFLOW_PR_HEAD_SHA": candidate,
+                            "NLE_WORKFLOW_PR_MERGE_SHA": merge_ref,
+                        }
+                        result = _ipf_cli(clone, "verify", "--state", "pr", env=env)
+                    else:
+                        promotion, _successor, successor_path, data = self._promotion(
+                            clone, historical, tmp, successor_changes=changes)
+                        result = self._verify_checkpoint(
+                            clone, tmp, historical, successor_path, promotion, data)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(expected, result.stderr)
 
 
 class ContextLockResidualTests(unittest.TestCase):

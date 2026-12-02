@@ -331,7 +331,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command in {"verify", "c12", "compile", "dry-run"}:
             state_result = _verify_state(args)
-            if state_result and state_result.get("state") != "PRE_MERGE_CANDIDATE":
+            if (state_result
+                    and (state_result.get("state") != "PRE_MERGE_CANDIDATE"
+                         or getattr(args, "state", "candidate") == "pr")):
                 print("[TRUST] state=" + state_result["state"]
                       + " trust=" + state_result["trust"]
                       + " external_approval_verified=false", file=sys.stderr)
