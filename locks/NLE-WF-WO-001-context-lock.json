@@ -5,7 +5,7 @@
  "base_sha": "17f7c69d3c964d1148ecb0f65edde99530cf1667",
  "base_tree_sha": "dbaa994f93bf4a14d38a8a341d8d6c1f913ed529",
  "head_at_context_capture": "427b15a7721871cf0deefb21d753dd5cf00dc64c",
- "head_note": "CD-06.3 code head 427b15a7721871cf0deefb21d753dd5cf00dc64c; final Work Order/Evidence head ececdb8df05be3a66307d9352c6445bae129cb6d. The PR fixture baseline is derived from the locked base and CLI tests select PR state only when both event SHAs exist; ordinary local candidates remain strict. Mutable CI, ECC and independent-audit outcomes must be read live from GitHub on the exact final candidate SHA.",
+ "head_note": "CD-06.3 code head 427b15a7721871cf0deefb21d753dd5cf00dc64c; final Work Order/Evidence head e8ce8231ef7ede605eb86bfe30a8d07c925372a7. PR fixtures derive their baseline from the locked base; CLI PR state requires both event SHAs and local candidate mode remains strict. Local targeted regressions and CLI matrix passed at 73f2577; exact remote gates are read live from GitHub on the final candidate SHA.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
@@ -75,10 +75,10 @@
   "workflow/schemas/command-v1.json": "bf7709bcd6150a546c903509bc7bb3e85773db55",
   "tests/test_workflow_controls.py": "2ae4a2e9ec43ea0bddf584333a354a67e1c020a9",
   "tests/test_workflow_adversarial.py": "c0e0a762c07c7ee7e5865be51f65f0ec56769c32",
-  "work-orders/NLE-WF-WO-001.md": "ceff412aaf6f5264b6bc893566d278d03c5d7622",
+  "work-orders/NLE-WF-WO-001.md": "0d9a61335340ba0cc0055757d0a88ab50e220cae",
   ".github/workflows/docs-validation.yml": "bf71752af3d9ba3dd86b7cd599cd639598751f1b",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "09f6efe250432f93b5503c6dddb9ad210a57146f",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "4f0f2d4d19bd985dbb9d3733a1907597dce57a1c",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "341b8ef121ec5c38ce121783acac2419281429a7",
   "workflow/outcomes.py": "c0b3a0a7941f11326304676ca60792051d461552",
   "workflow/schema_validation.py": "7e22c1ec486fdb55ae52aca53fbd98d69ed56ef1",
   "workflow/schemas/plan-v1.json": "a0a59e6b0837e2a6fa3ee07cf5f9d0c597d80507",
@@ -99,10 +99,10 @@
   "workflow/schemas/command-v1.json": "93506be469ebe9017362839f8cbc7adb050560f89bb07cad9586415bb2a1db06",
   "tests/test_workflow_controls.py": "28419863f7cf5dfd9de10212c38540b21c93b3a17d69d184d630c0919e73ecc9",
   "tests/test_workflow_adversarial.py": "593a189ba690dc2d799f432b43e173244f7112d6870398f12712fd1436327329",
-  "work-orders/NLE-WF-WO-001.md": "34e4de9df2afecfce60fc147fca71ab96d894f1a876ba30b6d02c988ca5a176b",
+  "work-orders/NLE-WF-WO-001.md": "80516591d5ed8e86a35d0ee30f911579e010e2baf6024b389c4e99a270f38f60",
   ".github/workflows/docs-validation.yml": "d6db2a653c034dab265fb8ac797e1480a00e13baabb8b6a3a1e46294e4e57752",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "37d804981e98ffcca94095d78f5d6e0febd6f11b894e8e2800a01b31431ab16d",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "24e54d94075923283a781009fe89c4dd43f4145c63c1c202cac4baec53661109",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "b6a30a3d114f7991ec10c626c255f21d087b330445cf64681fd67945bc057962",
   "workflow/outcomes.py": "148462c39cf3f93f6fd7f6d8e4be549be4fc04ddc21bc227bb7784e831732eb8",
   "workflow/schema_validation.py": "4696501471740b6cb7521a080ca568504c0fe66bbbe5448323f2a63c0f2641be",
   "workflow/schemas/plan-v1.json": "06490e849aeff0dc1f8e66b6ec379802fe135d2dd4c584d3f8b38afed76d69f3",
@@ -130,10 +130,10 @@
   "pr_state_targeted": "PASS on code head 44e424acaba82c743e3477327e4985293bb1537a: 5 focused methods; exact GitHub docs-validation and security-windows checks passed on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00",
   "pr_state_inherited_promotion": "PASS: unchanged manifest inherited from base follows strict ordinary candidate path",
   "pr_state_new_null_manifest": "PASS: newly added null manifest without eligible path fails closed",
-  "cd06_3_pr_state_targeted": "PASS: 5 focused methods on code head 427b15a7721871cf0deefb21d753dd5cf00dc64c",
-  "cd06_3_cli_tests": "PENDING local execution after Context Lock refresh",
-  "cd06_3_workflow_cli_matrix": "PENDING local execution after Context Lock refresh",
-  "cd06_3_full_suite": "NOT_RUN; exact GitHub Actions is required for the complete Linux/Windows gate"
+  "cd06_3_pr_state_targeted": "PASS: 5 focused methods in 217.643s on local verification HEAD 73f25770bdb8c330cb85edf264175bbc2b664daa; code head 427b15a7721871cf0deefb21d753dd5cf00dc64c",
+  "cd06_3_cli_tests": "PASS: 3 CliTests in 86.337s on local verification HEAD 73f25770bdb8c330cb85edf264175bbc2b664daa",
+  "cd06_3_workflow_cli_matrix": "PASS: workflow verify, compile, c12 and dry-run exit 0 on local verification HEAD 73f25770bdb8c330cb85edf264175bbc2b664daa",
+  "cd06_3_full_suite": "NOT_RUN locally; GitHub Actions remains required for the full Linux/Windows gate"
  },
  "f01_f06": {
   "F01_R1": "FULL_RESOURCE_SCOPE_AND_SCOPED_RECOVERY_IMPLEMENTED",
@@ -163,8 +163,8 @@
   "previous_approved_head": "212e6eb54d02ddda6992f74f795b8ada02a38b71",
   "previous_approved_tree": "8ff4c530e400256f4893b364833cdc7a337a50ef",
   "previous_ci_run_id": 46303373169,
-  "final_evidence_head": "ececdb8df05be3a66307d9352c6445bae129cb6d",
-  "final_head_note": "CD-06.3 exact-SHA Actions, SonarCloud, Socket, ECC and independent audit have not yet run on the final candidate. Read each live from GitHub after publishing; historical CD-06.2 outcomes are not evidence for this SHA.",
+  "final_evidence_head": "e8ce8231ef7ede605eb86bfe30a8d07c925372a7",
+  "final_head_note": "CD-06.3 local focused tests and four workflow commands passed on 73f2577. Exact candidate docs-validation, security-windows, SonarCloud, Socket, ECC and independent review are pending publication and live read-back. Historical CD-06.2 outcomes do not qualify this SHA.",
   "sonar": "Historical PASS on exact candidate 32d38cb9b85f4b8cc3bde3e6832a6645b477f35b; read the current exact PR head live before integration",
   "socket": "Historical PASS on exact candidate 32d38cb9b85f4b8cc3bde3e6832a6645b477f35b (Pull Request Alerts and Project Report); read the current exact PR head live before integration",
   "ecc": "PASS by ECC Tools / Security Evidence bot comment on exact SHA 97cf31527ba94babb6e34da460370702a8472214; no comment found for exact SHA 32d38cb9b85f4b8cc3bde3e6832a6645b477f35b; current exact-head PASS comment remains required",
@@ -193,13 +193,13 @@
   "Exact final SHA must pass docs-validation and security-windows, SonarCloud, Socket Pull Request Alerts, and Socket Project Report",
   "ECC Tools / Security Evidence must post enforce-mode PASS for the exact final SHA",
   "Independent HIGH_ASSURANCE review must approve the exact final SHA with no unresolved HIGH/CRITICAL correction",
-  "All required review conversations must be resolved before normal integration; re-read main and GitHub rules immediately before merge"
+  "All required review conversations must be resolved before normal integration; re-read main and repository rules immediately before merge"
  ],
  "external_gate_evidence": {
-  "authority": "Live GitHub PR for NLE-WF-WO-001/INT-PF-01/CD-06.3, exact head SHA, ECC comment, review threads, independent audit, main and repository rules",
+  "authority": "Live GitHub correction PR for NLE-WF-WO-001/INT-PF-01/CD-06.3, exact head SHA, ECC comment, review threads, independent audit, main and repository rules",
   "policy": "Read mutable outcomes immediately before any integration. Do not copy later gate outcomes into the Context Lock after exact-SHA read-back; a new commit changes the candidate SHA. Rebuild and repeat gates if base/main or critical fingerprints move."
  },
- "next_action": "Run the local CLI/test checks on the refreshed lock, publish the separate CD-06.3 correction PR, obtain exact-SHA CI/ECC and independent review, then re-read main and rules. If all gates pass and no additional repository authorization is required, integrate normally by squash; only then re-anchor the separate CP-01 candidate and repeat its gates.",
+ "next_action": "Publish the separate CD-06.3 correction PR and obtain exact-SHA CI/ECC and independent review; then re-read main and rules. If all gates pass and no additional repository authorization is required, integrate normally by squash. Only after that, re-anchor the separate CP-01 candidate and repeat its gates.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
