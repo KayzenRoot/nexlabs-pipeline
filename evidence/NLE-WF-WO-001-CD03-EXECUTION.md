@@ -260,3 +260,11 @@ Auditoria Rodada 18: CORRECTION REQUIRED (IPF-F01-R1, IPF-F02-R1, IPF-F03-R1, IP
 - **F04 — paths Windows:** `evidence_path` com lstat antes de resolve, componentes intermediários e reparse points; testes para arquivo regular, symlink direto, symlink intermediário, junction NTFS real, caminho inexistente, diretório e caminho inválido (SKIP explícito com justificativa quando a plataforma não suporta a operação).
 
 Baseline 206/206; code head **210/210** locais (4 gate-tests de lock esperados antes deste commit documental); `git diff --check` limpo; 364 fontes; 24 canônicos + 22 fingerprints de implementação com referências explícitas por revisão. F07–F13/F10-R1/R2 e melhorias CD-02 preservadas.
+
+## 21. INT-PF-01/CD-04 — achado e correção da Rodada 19
+
+Auditoria independente HIGH_ASSURANCE do HEAD `087ca99637038da2631c97b40a419cb706172484`: **CORRECTION REQUIRED**, achado HIGH. `verify_context_lock()` aceitava fingerprints obtidos de uma revisão antiga sem comparar com os blobs de implementação do HEAD e não vinculava referências SHA explícitas à cadeia do candidato. O próprio HEAD auditado não tinha deriva: code head `61e7e1c85e41c7dbb05b0a144bb3f1b388f18640` é ancestral e o delta contém apenas Evidence Bundle, Context Lock e Work Order.
+
+Fix no code head `0b7d19d`: o gate candidato confere commits, ancestralidade base→code head→HEAD e todas as referências por caminho; exige fingerprints SHA-256 e Git blob iguais tanto na revisão referenciada quanto no HEAD atual. Os caminhos integrado e checkpoint vinculam `CODE_HEAD` ao head aprovado da implementação, preservam a equivalência da árvore squash e revalidam os blobs do HEAD corrente.
+
+Verificação local executada: `test_candidate_lock_rejects_code_head_drift_and_unrelated_refs` **PASS** (1 teste; cobre alteração de código commitada e ref SHA não ancestral); `test_cli_matrix_all_commands_and_states` **PASS** (12 combinações, 4 comandos × 3 estados). O CI do novo HEAD documental final ainda precisa ser lido por SHA. O parecer também não encontrou evidência ECC para o SHA anterior; confirmar/publicar a evidência ECC aplicável ao novo SHA, depois pedir reauditoria independente. AC14 permanece pendente; sem merge, checkpoint, ativação ou efeitos externos.

@@ -117,3 +117,11 @@ Correção exclusiva de IPF-F01/F02/F03/F04 no code head `a81fe7097b660c7d762262
 ## NLE-WF-WO-001/INT-PF-01/CD-03 — Rodada 18 | 2026-11-30
 
 Correção exclusiva de IPF-F01-R1/F02-R1/F03-R1/F04: fingerprints com referências por revisão Git (CODE_HEAD vs FINAL_EVIDENCE_HEAD), artefato de transição versionado validado por blob/modo, matriz CLI 4×3 com trust em stderr e provas de paths Windows (junction real). 210/210 testes, CI no HEAD final, Draft mantido; sem merge/checkpoint/próximo WO; US$0.
+
+## NLE-WF-WO-001/INT-PF-01/CD-04 — Rodada 19 | 2026-12-02
+
+A auditoria independente HIGH_ASSURANCE do HEAD `087ca99637038da2631c97b40a419cb706172484` concluiu **CORRECTION REQUIRED** com achado HIGH: o gate candidato verificava fingerprints de `CODE_HEAD` na revisão indicada pelo lock, mas aceitava deriva commitada em caminhos de implementação do HEAD atual e referências explícitas sem vínculo à cadeia do candidato. Neste HEAD não foi observada divergência: `61e7e1c` é ancestral e o delta até o HEAD auditado contém somente Evidence Bundle, Context Lock e Work Order.
+
+Correção no code head `0b7d19d`: o candidato valida que o code head e cada referência são commits válidos na cadeia entre base e HEAD, e compara os fingerprints de conteúdo e Git blob tanto na referência quanto no HEAD efetivo. Os verificadores integrado e checkpoint vinculam `CODE_HEAD` ao commit de implementação aprovado, preservam a verificação de árvore squash e confirmam os fingerprints no HEAD corrente. A regressão adversarial cobre código alterado depois da captura e SHA explícito fora da cadeia.
+
+Verificação local direcionada: regressão adversarial **1/1 PASS**; matriz CLI completa **12/12 PASS** em `verify`, `compile`, `c12` e `dry-run` para candidato, integrado e checkpoint. CI do HEAD documental final e nova auditoria independente permanecem pendentes. Sem merge, promoção de checkpoint, Paperclip runtime, VPS, segredos, ativação de agentes/workflows, chamadas de modelo ou despesa.
