@@ -276,3 +276,49 @@ O CI do HEAD `c8e87d472ddade29529ea4bce2f578d837c12919` executou 211 testes e fa
 Correção no code head `7f44131`: o candidato mantém a verificação estrita de ancestralidade e blob do HEAD; o estado integrado compara `CODE_HEAD` com o `approved_head` e mantém a equivalência da árvore squash; o checkpoint valida primeiro o delta/allowlist e depois compara fingerprints SHA-256 e Git blob no `HEAD` corrente.
 
 Verificação local após a correção: `test_checkpoint_delta_and_history` **1/1 PASS**; suíte de 211 testes executada enquanto o Context Lock ainda estava desatualizado, com quatro falhas nos testes que consultam a CLI do worktree. A matriz de 12 estados/comandos e a regressão candidata passaram nessa execução. Depois do refresh do lock, reexecutar os testes de CLI afetados e depender do CI limpo do novo SHA para aceitação completa. ECC e auditoria independente do novo SHA também pendentes.
+
+## 23. INT-PF-01/CD-06 — pré-validação da promoção de checkpoint
+
+Code head: `b09bdcfe6092909edd78d3493ebcefb123cfa5c2`; base observada em `origin/main`: `45d2518c397a58d01cf12904ff971d47636612fb`.
+
+### Contexto e escopo
+
+Depois da integração do PR #10, confirmada em `45d2518c397a58d01cf12904ff971d47636612fb`, a promoção prevista no plano ficou bloqueada: o gate PR existente aplicava a comparação canônica de candidato à alteração autorizada de checkpoint, enquanto o verificador pós-squash requer `origin/main` no próprio HEAD. A issue #18 define esta correção como HIGH_ASSURANCE, somente offline e sem promoção ou runtime.
+
+### Mudanças
+
+- `workflow/__main__.py`: adiciona `--state pr`, exige os SHAs do evento `pull_request`, detecta delta em paths promovíveis, despacha a pré-validação de promoção ou mantém o fluxo candidato estrito para PRs comuns. O fluxo comum confere pais ordenados `[merge ref, origin/main, PR head]` e igualdade de árvore entre PR head e merge ref.
+- `workflow/context_lock.py`: valida base atual, cadeia de pais, árvores, manifest/allowlist, âncora e Context Lock histórico, delta exato, blob/modo do artefato sucessor, fingerprints de implementação, Source Pack e worktree limpo. Saída permanece `STRUCTURAL_ONLY` com `external_approval_verified=false`.
+- `.github/workflows/docs-validation.yml`: envia os SHAs imutáveis do evento e executa `verify`, `compile`, `c12` e `dry-run` em `--state pr` nos jobs Linux e Windows.
+- `workflow/README.md` e regressões adversariais: documentam os estados e cobrem promoção válida, PR comum, base obsoleta, head/árvore/pais incorretos, allowlist, path fora de escopo, âncora e fingerprints.
+
+### Resultados locais direcionados
+
+- `python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_ -v`: **4 métodos PASS** no code head `b09bdcfe6092909edd78d3493ebcefb123cfa5c2`, incluindo nove subcasos negativos da promoção, PR comum válido, head/árvore inválidos e promoção válida.
+- O run GitHub `46906812497` no HEAD anterior `41be21e8cbf2b0f4b3a8f88e86fa3d0a1b74cb04` falhou nos jobs Linux (215 testes, 17 falhas) e Windows (92 testes, 17 falhas). Os erros decorreram do fixture `IPF_BASE` fixado em `04724af867659e278210489c8ba91fc6344e3fb1`, diferente do `base_sha=45d2518c397a58d01cf12904ff971d47636612fb` do lock. O fixture foi alterado para obter a base diretamente do Context Lock; os quatro métodos passaram localmente depois desse ajuste.
+- Sonar no HEAD anterior apontou S1940 (expressão booleana simplificável) e S1192 (literal de erro repetido); ambos foram corrigidos no code head `b09bdcfe6092909edd78d3493ebcefb123cfa5c2`. Os novos checks Linux/Windows, Sonar/Socket/ECC e auditoria independente HIGH_ASSURANCE permanecem pendentes no SHA final. Não há promoção de checkpoint nem autorização para iniciar `NLE-INFRA-WO-003` neste delta.
+
+### Correction Delta CD06.1 — reauditoria do seletor PR | 2026-12-02
+
+A auditoria independente do HEAD documental `ad7c8219a0bf3e3623e538b357be5a7869fddfd9` não emitiu veredito. Achado HIGH: o seletor tratava o manifesto `checkpoint_promotion` presente no lock como se tivesse sido introduzido pelo PR atual; depois de uma promoção integrada, isso rejeitaria PRs comuns, pois eles herdam o manifesto da base sem delta elegível. A mesma auditoria não confirmou os fingerprints do lock por hashes independentes. Sonar Quality Gate passou, mas registrou uma issue nova S1192 para o literal repetido `refs/remotes/origin/main` em `workflow/context_lock.py`.
+
+No code head `bf2d276fad89ca29fdf30308fbe32807f20c3772`, a seleção compara presença e valor do manifesto do candidato com o lock histórico da base. Manifesto idêntico herdado segue no caminho comum estrito; campo novo/alterado sem path elegível é rejeitado, inclusive manifesto nulo. `CHECKPOINT_PROMOTION_KEY` centraliza o nome do campo e `ORIGIN_MAIN_REF` centraliza a ref Git. As duas regressões novas passaram (**1/1 cada**); o grupo completo `python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_ -v` passou **6/6 métodos**.
+
+Leitura remota anterior: run `46910285248` para `ad7c821` passou nos jobs Linux `docs-validation` e Windows `security-windows`; ECC Security Evidence passou para o mesmo SHA. Sonar Quality Gate passou com uma issue nova. Essas evidências são anteriores ao code head corretivo e não fecham CD-06. Após o refresh do lock no commit `260d849a9bffa789776a99f3d73cb0c7ab6cb1f7`, passaram localmente `python -m workflow verify`, `compile`, `c12` e `dry-run`; validador de fontes 7/7, Registry 105 agentes/92 pacotes/1110 assignments, `security verify` e scanner (498 arquivos, 0 achados) também passaram. O grupo PR focado passou 6/6 métodos no code head `bf2d276`. A suíte completa Linux/Windows e os quatro comandos com `--state pr` ainda dependem do merge ref criado pelo GitHub; ler esses gates, Sonar, Socket e ECC no HEAD documental final e solicitar nova auditoria independente HIGH_ASSURANCE desse SHA. Sem merge, promoção de checkpoint, início de `NLE-INFRA-WO-003`, runtime, rede, VPS, segredos, agentes/workflows ativos ou despesa.
+
+## Evidence Delta CD06.2 — revisão adversarial e correção | 2026-12-02
+
+**Base:** `45d2518c397a58d01cf12904ff971d47636612fb`. **Code head:** `44e424acaba82c743e3477327e4985293bb1537a`. O HEAD anterior `602a943c7c9cf5a56537ae80aa2fd6b50e433677` teve Actions run `46917716735`, SonarCloud, Socket e ECC Security Evidence concluídos com sucesso. Depois disso, a revisão automática do GitHub registrou cinco findings nesse SHA: dois HIGH para mapas de fingerprint do sucessor e modo/tipo dos caminhos elegíveis; um MEDIUM sobre o marcador de confiança do fluxo PR comum; dois LOW sobre o estado final de Evidence Bundle e Context Lock. Referências: [fingerprint metadata](https://github.com/KayzenRoot/nexlabs-pipeline/pull/19#discussion_r4775784095), [path mode/type](https://github.com/KayzenRoot/nexlabs-pipeline/pull/19#discussion_r4775784193), [trust output](https://github.com/KayzenRoot/nexlabs-pipeline/pull/19#discussion_r4775784271), [Evidence Bundle](https://github.com/KayzenRoot/nexlabs-pipeline/pull/19#discussion_r4775784370), [Context Lock](https://github.com/KayzenRoot/nexlabs-pipeline/pull/19#discussion_r4775784470). Os checks verdes e a aprovação independente anteriormente registrada não eliminaram esses achados; a integração foi bloqueada e o PR voltou a draft.
+
+Correções no code head `44e424acaba82c743e3477327e4985293bb1537a`: mapas de implementação SHA-256/Git blob/referências do lock sucessor vinculados ao lock histórico; metadados de blobs canônicos fora da allowlist preservados; caminhos elegíveis e lock de transição limitados a `100644 blob` em base, candidato/merge e read-back pós-squash; marcador `STRUCTURAL_ONLY` emitido para PRs comuns; README e regressões atualizados. A classificação externa permanece não autenticada (`external_approval_verified=false`).
+
+### Verificação local direcionada
+
+- `python -m unittest discover -s tests -p test_workflow_adversarial.py -k checkpoint_successor_fingerprint_metadata_is_bound -v`: **1/1 PASS**, alterações adversariais rejeitadas em PR e pós-squash.
+- `python -m unittest discover -s tests -p test_workflow_adversarial.py -k checkpoint_promotion_rejects_canonical_mode_and_type_changes -v`: **1/1 PASS**, modo executável rejeitado e symlink recusado pelo parser de delta.
+- `python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_state_keeps_ordinary_candidate_strict -v`: **1/1 PASS**, quatro comandos emitem o marcador de confiança.
+- `python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_state_preflights_checkpoint_promotion_candidate -v`: **1/1 PASS**, promoção válida continua aceita estruturalmente.
+- `python -m unittest discover -s tests -p test_workflow_adversarial.py -k checkpoint_delta_and_history -v`: **1/1 PASS**, caminho pós-squash e histórico preservados.
+- `git diff --check`: **PASS** antes do commit de código.
+
+As regressões acima foram executadas no worktree com os arquivos do code head `44e424a`; ainda não são CI remoto. CI Linux/Windows, SonarCloud, Socket, ECC, auditoria independente do SHA final e read-back das regras no momento da integração permanecem **PENDING**. O Context Lock final será regenerado após esta evidência. Issue #18 recebeu a correção de status no comentário `7358755823`. Nenhuma integração, promoção do checkpoint, ativação, VPS, segredo, deploy ou despesa foi realizada; custo adicional **US$0**.
