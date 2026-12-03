@@ -9,7 +9,7 @@
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
-  "docs/Checkpoint.md": "9893041135b87d4841bcbea34d6aad35048fcbce",
+  "docs/Checkpoint.md": "878563b0ab32656f0c823909331d8579eadb9bc6",
   "docs/Decisions-Ledger.md": "df7c47def352a4fd3151e156d43007325209817d",
   "docs/Scope.md": "9dc00ca1509728f2d6812daeceaaee2d1db2a2a5",
   "docs/Definition-of-Done.md": "c3ee3206e1d456045202339616512a0386d00f33",
@@ -35,7 +35,7 @@
   ".github/workflows/docs-validation.yml": "bf71752af3d9ba3dd86b7cd599cd639598751f1b"
  },
  "canonical_fingerprints_sha256": {
-  "docs/Checkpoint.md": "54ddd29a1e4f3de5f73fedeb0fb952081f05d6e96534f9841b40ea21cc3d4cc1",
+  "docs/Checkpoint.md": "dd68b238eb470c5a19ee58ccf8edf8e97c24f2c137d18fd6d0058dc953440216",
   "docs/Decisions-Ledger.md": "b48376ca6f5b7f20263153d4d9af094010e589545ee32deda1037a755438f204",
   "docs/Scope.md": "e3ac2829657b98802fd902e64ad5628fe4529eadaeda66673d956f472a7bb877",
   "docs/Definition-of-Done.md": "41e9951e58ae8e05e080deab23c5f93db4988b4e621557a95b4d562b3d940780",
