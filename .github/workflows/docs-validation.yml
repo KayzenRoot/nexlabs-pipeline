@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
+      NLE_WORKFLOW_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       NLE_WORKFLOW_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       NLE_WORKFLOW_PR_MERGE_SHA: ${{ github.sha }}
     permissions:
@@ -27,6 +28,17 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Select NLE-WF Context Lock gate
+        id: workflow-context
+        run: |
+          required=$(python3 scripts/workflow_ci_scope.py \
+            --base "$NLE_WORKFLOW_PR_BASE_SHA" \
+            --head "$NLE_WORKFLOW_PR_HEAD_SHA") || exit $?
+          case "$required" in
+            true|false) ;;
+            *) printf 'WORKFLOW_SCOPE_OUTPUT_INVALID\n' >&2; exit 2 ;;
+          esac
+          printf 'required=%s\n' "$required" >> "$GITHUB_OUTPUT"
       - name: Python version
         run: python3 --version
       - name: Validate Source Pack
@@ -38,8 +50,10 @@ jobs:
       - name: Verify offline security control contracts
         run: python3 -m security verify
       - name: Verify offline workflow contracts
+        if: steps.workflow-context.outputs.required == 'true'
         run: python3 -m workflow verify --state pr
       - name: Compile, C12 and dry-run workflow
+        if: steps.workflow-context.outputs.required == 'true'
         run: |
           python3 -m workflow compile --state pr > /dev/null
           python3 -m workflow c12 --state pr > /dev/null
@@ -52,6 +66,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 15
     env:
+      NLE_WORKFLOW_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       NLE_WORKFLOW_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       NLE_WORKFLOW_PR_MERGE_SHA: ${{ github.sha }}
     permissions:
@@ -65,7 +80,14 @@ jobs:
       - name: Test offline Paperclip recovery guardrails
         shell: pwsh
         run: ./scripts/windows/Test-PaperclipRecoveryPolicy.ps1
-      - name: Python version
+      - name: Select NLE-WF Context Lock gate
+        id: workflow-context
+        shell: pwsh
+        run: |
+          $required = py -3.12 scripts/workflow_ci_scope.py --base $env:NLE_WORKFLOW_PR_BASE_SHA --head $env:NLE_WORKFLOW_PR_HEAD_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($required -notin @('true', 'false')) { throw 'WORKFLOW_SCOPE_OUTPUT_INVALID' }
+          "required=$required" >> $env:GITHUB_OUTPUT      - name: Python version
         run: py -3.12 --version
       - name: Run security controls on Windows
         run: py -3.12 -m unittest discover -s tests -p test_security_controls.py -v
@@ -76,6 +98,7 @@ jobs:
       - name: Verify offline policy on Windows
         run: py -3.12 -m security verify
       - name: Verify and compile offline workflow on Windows
+        if: steps.workflow-context.outputs.required == 'true'
         run: |
           py -3.12 -m workflow verify --state pr
           py -3.12 -m workflow compile --state pr > $null

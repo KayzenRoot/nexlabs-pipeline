@@ -12,6 +12,7 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from security.approval import HmacSha256TestVerifier, canonical_approval_bytes
@@ -482,19 +483,25 @@ class C12AndPolicyTests(unittest.TestCase):
 
 class CliTests(unittest.TestCase):
     @staticmethod
-    def _candidate_args(command):
-        if (os.environ.get("NLE_WORKFLOW_PR_HEAD_SHA")
-                and os.environ.get("NLE_WORKFLOW_PR_MERGE_SHA")):
-            return [command, "--state", "pr"]
+    def _smoke_args(command):
         return [command]
 
+    def _run_local_smoke(self, command):
+        # The repository Context Lock belongs to NLE-WF-WO-001, not every PR.
+        # Dedicated synthetic Git tests exercise candidate and PR lock states.
+        with patch("workflow.__main__.verify_context_lock"):
+            return workflow_main(self._smoke_args(command))
+
+    def test_smoke_args_ignore_ambient_pull_request_shas(self):
+        self.assertEqual(self._smoke_args("verify"), ["verify"])
+
     def test_verify_cli(self):
-        self.assertEqual(workflow_main(self._candidate_args("verify")), 0)
+        self.assertEqual(self._run_local_smoke("verify"), 0)
 
     def test_compile_c12_and_dry_run_validate_integrity(self):
         for command in ("compile", "c12", "dry-run"):
             with self.subTest(command=command):
-                self.assertEqual(workflow_main(self._candidate_args(command)), 0)
+                self.assertEqual(self._run_local_smoke(command), 0)
 
     def test_lifecycle_modes_require_explicit_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
