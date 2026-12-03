@@ -33,7 +33,11 @@ jobs:
         run: |
           required=$(python3 scripts/workflow_ci_scope.py \
             --base "$NLE_WORKFLOW_PR_BASE_SHA" \
-            --head "$NLE_WORKFLOW_PR_HEAD_SHA")
+            --head "$NLE_WORKFLOW_PR_HEAD_SHA") || exit $?
+          case "$required" in
+            true|false) ;;
+            *) printf 'WORKFLOW_SCOPE_OUTPUT_INVALID\n' >&2; exit 2 ;;
+          esac
           printf 'required=%s\n' "$required" >> "$GITHUB_OUTPUT"
       - name: Python version
         run: python3 --version
@@ -79,6 +83,7 @@ jobs:
         run: |
           $required = py -3.12 scripts/workflow_ci_scope.py --base $env:NLE_WORKFLOW_PR_BASE_SHA --head $env:NLE_WORKFLOW_PR_HEAD_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($required -notin @('true', 'false')) { throw 'WORKFLOW_SCOPE_OUTPUT_INVALID' }
           "required=$required" >> $env:GITHUB_OUTPUT
       - name: Python version
         run: py -3.12 --version

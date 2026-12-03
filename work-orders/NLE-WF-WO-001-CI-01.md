@@ -44,7 +44,7 @@ Destravar o CI de mudanças que não pertencem ao escopo de NLE-WF-WO-001 sem re
 
 ## REQUIREMENTS / ARCHITECTURE RULES
 
-1. A seleção usa `git diff --no-renames --name-only -z` entre SHAs de 40 dígitos hexadecimais; não consulta rede/serviços. O Python retorna apenas `true`/`false`; o runner do GitHub Actions grava a saída nomeada em seu arquivo `GITHUB_OUTPUT`, sem receber do CLI caminho de escrita.
+1. A seleção usa `git diff --no-renames --name-only -z` entre SHAs de 40 dígitos hexadecimais; não consulta rede/serviços. O Python retorna apenas `true`/`false`; cada runner valida esse resultado, propaga explicitamente qualquer exit code não zero e só então grava a saída nomeada em `GITHUB_OUTPUT`. O CLI não recebe caminho de escrita.
 2. Erro de diff, SHA inválido ou nome de arquivo não decodificável resulta em falha não zero, sem classificar o gate como não aplicável.
 3. O seletor mantém uma lista explícita de caminhos governados e testes para positivos e negativos. `.github/workflows/docs-validation.yml`, os smoke tests, os novos artefatos CI-01 e outros Work Orders não herdam o lock histórico NLE-WF; eles continuam sujeitos aos testes, revisões e gates próprios.
 4. `workflow verify --state pr` continua verificando origem, base, head, merge-ref, pais, árvore e Context Lock quando aplicável. Lock stale nesse fluxo continua sendo rejeitado.
@@ -73,6 +73,8 @@ Source Check confirmou `origin=https://github.com/KayzenRoot/nexlabs-pipeline.gi
 A auditoria independente do head inicial `848909ee35fd544b1dfca29c8e346f7000eb8b89` retornou **CORRECTION REQUIRED** por uma omissão média: o Work Order pai `work-orders/NLE-WF-WO-001.md` não acionava o seletor. O caminho foi adicionado à lista governada e ao teste positivo; AC-CI2 e o Context Lock desta Work Order foram atualizados. A nova auditoria e os gates remotos no head corrigido continuam **PENDING**.
 
 No head `62627c133bdb2eb0ee3ba7eabd9087599ea27836`, SonarCloud falhou a condição `C Security Rating on New Code` por tratar `--github-output` como caminho de escrita controlável. A correção remove esse argumento e a escrita de caminho do Python; o CLI retorna só o booleano e os steps do runner o encaminham para `GITHUB_OUTPUT`. Foi acrescentado teste unitário do formato de saída. Os novos testes, scanner e auditoria desse ajuste ainda precisam rodar.
+
+A auditoria independente do head `17abad045a8eb7c0dfa2a5b79bd868483751424b` encontrou um defeito HIGH no wrapper Bash: a atribuição com command substitution podia não propagar erro do seletor. O step agora sai explicitamente com o exit code em caso de falha e rejeita qualquer saída diferente de `true`/`false`; o step PowerShell também valida os dois valores. Simulações em Git for Windows Bash (`bash.exe --noprofile --norc -e -c`) e PowerShell 7 (`pwsh -NoProfile -Command`) passaram: SHA inválido encerrou em 2 sem escrever saída; o caso válido encerrou em 0 com `required=false`. CI, scanners e auditoria independente deste head atualizado continuam **PENDING**.
 
 - `python -m unittest discover -s tests -p test_workflow_ci_scope.py -v` — **PASS**, exit 0, 6 testes; inclui diff Git real em repositório temporário, casos positivos/negativos e rejeição de SHA, Git e encoding inválidos.
 - `python -m unittest discover -s tests -p test_workflow_controls.py -v` — **PASS**, exit 0, 26 testes.
