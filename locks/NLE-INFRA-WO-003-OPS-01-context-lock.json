@@ -10,7 +10,7 @@
   "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "source_pack_files": 364,
   "work_order_path": "work-orders/NLE-INFRA-WO-003-OPS-01.md",
-  "work_order_sha256": "4475bc1ae6328e9b806a10820a0d3c5ca173845795417d68f16a5f4234b713d2",
+  "work_order_sha256": "9e23bb133bc09a502db0eab7dcf06a889873781018291640abce8a7fc2922efe",
   "repo_id": "7ac0d5dbcdc1d759e9f4c24ff78c3338f33b4dc01c295168cf6fc9653bacaff1",
   "critical_source_fingerprints": {
     ".github/workflows/docs-validation.yml": {
@@ -186,6 +186,12 @@
       "git_blob_id": "f3e565850f3ea3e4625bcef9a172ee546fc25917",
       "mode": "100644",
       "type": "blob"
+    },
+    "tests/deployment/test_deploy_contract.py": {
+      "sha256": "30e79e6e108568e8ae78b07d0396a1fceb73f7bde0a03e82ed36e2d8ef9e1673",
+      "git_blob_id": "8d855450ba458a1792588c6bbcac7c30cd697752",
+      "mode": "100644",
+      "type": "blob"
     }
   },
   "external_source": {
@@ -227,14 +233,15 @@
   ],
   "candidate_scope": {
     "allowed_paths": [
-      "work-orders/NLE-INFRA-WO-003-OPS-01.md",
+      ".github/workflows/docs-validation.yml",
       "locks/NLE-INFRA-WO-003-OPS-01-context-lock.json",
-      "scripts/windows/Paperclip.Common.ps1",
       "scripts/windows/Backup-Paperclip.ps1",
+      "scripts/windows/Paperclip.Common.ps1",
+      "scripts/windows/README.md",
       "scripts/windows/Restore-Paperclip.ps1",
       "scripts/windows/Test-PaperclipRecoveryPolicy.ps1",
-      "scripts/windows/README.md",
-      ".github/workflows/docs-validation.yml"
+      "tests/deployment/test_deploy_contract.py",
+      "work-orders/NLE-INFRA-WO-003-OPS-01.md"
     ],
     "transition_artifacts": []
   }

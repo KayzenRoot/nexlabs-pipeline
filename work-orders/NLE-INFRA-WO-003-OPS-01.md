@@ -22,6 +22,7 @@ Preparar de forma revisável e fail-closed a execução local que poderá fechar
 ## SCOPE
 
 ### Fase A — permitida agora, offline
+- Atualizar a regressão estática do contrato de backup para o caminho normalizado dataPath; em falha de teste, publicar apenas código de erro sintético, sem caminho local.
 
 - Exigir prova local de criptografia completa e proteção ativa do volume de destino antes de parar o Paperclip para backup. Falha, API indisponível ou destino sem letra de unidade local aborta antes de qualquer parada.
 - Proteger o destino contra escrita acidental em raiz de volume, diretórios do Windows/Program Files, reparse points, diretórios sobrepostos a dados/segredos e pastas existentes sem ACL privada; não redefinir uma ACL existente para fazê-la passar. O alvo do restore também rejeita antepassados reparse antes de validar o volume.
@@ -55,6 +56,8 @@ Cada fase operacional requer autorização nova e delimitada, com operador, iní
 - `sources/NexLabs_Infrastructure_Plan/infra-qualification.json`, `sources/NexLabs_Infrastructure_Plan/runtime-policy.json`, `deploy/compose.yaml`, `deploy/local/compose.yaml`, `deploy/image-lock.json`.
 - `scripts/windows/README.md`, `Backup-Paperclip.ps1`, `Restore-Paperclip.ps1`, `Paperclip.Common.ps1`, `Test-PaperclipDeployment.ps1` e `.github/workflows/docs-validation.yml`.
 - Issue #12, estado e corpo vinculados ao hash no Context Lock. Evidências locais sanitizadas são referidas somente por digest; não copiar medidas do host, caminhos pessoais, valores de segredo ou conteúdo de backup para GitHub.
+
+- tests/deployment/test_deploy_contract.py — contrato estático de enumeração de arquivos de backup.
 
 ## REQUIREMENTS / ARCHITECTURE RULES
 
@@ -132,3 +135,10 @@ Estas correções fazem parte da mesma Work Order e complementam os critérios A
 | Retorno e readback após falha | simulação de start com erro ainda chama wait e health/bootstrap readback; resultado não zero | PASS local — CI e auditoria pendentes |
 | Restore honesto | exceção de reparo resulta em extração-only e código não zero; revalidação antes/depois da extração | PASS local — CI e auditoria pendentes |
 | Corrida sob a mesma identidade | limitação explícita em README/evidência; sem alegar eliminação de TOCTOU | Limitação residual, requer controle operacional |
+
+## CORRECTION DELTA — CI run 47224724733
+
+- A allowlist inclui tests/deployment/test_deploy_contract.py exclusivamente para atualizar a expectativa estática que verificava o identificador antigo DataDir; a implementação percorre dataPath após normalização segura.
+- O helper do teste PowerShell emite expected e somente um código sintético canônico actual; mensagens inesperadas são reduzidas a NON_CANONICAL_ERROR para não publicar caminhos locais.
+- A causa do resultado inesperado em live_data_overlap_rejected permanece UNKNOWN até a nova execução hospedada. Nenhuma lógica de backup/runtime foi alterada com base em conjectura.
+- Requisitos desta correção: teste Python do contrato passa; suíte PowerShell mantém 70 casos PASS e zero chamadas de runtime; CI completo passa no SHA exato; revisão independente nova aprova o mesmo SHA.

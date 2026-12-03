@@ -84,7 +84,7 @@ function Assert-PolicyError {
     } catch {
         $caught = $true
         if ($_.Exception.Message -ne $Expected) {
-            throw "RECOVERY_POLICY_WRONG_ERROR: $Name"
+            throw "RECOVERY_POLICY_WRONG_ERROR: $Name expected=$Expected actual=$(if ($_.Exception.Message -cmatch '^[A-Z0-9_:-]+$') { $_.Exception.Message } else { 'NON_CANONICAL_ERROR' })"
         }
     }
     Assert-PolicyCheck -Name $Name -Condition $caught
