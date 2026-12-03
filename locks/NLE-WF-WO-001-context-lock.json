@@ -1,22 +1,22 @@
 {
  "work_order": "NLE-WF-WO-001",
- "delta": "NLE-WF-WO-001/INT-PF-01/CP-01",
+ "delta": "NLE-WF-WO-001/CP-RECONCILE-001",
  "status": "CANDIDATE_CHECKPOINT_PROMOTION",
- "base_sha": "6a966e8a47a5d4f811f7b3cd90d51c3c680f0512",
- "base_tree_sha": "18be891674cafe22fa147a9f40023c8c77998f28",
- "head_at_context_capture": "6a966e8a47a5d4f811f7b3cd90d51c3c680f0512",
- "head_note": "CD-06.3 was squash-integrated at main 6a966e8; this successor anchors that exact main Context Lock and proposes CP-01 for docs/Backlog.md and docs/Checkpoint.md only. No checkpoint promotion or parent Work Order completion is claimed.",
+ "base_sha": "d41f4b039351437acd6583a3b117e0914815dd4b",
+ "base_tree_sha": "4873478cb9d49e5450adb6683257319f1bb94b5b",
+ "head_at_context_capture": "d41f4b039351437acd6583a3b117e0914815dd4b",
+ "head_note": "CP-01 promotion was verified after PR #20 squash/read-back. This successor only reconciles canonical Backlog and Checkpoint status from base d41f4b039351437acd6583a3b117e0914815dd4b; its own exact-SHA gates, independent audit, authorization and post-squash verification remain separate.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
-  "docs/Checkpoint.md": "dc4a0993cd43f29bbafd239e2a57b58527c93539",
+  "docs/Checkpoint.md": "286abfe3dbed8e2ac30bc26cbe6f1df9cb85f8b8",
   "docs/Decisions-Ledger.md": "df7c47def352a4fd3151e156d43007325209817d",
   "docs/Scope.md": "9dc00ca1509728f2d6812daeceaaee2d1db2a2a5",
   "docs/Definition-of-Done.md": "c3ee3206e1d456045202339616512a0386d00f33",
   "docs/Architecture.md": "6b22865933fa7a3c81ec913dacf96137237cae85",
   "docs/Requirements.md": "ea8512ff62cbd0b849d3b19a15462f9f6f764901",
   "docs/Security.md": "c09eaab28274f32e1cf7b5ca30446b1aefd79466",
-  "docs/Backlog.md": "431c4bb766b6579b90bfe6442a17c37479a7ab1a",
+  "docs/Backlog.md": "3a00dcd18e1ea1d6d531f2a03fbcaeefef322e9d",
   "docs/decisions-index.json": "3112cdd0766e5fca7c7a12d7327a84eee4358fae",
   "locks/source-lock.json": "86bff14a49f366b524874f9ff1915372fa743756",
   "sources/NexLabs_Workflows/README.md": "1eac85137008c6581766461563bbac09e538c94d",
@@ -35,14 +35,14 @@
   ".github/workflows/docs-validation.yml": "bf71752af3d9ba3dd86b7cd599cd639598751f1b"
  },
  "canonical_fingerprints_sha256": {
-  "docs/Checkpoint.md": "1ef15750dbc60221b0ccb76ff8d44c07ea9c98afdbf225f877eabd10818d2da0",
+  "docs/Checkpoint.md": "75bb5c2bb7317cee8f44b710e39797ad48a02dde415fb760c90ec8941d7b8ebf",
   "docs/Decisions-Ledger.md": "b48376ca6f5b7f20263153d4d9af094010e589545ee32deda1037a755438f204",
   "docs/Scope.md": "e3ac2829657b98802fd902e64ad5628fe4529eadaeda66673d956f472a7bb877",
   "docs/Definition-of-Done.md": "41e9951e58ae8e05e080deab23c5f93db4988b4e621557a95b4d562b3d940780",
   "docs/Architecture.md": "9fc38e604e1d837fa8649a0fafdcb677801d5336925111940c2dad29c140fa3c",
   "docs/Requirements.md": "8e4c5484e9b172fae22ea460af484fcb7fd1fab8f3b7e96779087361629fdcfb",
   "docs/Security.md": "4143b8fc92d4dbe916cec2a1376a7be09f396c50fe582740674578c6c889bd94",
-  "docs/Backlog.md": "1bf05b7eb14c49bf90363229cf3897e2878a7c7473bc346d996a0473770ee9e4",
+  "docs/Backlog.md": "209fe15756cbd31c2c09d0a27b9b260832fda154e7e17ff4936593f06f257fec",
   "docs/decisions-index.json": "8d6d91d279053149961bd4e1a6af6935d61e5430dcd614f3497360eb9c4b64ff",
   "locks/source-lock.json": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "sources/NexLabs_Workflows/README.md": "802abc487c06f87022f1b17d303a0902d373d2cf0c78139d29ce33708118cb18",
@@ -183,10 +183,11 @@
   "cp01_previous_head": "6b80e62f213ab2ee65f5796cd42c2f4567092db1",
   "cp01_previous_run_id": 46992534959,
   "cp01_previous_run_result": "FAILURE on the superseded CP-01 head: docs-validation 25 failures and security-windows 4 failures; issue #18 diagnosed PR fixture baseline and strict-mode CLI calls. CD-06.3 integrated their correction; this historical run does not qualify the reanchored candidate.",
-  "cp01_current_candidate_gate_snapshot": "PENDING at Context Lock capture. Read live exact-SHA GitHub checks, ECC comment and independent review on PR #20; do not update this lock after the final candidate SHA is reviewed."
+  "cp01_current_candidate_gate_snapshot": "Historical snapshot from the CP-01 candidate before its gates completed; superseded by the exact results recorded in docs/Checkpoint.md and PR #20. This text is not a pending gate for CP-01.",
+  "cp_reconcile_001_gate_snapshot": "PENDING at Context Lock capture. Read mutable checks and review evidence on the exact CP-RECONCILE-001 candidate SHA; do not refresh this lock after review."
  },
- "independent_audit": "CD-06.3 independent HIGH_ASSURANCE review APPROVED on 84e9aefa93e5c2eb8eab9215bb77e05d716489a9; CP-01 independent review must be read live on the final PR #20 candidate SHA. Do not refresh this lock after the exact-SHA gates and review.",
- "verdict": "CP01_CANDIDATE_PENDING_EXACT_SHA_GATES_AND_POST_SQUASH_READBACK",
+ "independent_audit": "CP-01 candidate b8fef88529281fb5bcd5961f275bca25a615a037 was independently APPROVED with no findings. The current CP-RECONCILE-001 candidate still requires a new exact-SHA independent audit.",
+ "verdict": "CP01_PROMOTED_CANONICAL_RECONCILIATION_CANDIDATE",
  "scope_lock": {
   "mode": "OFFLINE_CONTRACT_ONLY",
   "additional_spend_usd": 0,
@@ -199,17 +200,18 @@
   "model_calls": false
  },
  "blockers": [
-  "Read live exact-head docs-validation, security-windows, SonarCloud, Socket Pull Request Alerts and Socket Project Report before any CP-01 merge.",
-  "Require ECC Tools / Security Evidence enforce-mode PASS comment bound to the exact CP-01 candidate SHA.",
-  "Require independent HIGH_ASSURANCE review of the exact CP-01 candidate SHA with no unresolved HIGH/CRITICAL correction.",
-  "Resolve CP-01 review conversations and re-read main plus repository rules immediately before any normal squash.",
-  "After squash, verify exact main read-back with verify-checkpoint using the historical lock and exact allowlist; no promotion claim before PASS."
+  "Read exact-head docs-validation, security-windows, SonarCloud and both Socket checks for the CP-RECONCILE-001 candidate.",
+  "Require ECC Tools / Security Evidence enforce PASS on the exact reconciliation candidate SHA.",
+  "Require independent HIGH_ASSURANCE review of the exact reconciliation candidate and resolve all review threads.",
+  "Re-read main and repository rules before merge; obtain direct owner authorization for this separate merge and do not use bypass.",
+  "After any authorized squash, verify main read-back with verify-checkpoint using the historical lock anchored at this candidate base and exact allowlist.",
+  "Keep NLE-WF-WO-001 open and NLE-INFRA-WO-003 gated until the parent Work Order full DoD is approved."
  ],
  "external_gate_evidence": {
-  "authority": "Live GitHub PR #20 checks, ECC Security Evidence comment, review threads and independent audit for the exact CP-01 candidate SHA; current main and repository rules at integration time.",
-  "policy": "PR merge-ref validation is structural only. Read all mutable external outcomes on the final CP-01 candidate SHA immediately before normal protected squash. After squash, read back main and run verify-checkpoint against the historical lock anchored at base_sha and the exact allowlist. Do not copy mutable outcomes into this lock after read-back."
+  "authority": "CP-01 was authorized and integrated through PR #20. This separate CP-RECONCILE-001 PR has its own owner authorization and exact-SHA gates.",
+  "policy": "This delta records the completed CP-01 promotion in canonical docs only. Keep external outcomes in PR evidence; do not update the candidate Context Lock after its final SHA review. Any merge must use current main protections with no bypass, followed by exact main read-back and verify-checkpoint."
  },
- "next_action": "CP-01 has been reanchored after CD-06.3. Keep PR #20 separate and in draft while exact-head Actions, SonarCloud, Socket, ECC enforce evidence, independent HIGH_ASSURANCE review and conversation resolution are completed. Re-read main and rules before any normal squash; after the squash, read back main and run verify-checkpoint with the exact historical lock and allowlist. Do not declare the parent Work Order complete before its full DoD is approved.",
+ "next_action": "Complete the separate CP-RECONCILE-001 documentation PR for the verified CP-01 promotion. Keep the parent Work Order open; do not start NLE-INFRA-WO-003 or activate runtime, agents, workflows, VPS, deploy or spend.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
@@ -321,7 +323,7 @@
  ],
  "checkpoint_promotion": {
   "schema": "nle-wf-checkpoint-promotion-candidate.v1",
-  "base_sha": "6a966e8a47a5d4f811f7b3cd90d51c3c680f0512",
+  "base_sha": "d41f4b039351437acd6583a3b117e0914815dd4b",
   "paths": [
    "docs/Backlog.md",
    "docs/Checkpoint.md"
@@ -329,10 +331,10 @@
   "anchor": {
    "schema": "nle-wf-historical-anchor.v1",
    "work_order": "NLE-WF-WO-001",
-   "commit": "6a966e8a47a5d4f811f7b3cd90d51c3c680f0512",
+   "commit": "d41f4b039351437acd6583a3b117e0914815dd4b",
    "path": "locks/NLE-WF-WO-001-context-lock.json",
-   "sha256": "dd20b3b6d938da8a822add1f7070a03e1df631d4c55aa55041f3260e40d53dc0",
-   "git_blob_id": "63ee5c3d3b2d658aefb82fe1784d7938cbd1e228"
+   "sha256": "21dd80a591d33801fd28d59c62c678dc8691a648d8bc9b36dde16d0ca462fc65",
+   "git_blob_id": "8005c68915b6d1eabf9cd95de75a01574c44a2fd"
   }
  }
 }
