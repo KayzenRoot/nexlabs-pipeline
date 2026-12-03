@@ -121,7 +121,7 @@
   },
   "external_source": {
     "issue": 12,
-    "title": "NLE-INFRA-WO-003 Â· Provar recuperaÃ§Ã£o do Paperclip e capacidade do Windows",
+    "title": "NLE-INFRA-WO-003 · Provar recuperação do Paperclip e capacidade do Windows",
     "state": "OPEN",
     "url": "https://github.com/KayzenRoot/nexlabs-pipeline/issues/12",
     "body_sha256": "213b837ac948f6f3b9e38f83ddcabc41d19c0ffa89e56f735848bef70fe7ba1b"
