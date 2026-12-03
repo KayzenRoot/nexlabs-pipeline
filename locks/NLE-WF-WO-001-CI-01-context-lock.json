@@ -9,7 +9,7 @@
   "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "source_pack_files": 364,
   "work_order_path": "work-orders/NLE-WF-WO-001-CI-01.md",
-  "work_order_sha256": "6b77efbef72bf562f3bfc0c766e3b1438528a5b69b37670f6793c133b723e379",
+  "work_order_sha256": "e4d7f47b4516bc1507893835a81c383ebd6337340632903761171de9b358352f",
   "allowed_paths": [
     ".github/workflows/docs-validation.yml",
     "locks/NLE-WF-WO-001-CI-01-context-lock.json",

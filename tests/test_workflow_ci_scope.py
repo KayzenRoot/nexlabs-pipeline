@@ -20,6 +20,7 @@ class WorkflowCiScopeTests(unittest.TestCase):
             "docs/Checkpoint.md",
             "security/authorization.py",
             "registry/core.py",
+            "work-orders/NLE-WF-WO-001.md",
         ):
             with self.subTest(path=path):
                 self.assertTrue(requires_context_gate([path]))

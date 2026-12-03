@@ -24,6 +24,7 @@ _EXACT_CONTEXT_PATHS = frozenset({
     "locks/source-lock.json",
     "registry/core.py",
     "scripts/validate_sources.py",
+    "work-orders/NLE-WF-WO-001.md",
 })
 _CONTEXT_PREFIXES = ("security/", "sources/", "workflow/")
 

@@ -59,7 +59,7 @@ Somente CI, testes sintéticos e documentos de escopo; custo adicional `US$0`. N
 ## ACCEPTANCE CRITERIA
 
 - **AC-CI1 — Source Check e Context Lock:** origin, `main`, base/tree, fingerprints de fontes e allowlist correspondem à captura; alteração fora da allowlist reprova.
-- **AC-CI2 — Seleção do gate:** caminhos runtime, fontes, segurança, Source Lock e documentos canônicos governados selecionam o gate; CI genérico, smoke tests e outro Work Order não selecionam o lock NLE-WF histórico.
+- **AC-CI2 — Seleção do gate:** caminhos runtime, fontes, segurança, Source Lock, Work Order pai NLE-WF e documentos canônicos governados selecionam o gate; CI genérico, smoke tests e Work Orders de outros escopos não selecionam o lock NLE-WF histórico.
 - **AC-CI3 — Falha fechada:** SHA inválido, `git diff` malsucedido e saída com encoding inválido retornam erro e não escrevem `required=false`.
 - **AC-CI4 — Smoke CLI:** os quatro comandos passam com ambos os SHAs de evento presentes no ambiente; apenas a consulta ao Context Lock é isolada no smoke, e o Source Lock continua validado.
 - **AC-CI5 — Regressão de segurança:** os testes sintéticos de estado PR continuam passando e o caso de base stale continua rejeitando com `CONTEXT_LOCK_MAIN_STALE`.
@@ -68,7 +68,9 @@ Somente CI, testes sintéticos e documentos de escopo; custo adicional `US$0`. N
 
 ## EXECUTION EVIDENCE — local, 2026-12-03
 
-Source Check confirmou `origin=https://github.com/KayzenRoot/nexlabs-pipeline.git`, `main=origin/main=d9c0bb814ac852d9f765d90496838ec9700a7e16` e árvore `179f28366133651f6fde4075c835243d8c6e1d36`. O Context Lock contém 15 fingerprints críticos, o hash atual deste Work Order e os seis caminhos permitidos. A classificação real em repositório Git sintético retornou `false` para arquivo de outro Work Order e `true` para `workflow/__main__.py`.
+Source Check confirmou `origin=https://github.com/KayzenRoot/nexlabs-pipeline.git`, `main=origin/main=d9c0bb814ac852d9f765d90496838ec9700a7e16` e árvore `179f28366133651f6fde4075c835243d8c6e1d36`. O Context Lock contém 15 fingerprints críticos, o hash atual deste Work Order e os seis caminhos permitidos. A classificação real em repositório Git sintético retornou `false` para arquivo de outro Work Order e `true` para `workflow/__main__.py` e `work-orders/NLE-WF-WO-001.md`.
+
+A auditoria independente do head inicial `848909ee35fd544b1dfca29c8e346f7000eb8b89` retornou **CORRECTION REQUIRED** por uma omissão média: o Work Order pai `work-orders/NLE-WF-WO-001.md` não acionava o seletor. O caminho foi adicionado à lista governada e ao teste positivo; AC-CI2 e o Context Lock desta Work Order foram atualizados. A nova auditoria e os gates remotos no head corrigido continuam **PENDING**.
 
 - `python -m unittest discover -s tests -p test_workflow_ci_scope.py -v` — **PASS**, exit 0, 5 testes; inclui diff Git real em repositório temporário, casos positivos/negativos e rejeição de SHA, Git e encoding inválidos.
 - `python -m unittest discover -s tests -p test_workflow_controls.py -v` — **PASS**, exit 0, 26 testes.
