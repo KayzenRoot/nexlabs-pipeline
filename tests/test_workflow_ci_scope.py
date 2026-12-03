@@ -4,10 +4,12 @@ from __future__ import annotations
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.workflow_ci_scope import git_changed_paths, requires_context_gate
+from scripts.workflow_ci_scope import git_changed_paths, main, requires_context_gate
 
 
 class WorkflowCiScopeTests(unittest.TestCase):
@@ -44,6 +46,13 @@ class WorkflowCiScopeTests(unittest.TestCase):
         self.assertTrue(requires_context_gate([
             "scripts/windows/Backup-Paperclip.ps1", "workflow/ledger.py"
         ]))
+
+    def test_cli_outputs_only_boolean_for_runner_output_assignment(self):
+        output = StringIO()
+        with patch("scripts.workflow_ci_scope.git_changed_paths",
+                   return_value=["docs/Scope.md"]), redirect_stdout(output):
+            self.assertEqual(main(["--base", "a" * 40, "--head", "b" * 40]), 0)
+        self.assertEqual(output.getvalue(), "true\n")
 
     def test_git_diff_rejects_invalid_sha_and_git_failure(self):
         with self.assertRaisesRegex(ValueError, "WORKFLOW_SCOPE_SHA_INVALID"):

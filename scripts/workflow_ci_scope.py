@@ -61,18 +61,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
-    parser.add_argument("--github-output")
     args = parser.parse_args(argv)
     try:
         required = requires_context_gate(git_changed_paths(args.base, args.head))
         value = "true" if required else "false"
-        if args.github_output:
-            with Path(args.github_output).open("a", encoding="utf-8", newline="\n") as output:
-                output.write(f"required={value}\n")
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"WORKFLOW_SCOPE_SELECTION_FAILED:{exc}", file=sys.stderr)
         return 2
-    print(f"WORKFLOW_CONTEXT_GATE_REQUIRED={value}")
+    print(value)
     return 0
 
 

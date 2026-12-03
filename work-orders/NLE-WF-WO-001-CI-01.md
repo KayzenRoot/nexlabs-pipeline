@@ -44,7 +44,7 @@ Destravar o CI de mudanças que não pertencem ao escopo de NLE-WF-WO-001 sem re
 
 ## REQUIREMENTS / ARCHITECTURE RULES
 
-1. A seleção usa `git diff --no-renames --name-only -z` entre SHAs de 40 dígitos hexadecimais; não usa shell para montar comandos nem consulta rede/serviços.
+1. A seleção usa `git diff --no-renames --name-only -z` entre SHAs de 40 dígitos hexadecimais; não consulta rede/serviços. O Python retorna apenas `true`/`false`; o runner do GitHub Actions grava a saída nomeada em seu arquivo `GITHUB_OUTPUT`, sem receber do CLI caminho de escrita.
 2. Erro de diff, SHA inválido ou nome de arquivo não decodificável resulta em falha não zero, sem classificar o gate como não aplicável.
 3. O seletor mantém uma lista explícita de caminhos governados e testes para positivos e negativos. `.github/workflows/docs-validation.yml`, os smoke tests, os novos artefatos CI-01 e outros Work Orders não herdam o lock histórico NLE-WF; eles continuam sujeitos aos testes, revisões e gates próprios.
 4. `workflow verify --state pr` continua verificando origem, base, head, merge-ref, pais, árvore e Context Lock quando aplicável. Lock stale nesse fluxo continua sendo rejeitado.
@@ -72,11 +72,13 @@ Source Check confirmou `origin=https://github.com/KayzenRoot/nexlabs-pipeline.gi
 
 A auditoria independente do head inicial `848909ee35fd544b1dfca29c8e346f7000eb8b89` retornou **CORRECTION REQUIRED** por uma omissão média: o Work Order pai `work-orders/NLE-WF-WO-001.md` não acionava o seletor. O caminho foi adicionado à lista governada e ao teste positivo; AC-CI2 e o Context Lock desta Work Order foram atualizados. A nova auditoria e os gates remotos no head corrigido continuam **PENDING**.
 
-- `python -m unittest discover -s tests -p test_workflow_ci_scope.py -v` — **PASS**, exit 0, 5 testes; inclui diff Git real em repositório temporário, casos positivos/negativos e rejeição de SHA, Git e encoding inválidos.
+No head `62627c133bdb2eb0ee3ba7eabd9087599ea27836`, SonarCloud falhou a condição `C Security Rating on New Code` por tratar `--github-output` como caminho de escrita controlável. A correção remove esse argumento e a escrita de caminho do Python; o CLI retorna só o booleano e os steps do runner o encaminham para `GITHUB_OUTPUT`. Foi acrescentado teste unitário do formato de saída. Os novos testes, scanner e auditoria desse ajuste ainda precisam rodar.
+
+- `python -m unittest discover -s tests -p test_workflow_ci_scope.py -v` — **PASS**, exit 0, 6 testes; inclui diff Git real em repositório temporário, casos positivos/negativos e rejeição de SHA, Git e encoding inválidos.
 - `python -m unittest discover -s tests -p test_workflow_controls.py -v` — **PASS**, exit 0, 26 testes.
 - O mesmo teste de controles foi repetido com `NLE_WORKFLOW_PR_HEAD_SHA` e `NLE_WORKFLOW_PR_MERGE_SHA` definidos para valores sintéticos — **PASS**, exit 0, 26 testes; Source Lock validado e os smoke tests não inferiram `--state pr`.
 - `python -m unittest discover -s tests -p test_workflow_adversarial.py -k candidate_gate_strict -v` — **PASS**, exit 0, 1 teste; `CONTEXT_LOCK_MAIN_STALE` continua sendo rejeitado.
-- `python scripts/workflow_ci_scope.py --base d9c0bb814ac852d9f765d90496838ec9700a7e16 --head d9c0bb814ac852d9f765d90496838ec9700a7e16` — exit 0; `WORKFLOW_CONTEXT_GATE_REQUIRED=false` para diff vazio.
+- `python scripts/workflow_ci_scope.py --base d9c0bb814ac852d9f765d90496838ec9700a7e16 --head d9c0bb814ac852d9f765d90496838ec9700a7e16` — exit 0; imprime apenas `false` para diff vazio.
 - `python -m compileall -q scripts/workflow_ci_scope.py tests/test_workflow_ci_scope.py tests/test_workflow_controls.py` e `git diff --check` — **PASS**, exit 0.
 - `python -m unittest discover -s tests -v` — execução local interrompida após o teste `candidate_gate_strict` passar, durante a suíte adversarial lenta; exit 1 por interrupção. Resultado completo é **NOT_RUN**, não PASS; o CI remoto integral continua obrigatório.
 - GitHub Actions, scanners no head desta PR e revisão independente — **PENDING**.

@@ -30,11 +30,11 @@ jobs:
           fetch-depth: 0
       - name: Select NLE-WF Context Lock gate
         id: workflow-context
-        run: >-
-          python3 scripts/workflow_ci_scope.py
-          --base "$NLE_WORKFLOW_PR_BASE_SHA"
-          --head "$NLE_WORKFLOW_PR_HEAD_SHA"
-          --github-output "$GITHUB_OUTPUT"
+        run: |
+          required=$(python3 scripts/workflow_ci_scope.py \
+            --base "$NLE_WORKFLOW_PR_BASE_SHA" \
+            --head "$NLE_WORKFLOW_PR_HEAD_SHA")
+          printf 'required=%s\n' "$required" >> "$GITHUB_OUTPUT"
       - name: Python version
         run: python3 --version
       - name: Validate Source Pack
@@ -76,11 +76,10 @@ jobs:
       - name: Select NLE-WF Context Lock gate
         id: workflow-context
         shell: pwsh
-        run: >-
-          py -3.12 scripts/workflow_ci_scope.py
-          --base $env:NLE_WORKFLOW_PR_BASE_SHA
-          --head $env:NLE_WORKFLOW_PR_HEAD_SHA
-          --github-output $env:GITHUB_OUTPUT
+        run: |
+          $required = py -3.12 scripts/workflow_ci_scope.py --base $env:NLE_WORKFLOW_PR_BASE_SHA --head $env:NLE_WORKFLOW_PR_HEAD_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "required=$required" >> $env:GITHUB_OUTPUT
       - name: Python version
         run: py -3.12 --version
       - name: Run security controls on Windows
