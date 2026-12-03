@@ -9,7 +9,7 @@
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
-  "docs/Checkpoint.md": "c4a0a0713b2022dcb7b66e4f4382cc28d5b3d6df",
+  "docs/Checkpoint.md": "9893041135b87d4841bcbea34d6aad35048fcbce",
   "docs/Decisions-Ledger.md": "df7c47def352a4fd3151e156d43007325209817d",
   "docs/Scope.md": "9dc00ca1509728f2d6812daeceaaee2d1db2a2a5",
   "docs/Definition-of-Done.md": "c3ee3206e1d456045202339616512a0386d00f33",
@@ -35,7 +35,7 @@
   ".github/workflows/docs-validation.yml": "bf71752af3d9ba3dd86b7cd599cd639598751f1b"
  },
  "canonical_fingerprints_sha256": {
-  "docs/Checkpoint.md": "6feffd55e89349ad1bd5bdba2edef302e21b9901f4d67f918d33c96e0b10d31e",
+  "docs/Checkpoint.md": "54ddd29a1e4f3de5f73fedeb0fb952081f05d6e96534f9841b40ea21cc3d4cc1",
   "docs/Decisions-Ledger.md": "b48376ca6f5b7f20263153d4d9af094010e589545ee32deda1037a755438f204",
   "docs/Scope.md": "e3ac2829657b98802fd902e64ad5628fe4529eadaeda66673d956f472a7bb877",
   "docs/Definition-of-Done.md": "41e9951e58ae8e05e080deab23c5f93db4988b4e621557a95b4d562b3d940780",
@@ -115,7 +115,7 @@
  "fingerprint_status": "SUCCESSOR_REANCHORED_TO_CC028636; SOURCE_LOCK_AND_364_SOURCE_PACK_PRESERVED; 22_IMPLEMENTATION_FINGERPRINTS_PRESERVED; ONLY_TWO_PROMOTION_DOCS_UPDATED",
  "tests": {
   "full_windows": "PASS on exact PR #23 head 993c2b3a24c995683101f1d7c222a6d80935f238, Actions run 47048269972; exact CI for this checkpoint candidate remains pending.",
-  "workflow_verify": "Post-squash workflow verify on cc028636248d918aeb6b28294136276c7a678dd2 exposed CONTEXT_LOCK_CODE_HEAD_NOT_ANCESTOR for captured head bdd3079; this successor captures cc028636 and must pass exact-candidate and post-squash verification.",
+  "workflow_verify": "The ordinary workflow verify on pre-promotion main cc028636248d918aeb6b28294136276c7a678dd2 exposed CONTEXT_LOCK_CODE_HEAD_NOT_ANCESTOR for captured head bdd3079. This successor captures cc028636. On this canonical promotion candidate strict workflow verify is expected to reject the docs-versus-base delta; the exact merge-ref gate is workflow verify --state pr and the post-squash promotion gate is verify-checkpoint.",
   "compile": "PASS on exact PR #23 head 993c2b3a24c995683101f1d7c222a6d80935f238, Actions run 47048269972; this checkpoint candidate requires its own exact CI.",
   "c12": "PASS on exact PR #23 head 993c2b3a24c995683101f1d7c222a6d80935f238, Actions run 47048269972; this checkpoint candidate requires its own exact CI.",
   "dry_run": "PASS on exact PR #23 head 993c2b3a24c995683101f1d7c222a6d80935f238 with zero runtime effects and US$0, Actions run 47048269972; this candidate's exact CI is pending.",
@@ -205,14 +205,14 @@
   "Run exact-head Linux/Windows CI, SonarCloud, Socket Alerts/Project, and ECC enforce for this checkpoint candidate.",
   "Require independent HIGH_ASSURANCE audit of this exact candidate SHA and resolve all review threads.",
   "Immediately before integration, re-read origin/main and GitHub protection; use normal protected squash only, with no bypass.",
-  "After integration, require workflow verify and verify-checkpoint read-back on the exact main SHA before closing issue #18 or advancing NLE-INFRA-WO-003."
+  "After integration, require verify-checkpoint read-back on the exact main SHA before closing issue #18 or advancing NLE-INFRA-WO-003."
  ],
  "external_gate_evidence": {
   "authority": "Owner granted continuing squash-merge authorization for this repository only, conditioned on exact-SHA audit, green CI, current base and GitHub rules; no bypass.",
   "policy": "This PR reconciles the Work Order evidence and Context Lock only. Main branch rules, Source Pack, implementation and runtime remain unchanged. PR merges/checkpoints remain distinct; post-squash read-back is mandatory.",
-  "post_squash_verify": "PR #23 main read-back cc028636248d918aeb6b28294136276c7a678dd2 failed workflow verify with CONTEXT_LOCK_CODE_HEAD_NOT_ANCESTOR; successor Context Lock sets head_at_context_capture to this exact base, and both workflow verify and verify-checkpoint must pass after promotion."
+  "post_squash_verify": "PR #23 main read-back cc028636248d918aeb6b28294136276c7a678dd2 exposed CONTEXT_LOCK_CODE_HEAD_NOT_ANCESTOR in strict workflow verify for captured head bdd3079. This successor captures code head at cc028636. Because the checkpoint candidate intentionally changes canonical docs, its merge-ref gate is workflow verify --state pr and post-squash promotion read-back is verify-checkpoint; the next ordinary Work Order requires a fresh lock anchored to promoted main."
  },
- "next_action": "Validate and independently audit the exact CP-RECONCILE-001 checkpoint candidate; merge only through protected squash after gates pass; then require workflow verify and verify-checkpoint on main before closing issue #18 or preparing NLE-INFRA-WO-003 offline.",
+ "next_action": "Validate the exact CP-RECONCILE-001 candidate through workflow verify --state pr and all required gates; independently audit and merge only through protected squash; then require verify-checkpoint on main before closing issue #18 or preparing NLE-INFRA-WO-003 offline.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
