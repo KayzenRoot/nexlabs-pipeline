@@ -1,11 +1,11 @@
 {
  "work_order": "NLE-WF-WO-001",
- "delta": "NLE-WF-WO-001/CP-RECONCILE-001",
- "status": "CANDIDATE_CHECKPOINT_PROMOTION",
- "base_sha": "d41f4b039351437acd6583a3b117e0914815dd4b",
- "base_tree_sha": "4873478cb9d49e5450adb6683257319f1bb94b5b",
- "head_at_context_capture": "d41f4b039351437acd6583a3b117e0914815dd4b",
- "head_note": "CP-01 promotion was verified after PR #20 squash/read-back. This successor only reconciles canonical Backlog and Checkpoint status from base d41f4b039351437acd6583a3b117e0914815dd4b; its own exact-SHA gates, independent audit, authorization and post-squash verification remain separate.",
+ "delta": "NLE-WF-WO-001/FINAL-DOD-RECONCILE-001",
+ "status": "CANDIDATE_FINAL_DOD_RECORD_RECONCILIATION",
+ "base_sha": "5395fcec08bce199ddfd4b60cfd0e4bee4fdaf3b",
+ "base_tree_sha": "14dfe8d72475b5b9313d69f3452101ee384a993f",
+ "head_at_context_capture": "bdd3079def5c787abdbf0d5d142af10c2e7615f8",
+ "head_note": "Final DoD matrix in work-orders/NLE-WF-WO-001.md was captured at bdd3079def5c787abdbf0d5d142af10c2e7615f8; implementation code is unchanged from base 5395fcec08bce199ddfd4b60cfd0e4bee4fdaf3b. This is an ordinary PR candidate lock. The canonical Backlog/Checkpoint delta remains separate and must be re-anchored after this PR integrates.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
@@ -75,7 +75,7 @@
   "workflow/schemas/command-v1.json": "bf7709bcd6150a546c903509bc7bb3e85773db55",
   "tests/test_workflow_controls.py": "2ae4a2e9ec43ea0bddf584333a354a67e1c020a9",
   "tests/test_workflow_adversarial.py": "5324c4a3b33020dee8388da7cb3076105224e4a5",
-  "work-orders/NLE-WF-WO-001.md": "04ec881f12ebddb12b58f233706afb904ca21844",
+  "work-orders/NLE-WF-WO-001.md": "0b39725ab3d492c389888f123d7dab3692ca663f",
   ".github/workflows/docs-validation.yml": "bf71752af3d9ba3dd86b7cd599cd639598751f1b",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "09f6efe250432f93b5503c6dddb9ad210a57146f",
   "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "bb724c92ab9c6a936940d82ef0c6d662b43e6b0d",
@@ -99,7 +99,7 @@
   "workflow/schemas/command-v1.json": "93506be469ebe9017362839f8cbc7adb050560f89bb07cad9586415bb2a1db06",
   "tests/test_workflow_controls.py": "28419863f7cf5dfd9de10212c38540b21c93b3a17d69d184d630c0919e73ecc9",
   "tests/test_workflow_adversarial.py": "4a40f51fc6f97662a76322a5f5854b75c666a720c9e6e34ae492e94ecbb7c694",
-  "work-orders/NLE-WF-WO-001.md": "3820607daf3048b6a31b273e81fbe27e28d654af1c5e6319d44612c41eb4beb0",
+  "work-orders/NLE-WF-WO-001.md": "b18acc36185d32be5acd82b4dc6fd5e2e15c5a86c3df41000dac8303558ab8ca",
   ".github/workflows/docs-validation.yml": "d6db2a653c034dab265fb8ac797e1480a00e13baabb8b6a3a1e46294e4e57752",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "37d804981e98ffcca94095d78f5d6e0febd6f11b894e8e2800a01b31431ab16d",
   "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "9f0ce1de8b01fd1ce31bd6951294a891412bf8a4c782389fadc7aded9454de73",
@@ -112,20 +112,20 @@
   "canonical_base": 24,
   "implementation_cd06": 22
  },
- "fingerprint_status": "SUCCESSOR_CANONICAL_FINGERPRINTS_UPDATED_ONLY_FOR_CP01_ALLOWLIST; IMPLEMENTATION_AND_SOURCE_LOCK_PRESERVED_FROM_HISTORICAL_MAIN_LOCK",
+ "fingerprint_status": "RECALCULATED_FROM_LIVE_MAIN_5395FCEC_AND_FINAL_EVIDENCE_HEAD; SOURCE_LOCK_AND_364_SOURCE_PACK_PRESERVED",
  "tests": {
-  "full_windows": "PASS on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00; run 46975053376 security-windows SUCCESS; rerun required after this evidence refresh",
-  "workflow_verify": "PASS locally on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00; run 46975053376 docs-validation SUCCESS; rerun required after this evidence refresh",
-  "compile": "PASS locally on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00; run 46975053376 docs-validation SUCCESS; rerun required after this evidence refresh",
-  "c12": "PASS locally on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00; run 46975053376 docs-validation SUCCESS; rerun required after this evidence refresh",
-  "dry_run": "PASS locally on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00; run 46975053376 docs-validation SUCCESS; rerun required after this evidence refresh",
+  "full_windows": "Historical local snapshot on 0baf88f330985d1623312e361d5fde421e42fa00, run 46975053376; later exact PR #22 candidate a633708303f4f5de32c1d8730af9277576784006 passed Actions run 47020815543.",
+  "workflow_verify": "Historical local snapshot on 0baf88f330985d1623312e361d5fde421e42fa00, run 46975053376; later exact PR #22 candidate and checkpoint read-back evidence are recorded in the Work Order final matrix.",
+  "compile": "Historical local snapshot on 0baf88f330985d1623312e361d5fde421e42fa00, run 46975053376; later PR #22 synthetic merge-ref matrix passed 4/4 on candidate a633708303f4f5de32c1d8730af9277576784006.",
+  "c12": "Historical local snapshot on 0baf88f330985d1623312e361d5fde421e42fa00, run 46975053376; later PR #22 synthetic merge-ref matrix passed 4/4 on candidate a633708303f4f5de32c1d8730af9277576784006.",
+  "dry_run": "Historical local snapshot on 0baf88f330985d1623312e361d5fde421e42fa00; later PR #22 synthetic merge-ref matrix passed 4/4 on candidate a633708303f4f5de32c1d8730af9277576784006 with zero effects/spend.",
   "source_validator": "7/7 groups PASS; 364 locked sources preserved",
   "registry": "PASS; 105 agents, 92 packages, 1110 assignments, 1071 competencies, 0 runtime writes",
-  "security_verify": "PASS locally on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00; default deny, offline, secrets opaque",
-  "security_scan": "PASS deterministic local scan on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00: 498 files, 0 findings; no exact-SHA ECC evidence surfaced, so ECC remains PENDING",
+  "security_verify": "Historical local PASS on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00; current exact CI evidence is the #22 run recorded in the Work Order matrix.",
+  "security_scan": "Historical local scan on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00: 498 files, 0 findings. Exact candidate ECC evidence later passed on #22 head a633708303f4f5de32c1d8730af9277576784006 (comment 7365620356).",
   "context_lock_drift_regression": "PASS; committed drift and unrelated SHA rejected",
   "context_lock_cli_matrix": "PASS; 12/12 combinations after CD-05",
-  "context_lock_checkpoint_history": "PASS local CD-06.2 checkpoint lifecycle regression on code head 44e424a; exact lock-refresh CLI read-back pending",
+  "context_lock_checkpoint_history": "Historical local lifecycle regression; PR #22 merge-ref preflight and post-squash verify-checkpoint passed at candidate a633708303f4f5de32c1d8730af9277576784006 and integrated SHA 5395fcec08bce199ddfd4b60cfd0e4bee4fdaf3b.",
   "local_full_suite": "CD-06.2 focused local methods 5/5 PASS on code head 44e424a; GitHub Linux and Windows run 46975053376 passed on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00",
   "pr_state_targeted": "PASS on code head 44e424acaba82c743e3477327e4985293bb1537a: 5 focused methods; exact GitHub docs-validation and security-windows checks passed on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00",
   "pr_state_inherited_promotion": "PASS: unchanged manifest inherited from base follows strict ordinary candidate path",
@@ -165,11 +165,11 @@
   "previous_approved_head": "212e6eb54d02ddda6992f74f795b8ada02a38b71",
   "previous_approved_tree": "8ff4c530e400256f4893b364833cdc7a337a50ef",
   "previous_ci_run_id": 46999621356,
-  "final_evidence_head": "40f1057d6eccb1aef68c49eab746f55cff521546",
-  "final_head_note": "Local lock read-back and offline workflow CLI matrix passed on e61b374; evidence updated at 40f1057d6eccb1aef68c49eab746f55cff521546. Superseded run 46999621356 on 2f61f6f3662c8266c6d827cbbafcfcc76f83d176 failed; no outcome from that SHA qualifies the corrected candidate. Exact final SHA checks and independent review are pending.",
-  "sonar": "PASS on superseded exact SHA 2f61f6f3662c8266c6d827cbbafcfcc76f83d176, zero new issues; rerun on final candidate SHA.",
-  "socket": "Pull Request Alerts and Project Report PASS on superseded exact SHA 2f61f6f3662c8266c6d827cbbafcfcc76f83d176; rerun both checks on final candidate SHA.",
-  "ecc": "ECC Security Evidence enforce PASS on superseded exact SHA 2f61f6f3662c8266c6d827cbbafcfcc76f83d176; a new exact-head PASS is required.",
+  "final_evidence_head": "a633708303f4f5de32c1d8730af9277576784006",
+  "final_head_note": "CP-RECONCILE-001 exact candidate a633708303f4f5de32c1d8730af9277576784006: Actions run 47020815543, SonarCloud, both Socket checks, ECC enforce comment 7365620356 and independent HIGH_ASSURANCE audit passed; squash/read-back is 5395fcec08bce199ddfd4b60cfd0e4bee4fdaf3b. Current FINAL-DOD-RECONCILE-001 candidate has not yet been published and still requires its own exact-head gates.",
+  "sonar": "PASS on exact CP-RECONCILE-001 candidate a633708303f4f5de32c1d8730af9277576784006 (PR #22); see run 47020815543.",
+  "socket": "Socket Pull Request Alerts and Project Report PASS on exact CP-RECONCILE-001 candidate a633708303f4f5de32c1d8730af9277576784006 (PR #22).",
+  "ecc": "ECC Security Evidence enforce PASS on exact CP-RECONCILE-001 candidate a633708303f4f5de32c1d8730af9277576784006, comment 7365620356.",
   "previous_cd06_run_id": 46910285248,
   "previous_cd06_run_sha": "ad7c8219a0bf3e3623e538b357be5a7869fddfd9",
   "previous_cd06_run_conclusion": "docs-validation and security-windows SUCCESS; ECC Security Evidence passed; Sonar Quality Gate passed with one new S1192 issue. Superseded by later HIGH finding.",
@@ -184,10 +184,12 @@
   "cp01_previous_run_id": 46992534959,
   "cp01_previous_run_result": "FAILURE on the superseded CP-01 head: docs-validation 25 failures and security-windows 4 failures; issue #18 diagnosed PR fixture baseline and strict-mode CLI calls. CD-06.3 integrated their correction; this historical run does not qualify the reanchored candidate.",
   "cp01_current_candidate_gate_snapshot": "Historical snapshot from the CP-01 candidate before its gates completed; superseded by the exact results recorded in docs/Checkpoint.md and PR #20. This text is not a pending gate for CP-01.",
-  "cp_reconcile_001_gate_snapshot": "PENDING at Context Lock capture. Read mutable checks and review evidence on the exact CP-RECONCILE-001 candidate SHA; do not refresh this lock after review."
+  "cp_reconcile_001_gate_snapshot": "Historical pending snapshot at lock capture; superseded by exact candidate gates, ECC, independent audit and merge/read-back recorded for PR #22.",
+  "cp_reconcile_001_exact_head_gates": "PASS on exact candidate a633708303f4f5de32c1d8730af9277576784006: Actions run 47020815543; SonarCloud; Socket Alerts/Project; ECC enforce comment 7365620356; independent audit APPROVED; protected squash/read-back 5395fcec08bce199ddfd4b60cfd0e4bee4fdaf3b.",
+  "final_dod_reconcile_current_candidate": "PENDING at lock capture. This candidate requires its own exact-SHA Actions, SonarCloud, Socket, ECC enforce and independent audit; do not infer them from PR #22."
  },
- "independent_audit": "CP-01 candidate b8fef88529281fb5bcd5961f275bca25a615a037 was independently APPROVED with no findings. The current CP-RECONCILE-001 candidate still requires a new exact-SHA independent audit.",
- "verdict": "CP01_PROMOTED_CANONICAL_RECONCILIATION_CANDIDATE",
+ "independent_audit": "PENDING_FINAL_DOD_RECORD_RECONCILIATION_EXACT_HEAD",
+ "verdict": "CORRECTION_REQUIRED_CANONICAL_RECORD_RECONCILIATION",
  "scope_lock": {
   "mode": "OFFLINE_CONTRACT_ONLY",
   "additional_spend_usd": 0,
@@ -200,18 +202,17 @@
   "model_calls": false
  },
  "blockers": [
-  "Read exact-head docs-validation, security-windows, SonarCloud and both Socket checks for the CP-RECONCILE-001 candidate.",
-  "Require ECC Tools / Security Evidence enforce PASS on the exact reconciliation candidate SHA.",
-  "Require independent HIGH_ASSURANCE review of the exact reconciliation candidate and resolve all review threads.",
-  "Re-read main and repository rules before merge; obtain direct owner authorization for this separate merge and do not use bypass.",
-  "After any authorized squash, verify main read-back with verify-checkpoint using the historical lock anchored at this candidate base and exact allowlist.",
-  "Keep NLE-WF-WO-001 open and NLE-INFRA-WO-003 gated until the parent Work Order full DoD is approved."
+  "Run exact-head docs-validation, security-windows, SonarCloud, Socket Pull Request Alerts and Socket Project Report for this candidate.",
+  "Require ECC Tools / Security Evidence enforce PASS and independent HIGH_ASSURANCE approval on the exact candidate SHA; resolve all review threads.",
+  "Re-read origin/main and GitHub rules before authorized normal squash; no bypass.",
+  "After integration, correct Backlog/Checkpoint chronology and parent/issue status in a separate checkpoint-promotion PR with a successor Context Lock anchored to the then-current main.",
+  "Close issue #18 and NLE-WF-WO-001 and start NLE-INFRA-WO-003 only after the checkpoint PR passes exact-SHA gates, independent audit, protected squash and verify-checkpoint read-back."
  ],
  "external_gate_evidence": {
-  "authority": "CP-01 was authorized and integrated through PR #20. This separate CP-RECONCILE-001 PR has its own owner authorization and exact-SHA gates.",
-  "policy": "This delta records the completed CP-01 promotion in canonical docs only. Keep external outcomes in PR evidence; do not update the candidate Context Lock after its final SHA review. Any merge must use current main protections with no bypass, followed by exact main read-back and verify-checkpoint."
+  "authority": "Owner granted continuing squash-merge authorization for this repository only, conditioned on exact-SHA audit, green CI, current base and GitHub rules; no bypass.",
+  "policy": "This PR reconciles the Work Order evidence and Context Lock only. Main branch rules, Source Pack, implementation and runtime remain unchanged. PR merges/checkpoints remain distinct; post-squash read-back is mandatory."
  },
- "next_action": "Complete the separate CP-RECONCILE-001 documentation PR for the verified CP-01 promotion. Keep the parent Work Order open; do not start NLE-INFRA-WO-003 or activate runtime, agents, workflows, VPS, deploy or spend.",
+ "next_action": "Commit and validate this refreshed lock on the candidate, publish the ordinary evidence-reconciliation PR, and wait for exact-SHA CI/ECC/independent audit. Keep issue #18, the parent Work Order and NLE-INFRA-WO-003 gated until the separate canonical checkpoint delta is integrated and read back.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
@@ -274,6 +275,13 @@
    "verdict": "APPROVED_FOR_CODE_CORRECTION_BLOCKED_FOR_INTEGRATION",
    "severity": "MEDIUM",
    "finding": "No HIGH/CRITICAL code findings. Integration blocked by stale Context Lock read-back, missing exact-SHA ECC evidence, and five unresolved PR review threads; refresh lock and repeat review on resulting HEAD."
+  },
+  {
+   "round": "CP-RECONCILE-001",
+   "audited_head": "a633708303f4f5de32c1d8730af9277576784006",
+   "verdict": "APPROVED",
+   "merge_readback": "5395fcec08bce199ddfd4b60cfd0e4bee4fdaf3b",
+   "scope": "Canonical reconciliation of verified CP-01 promotion; exact-head gates and verify-checkpoint read-back."
   }
  ],
  "implementation_fingerprint_refs": {
