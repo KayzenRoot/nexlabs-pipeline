@@ -2379,6 +2379,10 @@ class MultiprocessConcurrencyTests(unittest.TestCase):
 
 
 IPF_REPO = Path(__file__).resolve().parents[1]
+IPF_REPO_HEAD = subprocess.run(
+    ["git", "-C", str(IPF_REPO), "rev-parse", "HEAD"],
+    capture_output=True, text=True, check=True,
+).stdout.strip()
 IPF_BASE = json.loads((IPF_REPO / CONTEXT_LOCK_PATH).read_text(
     encoding="utf-8"))["base_sha"]
 IPF_EVIDENCE = ("https://github.com/KayzenRoot/nexlabs-pipeline/pull/10"
@@ -3021,7 +3025,7 @@ class ContextLockLifecycleTests(unittest.TestCase):
             result = _ipf_cli(clone, "verify")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(_ipf_git(IPF_REPO, "rev-parse", "HEAD").stdout.strip(),
-                             IPF_MAIN_HEAD)
+                             IPF_REPO_HEAD)
 
     def test_checkpoint_promotion_rejects_canonical_mode_and_type_changes(self):
         for stage in ("candidate", "post_squash"):
