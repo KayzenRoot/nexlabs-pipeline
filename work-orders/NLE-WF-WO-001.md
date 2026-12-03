@@ -164,7 +164,7 @@ Verificação local direcionada no worktree após a correção: regressões de m
 
 CI, SonarCloud, Socket, ECC e auditoria independente do SHA final desta correção ainda estão pendentes. O Context Lock será atualizado após a captura da evidência final; nenhum gate futuro será marcado como concluído antecipadamente. Sem merge, promoção de checkpoint, runtime, ativação de agentes/workflows, VPS, segredos, deploy, chamadas de modelo ou despesa adicional (US$0).
 
-## NLE-WF-WO-001/INT-PF-01/CD-06.3 — corrigir fixtures e seleção do estado PR | 2026-12-02
+## NLE-WF-WO-001/INT-PF-01/CD-06.3 — corrigir fixtures, estado PR e captura do HEAD | 2026-12-02
 
 **WORK_ORDER_ID:** `NLE-WF-WO-001/INT-PF-01/CD-06.3`
 
@@ -184,11 +184,16 @@ Na PR #20, base `17f7c69d3c964d1148ecb0f65edde99530cf1667`, o HEAD `6b80e62f213a
 
 O diagnóstico foi reproduzido nos testes: `_ipf_setup` usava o merge HEAD candidato como baseline sintética, fazendo os documentos e o manifesto da promoção parecerem estado histórico. Em paralelo, `CliTests` executava o modo estrito padrão durante CI de PR, embora o evento forneça os SHAs necessários para `--state pr`.
 
+O run `46999621356` da PR #21 no HEAD `2f61f6f3662c8266c6d827cbbafcfcc76f83d176` encontrou uma regressão restante em `test_checkpoint_delta_and_history`: `IPF_MAIN_HEAD` era referenciado sem definição depois da troca de baseline. `docs-validation` executou 219 testes e terminou com 1 erro e 3 skips. A auditoria independente do mesmo SHA classificou esse defeito como HIGH e registrou também que o `next_action` do Context Lock dizia “publicar” embora a PR já estivesse publicada. A correção captura o HEAD do checkout em `IPF_REPO_HEAD`, compara esse valor após as operações nos clones temporários e atualiza o estado da próxima etapa no lock; ela não muda a validação de checkpoint.
+
+O job `security-windows` do mesmo run terminou com 96 testes, 2 erros: a referência ausente acima e timeout do handshake de `test_crash_inside_transaction_rolls_back_nonce` após 60 s em `_start_and_await_ready`. A execução isolada local desse teste passou em 0,547 s; a causa do timeout não foi reproduzida e permanece pendente de uma nova execução Windows do candidato corrigido.
+
 ### SCOPE
 
 - Construir os fixtures Git adversariais sobre o `IPF_BASE` obtido do Context Lock e sobrepor somente os caminhos de implementação usados pelo caso.
 - Recalcular no fixture a base/árvore, os fingerprints e blobs canônicos correspondentes a `IPF_BASE`.
 - Fazer os testes de CLI selecionar explicitamente `--state pr` somente quando os SHAs de head e merge do evento estiverem disponíveis; manter o modo estrito padrão em execução local.
+- Capturar o HEAD do checkout principal antes das operações adversariais e verificar que os clones temporários não alteram o repositório de origem.
 - Atualizar este Work Order, o Evidence Bundle e o Context Lock para a correção CD-06.3.
 
 ### OUT OF SCOPE
@@ -204,6 +209,7 @@ Promover ou integrar CP-01/PR #20, concluir o Work Order pai, iniciar outro Work
 - Fixtures de PR comum devem começar da revisão-base do lock, nunca de um merge ref que já contenha os documentos candidatos.
 - O candidato de implementação sob teste deve ser aplicado ao fixture somente nos caminhos de implementação definidos pelo próprio contrato.
 - `--state pr` depende da presença conjunta dos SHAs do evento; sem ambos, os comandos locais preservam o estado estrito.
+- O teste de ciclo confirma que as operações temporárias deixam o HEAD do checkout principal intacto usando uma referência definida no próprio módulo.
 - Nenhum fallback, bypass, alteração de allowlist, mudança de runtime ou relaxamento de verificação é permitido.
 - O Context Lock deve usar `main` observado como base, manter o Source Lock e os conjuntos canônicos/de implementação exatos e distinguir code head de evidence head.
 
@@ -215,6 +221,7 @@ Custo adicional `US$0`; sem VPS, ativação, rede, credenciais, modelo, efeitos 
 
 - [x] Cinco métodos selecionados por `-k pr_state` passam localmente após a correção dos fixtures.
 - [x] Os comandos CLI permanecem estritos localmente e escolhem `--state pr` somente com os dois SHAs do evento; `CliTests` e regressões do estado PR passaram localmente.
+- [x] `test_checkpoint_delta_and_history` passa após restaurar a captura explícita do HEAD de origem; o teste terminou em 219,593 s.
 - [ ] `docs-validation`, `security-windows`, SonarCloud e os dois checks Socket passam no HEAD final exato.
 - [ ] ECC Tools / Security Evidence passa em modo enforce no HEAD final exato.
 - [ ] Auditoria independente HIGH_ASSURANCE aprova o HEAD final exato e todas as conversas de review ficam resolvidas.
@@ -225,6 +232,7 @@ Custo adicional `US$0`; sem VPS, ativação, rede, credenciais, modelo, efeitos 
 ```text
 python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_state -v
 python -m unittest discover -s tests -p test_workflow_controls.py -k CliTests -v
+python -m unittest discover -s tests -p test_workflow_adversarial.py -k test_checkpoint_delta_and_history -v
 python -m workflow verify
 python -m workflow compile
 python -m workflow c12
