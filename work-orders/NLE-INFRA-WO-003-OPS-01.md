@@ -1,0 +1,110 @@
+# NLE-INFRA-WO-003/OPS-01 — hardening offline e execução local supervisionada
+
+- **Issue pai:** [#12 — NLE-INFRA-WO-003 · Provar recuperação do Paperclip e capacidade do Windows](https://github.com/KayzenRoot/nexlabs-pipeline/issues/12)
+- **Base:** `d9c0bb814ac852d9f765d90496838ec9700a7e16` · árvore `179f28366133651f6fde4075c835243d8c6e1d36`
+- **Branch:** `work/nle-infra-wo-003-ops-01`
+- **Context Lock:** `locks/NLE-INFRA-WO-003-OPS-01-context-lock.json`
+**Risco:** HIGH_ASSURANCE · **estado inicial:** `PHASE_A_OFFLINE_ONLY`
+
+## OBJECTIVE
+
+Preparar de forma revisável e fail-closed a execução local que poderá fechar os critérios operacionais da issue #12. A Fase A corrige os guardrails dos scripts de recuperação e valida esses guardrails sem runtime. A Fase B só poderá ocorrer em janelas separadas, com autorização explícita e renovada do proprietário para cada ação. Este Work Order e sua PR **não** autorizam carga, login, backup, restore, parada/reinício do Paperclip ou ativação de agente/workflow, e não fecham a issue #12.
+
+## CONTEXT
+
+- `docs/Checkpoint.md` registra PREP-01 integrado pela PR #25 e exige Work Order operacional, Context Lock fresco, operador/janela e autorização explícita antes de qualquer operação.
+- A issue #12 continua OPEN, com quatro critérios não marcados. O inventário INV-01 tem evidência local sanitizada, mas a carga CAP-01, o backup frio, o restore validado e RPO/RTO continuam `NOT_RUN`.
+- O precheck offline CAP-01, SHA-256 `20ba0a77f070b473e99d35ee7cb7f00b50f39e14b710a7ff21933f4619d1e7d9`, foi aprovado independentemente apenas para preparação. A revisão SHA-256 `ba8ac66a60d471edbe34263183bb2b7fffa2a425976d3b74f300c38438ea153c` registra invoker intencionalmente `UNARMED`, sem leitura de cgroup `memory.current/max/peak` e sem resultado de carga. A aprovação não autoriza nova janela.
+- Uma tentativa local anterior terminou antes da carga (`load=NOT_RUN`, nenhum candidato restante). Ela não qualifica capacidade.
+- Auditoria estática no base identificou que o helper de permissões do restore usava a rede padrão do Docker; o script de backup não exigia destino criptografado nem impedia `-SkipServiceStop`; e `Restore-Paperclip.ps1` podia imprimir `RESTORE_OK` sem validação de banco, vault ou health.
+- A instalação reportada saudável e as medidas locais anteriores são evidência datada, não precondição atual. Todas as verificações dinâmicas devem ser repetidas na janela autorizada. A memória disponível da VM WSL, o limite do cgroup e o uso do cgroup são medidas distintas; ausência de contadores de uso permanece `UNKNOWN/NOT_RUN`.
+
+## SCOPE
+
+### Fase A — permitida agora, offline
+
+- Exigir prova local de criptografia completa e proteção ativa do volume de destino antes de parar o Paperclip para backup. Falha, API indisponível ou destino sem letra de unidade local aborta antes de qualquer parada.
+- Proteger o destino contra escrita acidental em raiz de volume, diretórios do Windows/Program Files, reparse points, diretórios sobrepostos a dados/segredos e pastas existentes sem ACL privada; não redefinir uma ACL existente para fazê-la passar. O alvo do restore também rejeita antepassados reparse antes de validar o volume.
+- Remover o atalho `-SkipServiceStop` do caminho de backup frio.
+- Restringir o helper Docker de permissões do restore a imagem já presente e pinada, sem rede, com filesystem raiz read-only e somente o bind do destino isolado.
+- Trocar a mensagem enganosa `RESTORE_OK` por estados que distingam extração, correção de permissões e validação de recuperação ainda pendente.
+- Adicionar testes offline sem Docker, WSL, host, segredos ou dados do Paperclip; executar esses testes no CI Windows já existente.
+- Registrar neste Work Order o plano futuro, a matriz da issue #12, os gates de autorização e os bloqueios `UNKNOWN`.
+
+### Fase B — documentada, NÃO AUTORIZADA neste incremento
+
+1. CAP-01: uma única fixture sintética, descartável, sem rede/dados reais, até 10 min, 1 vCPU, 512 MiB RAM, sem swap adicional e até 256 MiB escritos. A janela de 35 min precisa estar integralmente disponível antes de iniciar; observar 5 min de baseline, até 10 min de carga e 15 min de recuperação/limpeza. Rejeitar estágio depois de `T+4:00` e execução depois de `T+4:30`; em qualquer gate perdido, manter `NOT_RUN` sem criar candidato.
+2. Backup: login somente pelo proprietário na interface suportada, sem compartilhar senha/token com o executor. A autenticação deve ser resolvida pelo proprietário; nenhum reset, leitura de segredo, acesso ao banco ou bypass faz parte deste WO. Exigir janela separada para parada/retorno, volume de destino comprovadamente criptografado, ponto de consistência, backup frio, manifesto/hash e leitura posterior de health/persistência.
+3. Restore: janela separada e autorização específica para a criação do helper/cópia isolada. Exigir destino novo, vazio, local e criptografado; impedir rede externa, efeitos, agentes e workflows; nunca substituir a origem. A cópia não pode iniciar com credenciais reais sem autorização específica para esse uso isolado. Verificar integridade do banco e do vault, versão/schema e health; extração de ZIP e reparo de permissões não bastam.
+4. Medir RPO observado contra o alvo de 24 h e RTO observado contra o alvo de 4 h usando timestamps reais. Alvos não são resultados. Anexar apenas evidência sanitizada e auditoria independente do SHA exato; manter #12 aberta até todos os critérios passarem e o checkpoint ser revisado.
+
+Cada fase operacional requer autorização nova e delimitada, com operador, início/fim em BRT, ações permitidas, impacto esperado, canal de abortagem e SHA revisado. A janela CAP-01 não autoriza backup/restore; a janela de recuperação não autoriza carga. Parada, restart, acesso a dados/segredos, execução de cópia, rede ou efeito externo nunca são inferidos de uma autorização genérica.
+
+## OUT OF SCOPE
+
+- Executar qualquer comando Docker/WSL contra o engine ou host, criar/iniciar/parar/remover containers, executar fixture/carga ou sondar saúde durante a Fase A.
+- Alterar Docker Desktop, Paperclip, compose, imagem, credenciais, usuário/senha, vault, dados, ACLs reais, BitLocker, disco ou configuração global.
+- Criar, abrir, descriptografar, copiar, mover ou restaurar backup real; autenticar; acessar segredos ou dados privados.
+- VPS/SSH, deploy, rede externa, custos, mudança de conta, chamadas de modelo, ativação/importação de agentes, workflows, heartbeats ou efeitos reais.
+- Marcar qualquer critério operacional da issue #12 como concluído, fechar a issue ou promover um checkpoint nesta Fase A.
+
+## FILES / SOURCES TO READ
+
+- `docs/Checkpoint.md`, `docs/Decisions-Ledger.md`, `docs/Backlog.md`, `docs/Scope.md`, `docs/Definition-of-Done.md`, `docs/Architecture.md`, `docs/Requirements.md`, `docs/Security.md`, `docs/Deployment.md`, `docs/Test-Benchmark-Plan.md`, `docs/Governance.md`.
+- `work-orders/NLE-INFRA-WO-003-PREP-01.md`, seu Context Lock e `locks/source-lock.json`.
+- `sources/NexLabs_Infrastructure_Plan/infra-qualification.json`, `sources/NexLabs_Infrastructure_Plan/runtime-policy.json`, `deploy/compose.yaml`, `deploy/local/compose.yaml`, `deploy/image-lock.json`.
+- `scripts/windows/README.md`, `Backup-Paperclip.ps1`, `Restore-Paperclip.ps1`, `Paperclip.Common.ps1`, `Test-PaperclipDeployment.ps1` e `.github/workflows/docs-validation.yml`.
+- Issue #12, estado e corpo vinculados ao hash no Context Lock. Evidências locais sanitizadas são referidas somente por digest; não copiar medidas do host, caminhos pessoais, valores de segredo ou conteúdo de backup para GitHub.
+
+## REQUIREMENTS / ARCHITECTURE RULES
+
+1. A Fase A opera somente sobre código versionado e fixtures sintéticas. Seus testes não podem invocar Docker/WSL, rede, serviços Paperclip, login ou dados reais.
+2. `Get-BitLockerVolume` deve ser consultado apenas no caminho de execução futuro, sem imprimir seu objeto completo. Aceitar somente `VolumeStatus=FullyEncrypted` e `ProtectionStatus=On`. Destino relativo, drive-relative, UNC, raiz de volume, diretório protegido do sistema, reparse point, sobreposição com dados/segredos, ACL existente não privada, estado parcial, desligado, indisponível ou não interpretável deve falhar antes de `docker compose stop`; não habilitar criptografia nem redefinir ACL existente automaticamente, nem pedir elevação. O restore deve rejeitar reparse points em todos os antepassados do destino antes da extração.
+3. O backup existente inclui `data/`, mas não `secrets/paperclip.env`. O uso e a recuperação dessa configuração de segredo continuam `UNKNOWN`. Não declarar recuperação completa nem iniciar operação até a dependência e sua guarda segura serem confirmadas sem expor valores.
+4. O helper do restore deve passar `--pull=never`, `--network none` e `--read-only`, usar a imagem pinada já no cache, limitar CPU/memória/processos e capabilities, e montar somente o diretório de restore em `/paperclip`. Nenhuma porta, Docker socket, privilégio ou volume adicional. O destino é rejeitado se a criptografia integral e a proteção BitLocker não puderem ser comprovadas ou se algum antepassado for reparse.
+5. `RESTORE_STAGED_VALIDATION_PENDING` significa somente que extração e reparo do sistema de arquivos terminaram; não significa integridade do banco/vault ou serviço saudável. Se o reparo não ocorrer, reportar `RESTORE_EXTRACTED_ONLY_VALIDATION_REQUIRED` e sair com erro não zero. Nunca emitir `RESTORE_OK` neste caminho.
+6. A amostra `/proc/meminfo` `MemAvailable` da distro Docker Desktop mede memória disponível da VM. Não é `memory.max`, `memory.current`, `memory.peak` nem RSS do processo. O precheck não obteve os contadores cgroup; não os fabricar ou inferir. Qualquer dado ausente continua `UNKNOWN/NOT_RUN` e aborta a execução se for exigido pelo invoker aprovado.
+7. Teto adicional `US$0`; nenhuma dependência, runner pago, mudança de proteção GitHub, bypass, VPS, deploy ou ativação.
+
+## ACCEPTANCE CRITERIA
+
+### Fase A — critérios desta PR
+
+- **AC-A1 — Source Check e Context Lock:** origin, base/head/tree, issue #12 e fingerprints correspondem aos valores declarados; Work Order e lock limitam os caminhos alterados.
+- **AC-A2 — Backup fail-closed:** criptografia e ACL privada do destino são validadas antes da parada; caminhos relativos, raiz, local protegido, reparse point, sobreposição e ACL insegura são rejeitados sem mutação da ACL existente; a origem deve estar saudável antes da parada; o backup frio não aceita `-SkipServiceStop`; qualquer tentativa de parada aciona retorno e readback de health/bootstrap. Isso não comprova persistência de dados da aplicação.
+- **AC-A3 — Restore isolado:** destino BitLocker e antepassados sem reparse validados antes da extração; argumentos do helper provam `--pull=never`, `--network none`, `--read-only`, limites de CPU/memória/processos, capabilities mínimas e somente o bind do destino. Imagem ausente falha sem pull.
+- **AC-A4 — Estado honesto:** saída de restore não declara conclusão integral; banco/vault/schema/health continuam explicitamente pendentes.
+- **AC-A5 — Teste offline:** `pwsh -NoProfile -File scripts/windows/Test-PaperclipRecoveryPolicy.ps1` passa com casos positivo, negativo e fronteira para BitLocker simulado, ACL sintética, caminho, estado do restore e argumentos do helper, com zero chamadas Docker/WSL/rede.
+- **AC-A6 — CI e auditoria:** CI Linux/Windows e scanners obrigatórios passam no SHA exato; revisão independente APPROVED sem defeito HIGH/CRITICAL no escopo da Fase A.
+- **AC-A7 — Limites:** issue #12 continua OPEN; inventário/carga/backup/restore/RPO/RTO não são promovidos a PASS por esta PR. Worktree sem segredos e sem alterações de runtime.
+
+### Fase B — critérios operacionais; todos iniciam NOT_RUN
+
+| Critério da issue #12 | Prova necessária | Estado antes de nova autorização |
+|---|---|---|
+| Inventário e capacidade | INV-01 sanitizado mais CAP-01 em janela completa; RAM Windows, MemAvailable da VM, limites cgroup, disco e health separados | `PARTIAL / NOT_RUN` |
+| Backup frio autenticado | Operador proprietário, destino criptografado, cobertura de estado/segredo resolvida, parada limpa, hash e retorno saudável | `NOT_RUN` |
+| Restore e RPO/RTO | Restore em alvo isolado, integridade DB/vault/schema/health, timestamps reais e procedimento de retorno | `NOT_RUN` |
+| Evidência e veredito | Evidence Bundle sanitizado e auditor independente do SHA operacional exato | `NOT_RUN` |
+
+## TESTS / EVIDENCE
+
+- Teste local determinístico da política PowerShell conforme AC-A5; deve registrar zero uso de Docker/WSL/rede e remover apenas arquivos sintéticos que ele próprio criar.
+- CI existente: `docs-validation` (validação do Source Pack, testes Python, registry, security, workflow e scan) e `security-windows`; incluir a execução do teste PowerShell offline no job Windows.
+- Não executar `Backup-Paperclip.ps1`, `Restore-Paperclip.ps1`, scripts Docker/WSL, `docker stats`, invoker CAP-01 ou comandos de health durante esta Fase A.
+- Evidence Bundle: base/head/tree; Context Lock e SHA-256; diff; comandos/exit codes; CI/scanners; matriz AC-A1–A7; veredito independente; limites, correções e riscos; hashes das evidências locais sem seus caminhos/conteúdos.
+
+## DELIVERABLES
+
+- Este Work Order e Context Lock fresco.
+- Guardrails de backup/restore e testes offline, mais execução desses testes no CI Windows.
+- PR revisável, Evidence Bundle e parecer independente em português.
+- Delta de checkpoint apenas proposto: “hardening offline integrado; issue #12 permanece aberta e os critérios operacionais continuam NOT_RUN”. A promoção do checkpoint pertence à conclusão operacional e auditoria posterior.
+
+## REVIEW FORMAT
+
+Auditoria independente do SHA integrado: **APPROVED / CORRECTION REQUIRED / BLOCKED**, com matriz AC-A1–A7, arquivos/linhas, testes reproduzidos, limites observados e verificação explícita de que nenhuma operação local foi autorizada ou executada. O parecer da Fase A não aprova a Fase B.
+
+## STOP CONDITION
+
+Parar diante de base/origin/issue/fingerprint divergente, diff fora da allowlist, teste ou scanner falho, destino de backup sem criptografia comprovável, ambiguidade sobre o arquivo secreto externo, necessidade de login/reset/elevação/reconfiguração, health ou telemetria desconhecidos para a ação solicitada, janela insuficiente, segredo/dado privado, custo, rede, efeito ou ativação. Não ampliar escopo nem converter `UNKNOWN`/`NOT_RUN` em PASS.

@@ -297,6 +297,185 @@ function Wait-PaperclipHealth {
     return $false
 }
 
+function Get-PaperclipBackupVolumeRoot {
+    param([string]$BackupDir)
+    if ([string]::IsNullOrWhiteSpace($BackupDir)) {
+        throw 'BACKUP_TARGET_MISSING'
+    }
+    $inputVolumeRoot = [IO.Path]::GetPathRoot($BackupDir)
+    if ($inputVolumeRoot.Length -ne 3 -or
+        -not [char]::IsLetter($inputVolumeRoot[0]) -or
+        $inputVolumeRoot[1] -ne ':') {
+        throw 'BACKUP_TARGET_LOCAL_DRIVE_REQUIRED'
+    }
+    try {
+        $fullPath = [IO.Path]::GetFullPath($BackupDir)
+    } catch {
+        throw 'BACKUP_TARGET_PATH_INVALID'
+    }
+    $volumeRoot = [IO.Path]::GetPathRoot($fullPath)
+    if ($volumeRoot -notmatch '^[A-Za-z]:\\$') {
+        throw 'BACKUP_TARGET_LOCAL_DRIVE_REQUIRED'
+    }
+    return $volumeRoot.TrimEnd('\')
+}
+
+function Test-PaperclipPathWithin {
+    param([string]$Path, [string]$Root)
+    $fullPath = [IO.Path]::GetFullPath($Path).TrimEnd([char[]]@('\', '/'))
+    $fullRoot = [IO.Path]::GetFullPath($Root).TrimEnd([char[]]@('\', '/'))
+    if ([string]::Equals($fullPath, $fullRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        return $true
+    }
+    $rootPrefix = $fullRoot + [IO.Path]::DirectorySeparatorChar
+    return $fullPath.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)
+}
+
+function Test-PaperclipBitLockerVolumeEncrypted {
+    param([object]$Volume)
+    if ($null -eq $Volume) { return $false }
+    return ([string]$Volume.VolumeStatus -eq 'FullyEncrypted' -and
+        [string]$Volume.ProtectionStatus -eq 'On')
+}
+
+function Assert-PaperclipEncryptedVolumePath {
+    param([string]$Path)
+    if ($env:OS -ne 'Windows_NT') { throw 'RESTORE_ENCRYPTION_CHECK_UNSUPPORTED' }
+    $volumeRoot = Get-PaperclipBackupVolumeRoot -BackupDir $Path
+    $fullPath = [IO.Path]::GetFullPath($Path)
+    $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+    $protectedRoots = @($env:SystemRoot, $env:ProgramFiles, $programFilesX86) |
+        Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    foreach ($protectedRoot in $protectedRoots) {
+        if (Test-PaperclipPathWithin -Path $fullPath -Root $protectedRoot) {
+            throw 'RESTORE_TARGET_PROTECTED_LOCATION'
+        }
+    }
+    Assert-PaperclipBackupTargetAncestors -BackupDir $fullPath -VolumeRoot $volumeRoot -ErrorCode 'RESTORE_TARGET_REPARSE_POINT'
+    if (-not (Get-Command Get-BitLockerVolume -ErrorAction SilentlyContinue)) {
+        throw 'RESTORE_ENCRYPTION_STATUS_UNAVAILABLE'
+    }
+    try {
+        $volumes = @(Get-BitLockerVolume -MountPoint $volumeRoot -ErrorAction Stop)
+    } catch {
+        throw 'RESTORE_ENCRYPTION_STATUS_UNAVAILABLE'
+    }
+    if ($volumes.Count -ne 1 -or
+        -not (Test-PaperclipBitLockerVolumeEncrypted -Volume $volumes[0])) {
+        throw 'RESTORE_TARGET_ENCRYPTION_REQUIRED'
+    }
+    return $volumeRoot
+}
+
+function Assert-PaperclipBackupTargetAncestors {
+    param(
+        [string]$BackupDir,
+        [string]$VolumeRoot,
+        [string]$ErrorCode = 'BACKUP_TARGET_REPARSE_POINT'
+    )
+    $currentPath = [IO.Path]::GetFullPath($BackupDir)
+    while (-not [string]::Equals(
+            $currentPath.TrimEnd([char[]]@('\', '/')),
+            $VolumeRoot.TrimEnd([char[]]@('\', '/')),
+            [StringComparison]::OrdinalIgnoreCase)) {
+        if (Test-Path -LiteralPath $currentPath) {
+            $item = Get-Item -LiteralPath $currentPath -Force -ErrorAction Stop
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw $ErrorCode
+            }
+        }
+        $parent = [IO.Path]::GetDirectoryName($currentPath)
+        if ([string]::IsNullOrWhiteSpace($parent) -or
+            [string]::Equals($parent, $currentPath, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'BACKUP_TARGET_PATH_INVALID'
+        }
+        $currentPath = $parent
+    }
+}
+
+function Test-PaperclipBackupTargetOwnerOnlyAcl {
+    param([string]$Path)
+    try {
+        $acl = Get-Acl -LiteralPath $Path -ErrorAction Stop
+        if (-not $acl.AreAccessRulesProtected) { return $false }
+        $ownerSid = [Security.Principal.WindowsIdentity]::GetCurrent().User
+        if ($null -eq $ownerSid) { return $false }
+        $rules = @($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
+        if ($rules.Count -ne 1) { return $false }
+        $rule = $rules[0]
+        $fullControl = [Security.AccessControl.FileSystemRights]::FullControl
+        return (
+            $rule.IdentityReference.Value -eq $ownerSid.Value -and
+            $rule.AccessControlType -eq [Security.AccessControl.AccessControlType]::Allow -and
+            (($rule.FileSystemRights -band $fullControl) -eq $fullControl)
+        )
+    } catch {
+        return $false
+    }
+}
+
+function Assert-PaperclipBackupTargetOwnerOnlyAcl {
+    param([string]$Path)
+    if (-not (Test-PaperclipBackupTargetOwnerOnlyAcl -Path $Path)) {
+        throw 'BACKUP_TARGET_ACL_NOT_PRIVATE'
+    }
+}
+
+function Prepare-PaperclipEncryptedBackupTarget {
+    param(
+        [string]$BackupDir,
+        [string[]]$ExcludedPaths = @()
+    )
+    if ($env:OS -ne 'Windows_NT') { throw 'BACKUP_ENCRYPTION_CHECK_UNSUPPORTED' }
+    $volumeRoot = Get-PaperclipBackupVolumeRoot -BackupDir $BackupDir
+    $fullPath = [IO.Path]::GetFullPath($BackupDir)
+    if ($fullPath -eq [IO.Path]::GetPathRoot($fullPath)) {
+        throw "BACKUP_TARGET_CANNOT_BE_VOLUME_ROOT"
+    }
+    $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+    $protectedRoots = @($env:SystemRoot, $env:ProgramFiles, $programFilesX86) |
+        Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    foreach ($protectedRoot in $protectedRoots) {
+        if (Test-PaperclipPathWithin -Path $fullPath -Root $protectedRoot) {
+            throw 'BACKUP_TARGET_PROTECTED_LOCATION'
+        }
+    }
+    foreach ($excludedPath in $ExcludedPaths) {
+        if ([string]::IsNullOrWhiteSpace($excludedPath)) { continue }
+        if ((Test-PaperclipPathWithin -Path $fullPath -Root $excludedPath) -or
+            (Test-PaperclipPathWithin -Path $excludedPath -Root $fullPath)) {
+            throw 'BACKUP_TARGET_OVERLAPS_LIVE_DATA'
+        }
+    }
+    Assert-PaperclipBackupTargetAncestors -BackupDir $fullPath -VolumeRoot $volumeRoot
+
+    if (-not (Get-Command Get-BitLockerVolume -ErrorAction SilentlyContinue)) {
+        throw 'BACKUP_ENCRYPTION_STATUS_UNAVAILABLE'
+    }
+    try {
+        $volumes = @(Get-BitLockerVolume -MountPoint $volumeRoot -ErrorAction Stop)
+    } catch {
+        throw 'BACKUP_ENCRYPTION_STATUS_UNAVAILABLE'
+    }
+    if ($volumes.Count -ne 1 -or
+        -not (Test-PaperclipBitLockerVolumeEncrypted -Volume $volumes[0])) {
+        throw 'BACKUP_TARGET_ENCRYPTION_REQUIRED'
+    }
+
+    if (Test-Path -LiteralPath $fullPath) {
+        if (-not (Test-Path -LiteralPath $fullPath -PathType Container)) {
+            throw 'BACKUP_TARGET_NOT_DIRECTORY'
+        }
+        Assert-PaperclipBackupTargetOwnerOnlyAcl -Path $fullPath
+    } else {
+        New-PaperclipDirectory -Path $fullPath
+        Set-OwnerOnlyAcl -Path $fullPath
+        Assert-PaperclipBackupTargetOwnerOnlyAcl -Path $fullPath
+    }
+    Assert-PaperclipBackupTargetAncestors -BackupDir $fullPath -VolumeRoot $volumeRoot
+    return $fullPath
+}
+
 function New-PaperclipBackupArchive {
     param(
         [string]$DataDir,
@@ -305,8 +484,16 @@ function New-PaperclipBackupArchive {
     if (-not (Test-Path $DataDir)) { throw "DATA_DIR_MISSING: $DataDir" }
     $items = @(Get-ChildItem -LiteralPath $DataDir -Force -Recurse)
     if ($items.Count -eq 0) { throw "DATA_DIR_EMPTY: $DataDir" }
-    New-PaperclipDirectory -Path $BackupDir
-    Set-OwnerOnlyAcl -Path $BackupDir
+    if (Test-Path -LiteralPath $BackupDir) {
+        if (-not (Test-Path -LiteralPath $BackupDir -PathType Container)) {
+            throw 'BACKUP_TARGET_NOT_DIRECTORY'
+        }
+        Assert-PaperclipBackupTargetOwnerOnlyAcl -Path $BackupDir
+    } else {
+        New-PaperclipDirectory -Path $BackupDir
+        Set-OwnerOnlyAcl -Path $BackupDir
+        Assert-PaperclipBackupTargetOwnerOnlyAcl -Path $BackupDir
+    }
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
@@ -399,6 +586,32 @@ function Expand-PaperclipBackupArchive {
     return $TargetDir
 }
 
+function Get-PaperclipRestorePermissionsDockerArguments {
+    param([string]$DataDir, [string]$Image)
+    if ([string]::IsNullOrWhiteSpace($DataDir) -or
+        [string]::IsNullOrWhiteSpace($Image) -or
+        $Image -notmatch '@sha256:[0-9a-f]{64}$') {
+        throw 'RESTORE_HELPER_IMAGE_OR_TARGET_INVALID'
+    }
+    $mount = [IO.Path]::GetFullPath($DataDir).Replace('\', '/')
+    $volume = "${mount}:/paperclip"
+    $repairCommand = 'chown -R node:node /paperclip/instances/default && chmod 700 /paperclip/instances/default && chmod -R go-rwx /paperclip/instances/default/db'
+    return @(
+        'run', '--rm', '--pull=never', '--network', 'none', '--read-only',
+        '--user', '0:0', '--cap-drop=ALL', '--cap-add=CHOWN',
+        '--cap-add=FOWNER', '--cap-add=DAC_OVERRIDE',
+        '--security-opt', 'no-new-privileges', '--cpus=1',
+        '--memory=512m', '--memory-swap=512m', '--pids-limit=64',
+        '--entrypoint', 'sh', '--volume', $volume, $Image, '-c', $repairCommand
+    )
+}
+
+function Get-PaperclipRestoreStageStatus {
+    param([bool]$PermissionsRepaired)
+    if ($PermissionsRepaired) { return 'RESTORE_STAGED_VALIDATION_PENDING' }
+    return 'RESTORE_EXTRACTED_ONLY_VALIDATION_REQUIRED'
+}
+
 function Repair-PaperclipRestoredPermissions {
     param([string]$DataDir)
     if (-not (Enable-PaperclipDockerCli)) { return $false }
@@ -408,8 +621,8 @@ function Repair-PaperclipRestoredPermissions {
     $image = Get-PaperclipImageReference -RepositoryRoot $repositoryRoot
     & docker image inspect $image 2>$null | Out-Null
     if ($LASTEXITCODE -ne 0) { return $false }
-    $mount = $DataDir.Replace('\', '/')
-    & docker run --rm --entrypoint sh -v "${mount}:/paperclip" $image -c "chown -R node:node /paperclip/instances/default 2>/dev/null || true; chmod 700 /paperclip/instances/default; chmod -R go-rwx /paperclip/instances/default/db" 2>&1 | Out-Null
+    $arguments = Get-PaperclipRestorePermissionsDockerArguments -DataDir $DataDir -Image $image
+    & docker @arguments 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'RESTORE_PERMISSION_REPAIR_FAILED' }
     return $true
 }
