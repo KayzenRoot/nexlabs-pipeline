@@ -222,7 +222,8 @@ Custo adicional `US$0`; sem VPS, ativação, rede, credenciais, modelo, efeitos 
 - [x] Cinco métodos selecionados por `-k pr_state` passam localmente após a correção dos fixtures.
 - [x] Os comandos CLI permanecem estritos localmente e escolhem `--state pr` somente com os dois SHAs do evento; `CliTests` e regressões do estado PR passaram localmente.
 - [x] `test_checkpoint_delta_and_history` passa após restaurar a captura explícita do HEAD de origem; o teste terminou em 219,593 s.
-- [x] `docs-validation`, `security-windows`, SonarCloud e os dois checks Socket passaram no HEAD exato `84e9aefa93e5c2eb8eab9215bb77e05d716489a9` (run `47003701141`); ECC Security Evidence enforce passou no comentário [#7363252262](https://github.com/KayzenRoot/nexlabs-pipeline/pull/21#issuecomment-7363252262).
+- [x] `docs-validation`, `security-windows`, SonarCloud e os dois checks Socket passaram no HEAD exato `84e9aefa93e5c2eb8eab9215bb77e05d716489a9` (run `47003701141`).
+- [x] ECC Security Evidence enforce passou nesse mesmo HEAD, no comentário [#7363252262](https://github.com/KayzenRoot/nexlabs-pipeline/pull/21#issuecomment-7363252262).
 - [x] Auditoria independente HIGH_ASSURANCE aprovou o HEAD exato `84e9aefa93e5c2eb8eab9215bb77e05d716489a9`; as conversas de PR #21 estavam resolvidas antes da integração. As duas observações automáticas posteriores à integração em PR #20 foram corrigidas por PR #22 e resolvidas.
 - [x] CD-06.3 foi integrado sob as regras de `main` por squash protegido, sem bypass, em `6a966e8a47a5d4f811f7b3cd90d51c3c680f0512`. CP-01 permaneceu separado em PR #20 e passou `verify-checkpoint` pós-squash em `d41f4b039351437acd6583a3b117e0914815dd4b`; a reconciliação documental posterior PR #22 passou novo read-back em `5395fcec08bce199ddfd4b60cfd0e4bee4fdaf3b`.
 
