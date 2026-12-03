@@ -204,7 +204,7 @@
   "authority": "Live GitHub correction PR for NLE-WF-WO-001/INT-PF-01/CD-06.3, exact head SHA, ECC comment, review threads, independent audit, main and repository rules",
   "policy": "Read mutable outcomes immediately before any integration. Do not copy later gate outcomes into the Context Lock after exact-SHA read-back; a new commit changes the candidate SHA. Rebuild and repeat gates if base/main or critical fingerprints move."
  },
- "next_action": "Refresh and verify the Context Lock for the current code and evidence heads, publish the correction on PR #21, and read all required checks and independent review on the resulting exact candidate SHA. Re-read main and GitHub rules immediately before any normal protected integration. Keep CP-01/PR #20 separate; only re-anchor it after CD-06.3 integration.",
+ "next_action": "PR #21 is published. Wait for docs-validation, security-windows, SonarCloud, both Socket checks, exact-head ECC enforce evidence, independent HIGH_ASSURANCE review, and resolved review conversations. If all pass, re-read main and repository rules; use only normal protected squash if no additional repository authorization is required. Keep PR #20/CP-01 separate and re-anchor it only after CD-06.3 integration.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
