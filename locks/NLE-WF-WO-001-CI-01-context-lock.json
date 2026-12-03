@@ -1,0 +1,147 @@
+{
+  "schema": "nle-work-order-context-lock.v1",
+  "work_order": "NLE-WF-WO-001/CI-01",
+  "status": "CANDIDATE",
+  "repository": "https://github.com/KayzenRoot/nexlabs-pipeline.git",
+  "base_sha": "d9c0bb814ac852d9f765d90496838ec9700a7e16",
+  "base_tree_sha": "179f28366133651f6fde4075c835243d8c6e1d36",
+  "head_at_context_capture": "d9c0bb814ac852d9f765d90496838ec9700a7e16",
+  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+  "source_pack_files": 364,
+  "work_order_path": "work-orders/NLE-WF-WO-001-CI-01.md",
+  "work_order_sha256": "6b77efbef72bf562f3bfc0c766e3b1438528a5b69b37670f6793c133b723e379",
+  "allowed_paths": [
+    ".github/workflows/docs-validation.yml",
+    "locks/NLE-WF-WO-001-CI-01-context-lock.json",
+    "scripts/workflow_ci_scope.py",
+    "tests/test_workflow_ci_scope.py",
+    "tests/test_workflow_controls.py",
+    "work-orders/NLE-WF-WO-001-CI-01.md"
+  ],
+  "critical_source_fingerprints": {
+    ".github/workflows/docs-validation.yml": {
+      "sha256": "d6db2a653c034dab265fb8ac797e1480a00e13baabb8b6a3a1e46294e4e57752",
+      "git_blob_id": "bf71752af3d9ba3dd86b7cd599cd639598751f1b",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Architecture.md": {
+      "sha256": "9fc38e604e1d837fa8649a0fafdcb677801d5336925111940c2dad29c140fa3c",
+      "git_blob_id": "6b22865933fa7a3c81ec913dacf96137237cae85",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Backlog.md": {
+      "sha256": "939534435581580988f5cebdb0bf0415ef22f0a84382f0da64a75a8b62361bae",
+      "git_blob_id": "f80b02aefaeee2c5e11a5be5acd3de278fec37f3",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Checkpoint.md": {
+      "sha256": "19e2d2fdd5649437bb0045fb89eeed3fc4583e7c396e4a5240d360899d1597ca",
+      "git_blob_id": "d8f6e916abf2f354d20fc02cdf186c6ca07f86d8",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Decisions-Ledger.md": {
+      "sha256": "b48376ca6f5b7f20263153d4d9af094010e589545ee32deda1037a755438f204",
+      "git_blob_id": "df7c47def352a4fd3151e156d43007325209817d",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Definition-of-Done.md": {
+      "sha256": "41e9951e58ae8e05e080deab23c5f93db4988b4e621557a95b4d562b3d940780",
+      "git_blob_id": "c3ee3206e1d456045202339616512a0386d00f33",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Requirements.md": {
+      "sha256": "8e4c5484e9b172fae22ea460af484fcb7fd1fab8f3b7e96779087361629fdcfb",
+      "git_blob_id": "ea8512ff62cbd0b849d3b19a15462f9f6f764901",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Scope.md": {
+      "sha256": "e3ac2829657b98802fd902e64ad5628fe4529eadaeda66673d956f472a7bb877",
+      "git_blob_id": "9dc00ca1509728f2d6812daeceaaee2d1db2a2a5",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "locks/NLE-WF-WO-001-context-lock.json": {
+      "sha256": "143fb0d567d2780abc25dfa403000b6734e45dece97529e2f2e35ac4c02e9620",
+      "git_blob_id": "2e5a536520bd3b72fa88b3563722622376b8323e",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "locks/source-lock.json": {
+      "sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+      "git_blob_id": "86bff14a49f366b524874f9ff1915372fa743756",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "tests/test_workflow_adversarial.py": {
+      "sha256": "4a40f51fc6f97662a76322a5f5854b75c666a720c9e6e34ae492e94ecbb7c694",
+      "git_blob_id": "5324c4a3b33020dee8388da7cb3076105224e4a5",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "tests/test_workflow_controls.py": {
+      "sha256": "28419863f7cf5dfd9de10212c38540b21c93b3a17d69d184d630c0919e73ecc9",
+      "git_blob_id": "2ae4a2e9ec43ea0bddf584333a354a67e1c020a9",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "work-orders/NLE-WF-WO-001.md": {
+      "sha256": "f958cb1a4eba2ab5d7ecdeb956897b58fa507e5917b6034246929947b2442ba2",
+      "git_blob_id": "938a82dcd0a7690763f828e7a2a3708cc55e89b3",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "workflow/__main__.py": {
+      "sha256": "4841be0a98878e1b690ced0fd49ab6f5ead38dd990a605942dd86750d6c718ab",
+      "git_blob_id": "9fc9c72520204e87bb42840acb4e285706c93508",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "workflow/context_lock.py": {
+      "sha256": "2431651dfa378b2341e682bc25b144ecde375387e39a6ff3b49f9018b78a315a",
+      "git_blob_id": "d699fc021a2fc285a1d9b8763e8f19d8307ddeca",
+      "mode": "100644",
+      "type": "blob"
+    }
+  },
+  "related_state": {
+    "issue_18": "CLOSED",
+    "issue_12": "OPEN",
+    "pr_27": {
+      "state": "OPEN_DRAFT",
+      "base_sha": "d9c0bb814ac852d9f765d90496838ec9700a7e16",
+      "head_sha": "fa4169e674fce109ed6156216d414780c3fdbf63",
+      "blocking_actions_run": 47179530153
+    },
+    "historical_nle_wf_lock_base_sha": "2953681b5d56a869f2703e45707d526b5ede0809",
+    "historical_nle_wf_lock_action": "PRESERVE_UNCHANGED"
+  },
+  "initial_evidence": {
+    "local_cli_smoke": {
+      "status": "FAIL",
+      "command": "python -m unittest discover -s tests -p test_workflow_controls.py -k cli -v",
+      "exit_code": 1,
+      "observed_error": "CONTEXT_LOCK_MAIN_STALE"
+    },
+    "github_actions": {
+      "run_id": 47179530153,
+      "docs_validation": "FAIL",
+      "security_windows": "FAIL",
+      "new_recovery_test": "PASS",
+      "later_steps": "SKIPPED"
+    }
+  },
+  "constraints": {
+    "runtime": "PROHIBITED",
+    "external_effects": "PROHIBITED",
+    "spend_usd": 0,
+    "issue_12_must_remain_open": true,
+    "main_and_checkpoint_unchanged": true
+  }
+}
