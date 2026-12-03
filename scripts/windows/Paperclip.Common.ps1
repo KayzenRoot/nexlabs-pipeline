@@ -3,6 +3,77 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+function Assert-PaperclipNoShortPathAlias {
+    param([string]$Path, [string]$ErrorCode = 'PAPERCLIP_SHORT_PATH_ALIAS_UNSUPPORTED')
+    foreach ($segment in ($Path -split '[\\/]')) {
+        if ($segment -match '^[^\\/.]{1,6}~[0-9](?:\.[^\\/.]{0,3})?$') {
+            throw $ErrorCode
+        }
+    }
+    $fullPath = [IO.Path]::GetFullPath($Path)
+    return $fullPath
+}
+
+function Assert-PaperclipDockerEnvironment {
+    foreach ($name in @('DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH')) {
+        if (-not [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+            throw "DOCKER_ENVIRONMENT_OVERRIDE_FORBIDDEN: $name"
+        }
+    }
+}
+
+function Assert-PaperclipLocalDockerEndpoint {
+    param([string]$Endpoint)
+    Assert-PaperclipDockerEnvironment
+    if ($Endpoint -notmatch '^npipe:/{2,4}\./pipe/[A-Za-z0-9._-]+$') {
+        throw 'DOCKER_ENDPOINT_NOT_LOCAL_NAMED_PIPE'
+    }
+    return $Endpoint
+}
+
+function Get-PaperclipLocalDockerHost {
+    Assert-PaperclipDockerEnvironment
+    if (-not (Enable-PaperclipDockerCli)) { throw 'DOCKER_CLI_MISSING' }
+    $context = ((& docker context show 2>$null | Select-Object -First 1) -join '').Trim()
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($context)) {
+        throw 'DOCKER_CONTEXT_UNAVAILABLE'
+    }
+    $endpoint = ((& docker context inspect $context --format '{{.Endpoints.docker.Host}}' 2>$null | Select-Object -First 1) -join '').Trim()
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($endpoint)) {
+        throw 'DOCKER_CONTEXT_ENDPOINT_UNAVAILABLE'
+    }
+    return Assert-PaperclipLocalDockerEndpoint -Endpoint $endpoint
+}
+
+function Get-PaperclipDockerHostArguments {
+    param([string]$DockerHost)
+    Assert-PaperclipDockerEnvironment
+    $endpoint = Assert-PaperclipLocalDockerEndpoint -Endpoint $DockerHost
+    return @('--host', $endpoint)
+}
+
+function Test-PaperclipAclAllowsUntrustedWrite {
+    param([object]$Acl)
+    try {
+        $ownerSid = [Security.Principal.WindowsIdentity]::GetCurrent().User
+        if ($null -eq $ownerSid) { return $true }
+        $trusted = @($ownerSid.Value, 'S-1-5-18', 'S-1-5-32-544')
+        $unsafe = [Security.AccessControl.FileSystemRights]::Write -bor
+            [Security.AccessControl.FileSystemRights]::Delete -bor
+            [Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor
+            [Security.AccessControl.FileSystemRights]::ChangePermissions -bor
+            [Security.AccessControl.FileSystemRights]::TakeOwnership
+        foreach ($rule in @($Acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))) {
+            if ($rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow) { continue }
+            if ($trusted -contains $rule.IdentityReference.Value) { continue }
+            if (($rule.FileSystemRights -band $unsafe) -ne 0) { return $true }
+        }
+        return $false
+    } catch {
+        return $true
+    }
+}
+
 function Get-PaperclipRepositoryRoot {
     param([string]$StartPath = $PSScriptRoot)
     $candidate = [IO.Path]::GetFullPath((Join-Path $StartPath '..\..'))
@@ -125,7 +196,9 @@ function Enable-PaperclipDockerCli {
 function Test-PaperclipDocker {
     if (-not (Enable-PaperclipDockerCli)) { return $false }
     try {
-        & docker version --format '{{.Server.Version}}' 2>$null | Out-Null
+        $dockerHost = Get-PaperclipLocalDockerHost
+        $dockerHostArguments = @(Get-PaperclipDockerHostArguments -DockerHost $dockerHost)
+        & docker @dockerHostArguments version --format '{{.Server.Version}}' 2>$null | Out-Null
         return ($LASTEXITCODE -eq 0)
     } catch {
         return $false
@@ -133,10 +206,15 @@ function Test-PaperclipDocker {
 }
 
 function Assert-PaperclipDocker {
+    param([string]$DockerHost)
     if (-not (Enable-PaperclipDockerCli)) {
         throw 'DOCKER_CLI_MISSING: install Docker Desktop with WSL2 backend; this WO will not install it without owner authorization'
     }
-    & docker version --format '{{.Server.Version}}' 2>$null | Out-Null
+    if ([string]::IsNullOrWhiteSpace($DockerHost)) {
+        $DockerHost = Get-PaperclipLocalDockerHost
+    }
+    $dockerHostArguments = @(Get-PaperclipDockerHostArguments -DockerHost $DockerHost)
+    & docker @dockerHostArguments version --format '{{.Server.Version}}' 2>$null | Out-Null
     if ($LASTEXITCODE -ne 0) {
         throw 'DOCKER_DAEMON_UNAVAILABLE: start Docker Desktop with WSL2 backend; this WO will not start/enable it without owner authorization'
     }
@@ -182,14 +260,19 @@ function Get-PaperclipComposeArguments {
 function Get-PaperclipContainerId {
     param(
         [string]$RepositoryRoot,
-        [string]$SecretFile
+        [string]$SecretFile,
+        [string]$DockerHost
     )
     if (-not (Enable-PaperclipDockerCli)) { return $null }
+    if ([string]::IsNullOrWhiteSpace($DockerHost)) {
+        $DockerHost = Get-PaperclipLocalDockerHost
+    }
+    $dockerHostArguments = @(Get-PaperclipDockerHostArguments -DockerHost $DockerHost)
     $arguments = Get-PaperclipComposeArguments -RepositoryRoot $RepositoryRoot -SecretFile $SecretFile -ComposeCommand @('ps', '-q', 'paperclip')
     $previousProjectName = $env:COMPOSE_PROJECT_NAME
     $env:COMPOSE_PROJECT_NAME = 'nexlabs-paperclip'
     try {
-        $id = & docker @arguments 2>$null | Select-Object -First 1
+        $id = & docker @dockerHostArguments @arguments 2>$null | Select-Object -First 1
     } finally {
         if ($null -eq $previousProjectName) {
             Remove-Item Env:COMPOSE_PROJECT_NAME -ErrorAction SilentlyContinue
@@ -204,12 +287,17 @@ function Get-PaperclipContainerId {
 function Assert-PaperclipContainerIdentity {
     param(
         [string]$RepositoryRoot,
-        [string]$SecretFile
+        [string]$SecretFile,
+        [string]$DockerHost
     )
-    $id = Get-PaperclipContainerId -RepositoryRoot $RepositoryRoot -SecretFile $SecretFile
+    if ([string]::IsNullOrWhiteSpace($DockerHost)) {
+        $DockerHost = Get-PaperclipLocalDockerHost
+    }
+    $dockerHostArguments = @(Get-PaperclipDockerHostArguments -DockerHost $DockerHost)
+    $id = Get-PaperclipContainerId -RepositoryRoot $RepositoryRoot -SecretFile $SecretFile -DockerHost $DockerHost
     if (-not $id) { throw 'PAPERCLIP_CONTAINER_NOT_FOUND' }
-    $image = ((& docker inspect $id --format '{{.Config.Image}}') -join '').Trim()
-    $state = ((& docker inspect $id --format '{{.State.Status}}|{{.State.Health.Status}}') -join '').Trim()
+    $image = ((& docker @dockerHostArguments inspect $id --format '{{.Config.Image}}') -join '').Trim()
+    $state = ((& docker @dockerHostArguments inspect $id --format '{{.State.Status}}|{{.State.Health.Status}}') -join '').Trim()
     $expected = Get-PaperclipImageReference -RepositoryRoot $RepositoryRoot
     if ($image -ne $expected) { throw "PAPERCLIP_IMAGE_MISMATCH: $image" }
     if ($state -notmatch '^running\|healthy$') { throw "PAPERCLIP_CONTAINER_NOT_HEALTHY: $state" }
@@ -221,16 +309,21 @@ function Invoke-PaperclipCompose {
         [string]$RepositoryRoot,
         [string]$SecretFile,
         [string[]]$ComposeCommand,
+        [string]$DockerHost,
         [switch]$Quiet
     )
+    if ([string]::IsNullOrWhiteSpace($DockerHost)) {
+        $DockerHost = Get-PaperclipLocalDockerHost
+    }
+    $dockerHostArguments = @(Get-PaperclipDockerHostArguments -DockerHost $DockerHost)
     $arguments = Get-PaperclipComposeArguments -RepositoryRoot $RepositoryRoot -SecretFile $SecretFile -ComposeCommand $ComposeCommand
     $previousProjectName = $env:COMPOSE_PROJECT_NAME
     $env:COMPOSE_PROJECT_NAME = 'nexlabs-paperclip'
     try {
         if ($Quiet) {
-            & docker @arguments 2>&1 | Out-Null
+            & docker @dockerHostArguments @arguments 2>&1 | Out-Null
         } else {
-            & docker @arguments
+            & docker @dockerHostArguments @arguments
         }
         $exitCode = $LASTEXITCODE
     } finally {
@@ -341,8 +434,8 @@ function Test-PaperclipBitLockerVolumeEncrypted {
 function Assert-PaperclipEncryptedVolumePath {
     param([string]$Path)
     if ($env:OS -ne 'Windows_NT') { throw 'RESTORE_ENCRYPTION_CHECK_UNSUPPORTED' }
-    $volumeRoot = Get-PaperclipBackupVolumeRoot -BackupDir $Path
-    $fullPath = [IO.Path]::GetFullPath($Path)
+    $fullPath = Assert-PaperclipNoShortPathAlias -Path $Path -ErrorCode 'RESTORE_TARGET_SHORT_PATH_UNSUPPORTED'
+    $volumeRoot = Get-PaperclipBackupVolumeRoot -BackupDir $fullPath
     $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
     $protectedRoots = @($env:SystemRoot, $env:ProgramFiles, $programFilesX86) |
         Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
@@ -351,7 +444,7 @@ function Assert-PaperclipEncryptedVolumePath {
             throw 'RESTORE_TARGET_PROTECTED_LOCATION'
         }
     }
-    Assert-PaperclipBackupTargetAncestors -BackupDir $fullPath -VolumeRoot $volumeRoot -ErrorCode 'RESTORE_TARGET_REPARSE_POINT'
+    Assert-PaperclipBackupTargetAncestors -BackupDir $fullPath -VolumeRoot $volumeRoot -ErrorCode 'RESTORE_TARGET_REPARSE_POINT' -AclErrorCode 'RESTORE_TARGET_PARENT_ACL_UNSAFE'
     if (-not (Get-Command Get-BitLockerVolume -ErrorAction SilentlyContinue)) {
         throw 'RESTORE_ENCRYPTION_STATUS_UNAVAILABLE'
     }
@@ -371,19 +464,26 @@ function Assert-PaperclipBackupTargetAncestors {
     param(
         [string]$BackupDir,
         [string]$VolumeRoot,
-        [string]$ErrorCode = 'BACKUP_TARGET_REPARSE_POINT'
+        [string]$ErrorCode = 'BACKUP_TARGET_REPARSE_POINT',
+        [string]$AclErrorCode = 'BACKUP_TARGET_PARENT_ACL_UNSAFE'
     )
     $currentPath = [IO.Path]::GetFullPath($BackupDir)
-    while (-not [string]::Equals(
-            $currentPath.TrimEnd([char[]]@('\', '/')),
-            $VolumeRoot.TrimEnd([char[]]@('\', '/')),
-            [StringComparison]::OrdinalIgnoreCase)) {
+    $rootPath = $VolumeRoot.TrimEnd([char[]]@('\', '/'))
+    while ($true) {
         if (Test-Path -LiteralPath $currentPath) {
             $item = Get-Item -LiteralPath $currentPath -Force -ErrorAction Stop
             if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
                 throw $ErrorCode
             }
+            $acl = Get-Acl -LiteralPath $currentPath -ErrorAction Stop
+            if (Test-PaperclipAclAllowsUntrustedWrite -Acl $acl) {
+                throw $AclErrorCode
+            }
         }
+        if ([string]::Equals(
+                $currentPath.TrimEnd([char[]]@('\', '/')),
+                $rootPath,
+                [StringComparison]::OrdinalIgnoreCase)) { break }
         $parent = [IO.Path]::GetDirectoryName($currentPath)
         if ([string]::IsNullOrWhiteSpace($parent) -or
             [string]::Equals($parent, $currentPath, [StringComparison]::OrdinalIgnoreCase)) {
@@ -421,14 +521,20 @@ function Assert-PaperclipBackupTargetOwnerOnlyAcl {
     }
 }
 
+function Assert-PaperclipSecretRecoveryConfirmed {
+    param([bool]$Confirmed)
+    if (-not $Confirmed) { throw 'SECRET_RECOVERY_CONFIRMATION_REQUIRED' }
+    return $true
+}
+
 function Prepare-PaperclipEncryptedBackupTarget {
     param(
         [string]$BackupDir,
         [string[]]$ExcludedPaths = @()
     )
     if ($env:OS -ne 'Windows_NT') { throw 'BACKUP_ENCRYPTION_CHECK_UNSUPPORTED' }
-    $volumeRoot = Get-PaperclipBackupVolumeRoot -BackupDir $BackupDir
-    $fullPath = [IO.Path]::GetFullPath($BackupDir)
+    $fullPath = Assert-PaperclipNoShortPathAlias -Path $BackupDir -ErrorCode 'BACKUP_TARGET_SHORT_PATH_UNSUPPORTED'
+    $volumeRoot = Get-PaperclipBackupVolumeRoot -BackupDir $fullPath
     if ($fullPath -eq [IO.Path]::GetPathRoot($fullPath)) {
         throw "BACKUP_TARGET_CANNOT_BE_VOLUME_ROOT"
     }
@@ -476,14 +582,54 @@ function Prepare-PaperclipEncryptedBackupTarget {
     return $fullPath
 }
 
+function Get-PaperclipRelativeArchivePath {
+    param([string]$DataDir, [string]$ItemPath)
+    $separators = [char[]]@([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
+    $basePath = [IO.Path]::GetFullPath($DataDir).TrimEnd($separators)
+    return $ItemPath.Substring($basePath.Length).TrimStart($separators).
+        Replace([IO.Path]::DirectorySeparatorChar, '/').
+        Replace([IO.Path]::AltDirectorySeparatorChar, '/')
+}
+
+function Test-PaperclipExcludedArchivePath {
+    param([string]$RelativePath)
+    $normalized = $RelativePath.Replace([IO.Path]::DirectorySeparatorChar, '/').
+        Replace([IO.Path]::AltDirectorySeparatorChar, '/').TrimStart([char]'/')
+    return ([string]::Equals($normalized, '.codex/tmp', [StringComparison]::OrdinalIgnoreCase) -or
+        $normalized.StartsWith('.codex/tmp/', [StringComparison]::OrdinalIgnoreCase))
+}
+
 function New-PaperclipBackupArchive {
     param(
         [string]$DataDir,
-        [string]$BackupDir
+        [string]$BackupDir,
+        [string[]]$ExcludedPaths = @()
     )
-    if (-not (Test-Path $DataDir)) { throw "DATA_DIR_MISSING: $DataDir" }
-    $items = @(Get-ChildItem -LiteralPath $DataDir -Force -Recurse)
-    if ($items.Count -eq 0) { throw "DATA_DIR_EMPTY: $DataDir" }
+    $dataPath = Assert-PaperclipNoShortPathAlias -Path $DataDir -ErrorCode 'BACKUP_DATA_SHORT_PATH_UNSUPPORTED'
+    if (-not (Test-Path -LiteralPath $dataPath -PathType Container)) { throw 'DATA_DIR_MISSING' }
+    foreach ($excludedPath in $ExcludedPaths) {
+        if ([string]::IsNullOrWhiteSpace($excludedPath)) { continue }
+        if ((Test-PaperclipPathWithin -Path $dataPath -Root $excludedPath) -or
+            (Test-PaperclipPathWithin -Path $excludedPath -Root $dataPath)) {
+            throw 'BACKUP_DATA_EXCLUDED_PATH_OVERLAP'
+        }
+    }
+    $dataVolumeRoot = Get-PaperclipBackupVolumeRoot -BackupDir $dataPath
+    Assert-PaperclipBackupTargetAncestors -BackupDir $dataPath -VolumeRoot $dataVolumeRoot -ErrorCode 'BACKUP_SOURCE_REPARSE_POINT' -AclErrorCode 'BACKUP_SOURCE_PARENT_ACL_UNSAFE'
+    $items = @(Get-ChildItem -LiteralPath $dataPath -Force -Recurse -ErrorAction Stop)
+    if ($items.Count -eq 0) { throw 'DATA_DIR_EMPTY' }
+    $fileCount = 0
+    foreach ($item in $items) {
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw 'BACKUP_SOURCE_REPARSE_POINT'
+        }
+        $relative = Get-PaperclipRelativeArchivePath -DataDir $dataPath -ItemPath $item.FullName
+        if (Test-PaperclipExcludedArchivePath -RelativePath $relative) { continue }
+        if (-not $item.PSIsContainer) { $fileCount++ }
+    }
+    if ($fileCount -eq 0) { throw 'BACKUP_ARCHIVE_NO_DATA_FILES' }
+    $allExcludedPaths = @($dataPath) + @($ExcludedPaths)
+    $BackupDir = Prepare-PaperclipEncryptedBackupTarget -BackupDir $BackupDir -ExcludedPaths $allExcludedPaths
     if (Test-Path -LiteralPath $BackupDir) {
         if (-not (Test-Path -LiteralPath $BackupDir -PathType Container)) {
             throw 'BACKUP_TARGET_NOT_DIRECTORY'
@@ -499,14 +645,16 @@ function New-PaperclipBackupArchive {
     $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
     $suffix = [guid]::NewGuid().ToString('N').Substring(0, 8)
     $archive = Join-Path $BackupDir "paperclip-data-$stamp-$suffix.zip"
-    $basePath = [IO.Path]::GetFullPath($DataDir).TrimEnd([char[]]@('\', '/'))
+    $BackupDir = Prepare-PaperclipEncryptedBackupTarget -BackupDir $BackupDir -ExcludedPaths $allExcludedPaths
+    $basePath = [IO.Path]::GetFullPath($dataPath).TrimEnd([char[]]@('\', '/'))
     $zip = [IO.Compression.ZipFile]::Open($archive, [IO.Compression.ZipArchiveMode]::Create)
     try {
         foreach ($item in $items) {
-            $relative = $item.FullName.Substring($basePath.Length).TrimStart([char[]]@('\', '/')).Replace('\', '/')
-            # Codex CLI recreates root-owned sandbox helper binaries under .codex/tmp.
-            # They are ephemeral and unreadable from the Windows host; auth/config stay included.
-            if ($relative.ToLowerInvariant().StartsWith('.codex/tmp')) { continue }
+            $relative = Get-PaperclipRelativeArchivePath -DataDir $dataPath -ItemPath $item.FullName
+            if (Test-PaperclipExcludedArchivePath -RelativePath $relative) { continue }
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw 'BACKUP_SOURCE_REPARSE_POINT'
+            }
             if ($item.PSIsContainer) {
                 [void]$zip.CreateEntry($relative + '/')
             } else {
@@ -536,8 +684,8 @@ function New-PaperclipBackupArchive {
 
 function Assert-PaperclipIsolatedRestoreTarget {
     param([string]$Root, [string]$TargetDir)
-    $rootPath = [IO.Path]::GetFullPath($Root)
-    $targetPath = [IO.Path]::GetFullPath($TargetDir)
+    $rootPath = Assert-PaperclipNoShortPathAlias -Path $Root -ErrorCode 'RESTORE_ROOT_SHORT_PATH_UNSUPPORTED'
+    $targetPath = Assert-PaperclipNoShortPathAlias -Path $TargetDir -ErrorCode 'RESTORE_TARGET_SHORT_PATH_UNSUPPORTED'
     $parent = [IO.Path]::GetDirectoryName($targetPath)
     $trim = [char[]]@('\', '/')
     if (-not [string]::Equals($rootPath.TrimEnd($trim), $parent.TrimEnd($trim), [StringComparison]::OrdinalIgnoreCase)) {
@@ -549,14 +697,8 @@ function Assert-PaperclipIsolatedRestoreTarget {
     if (-not (Test-Path -LiteralPath $rootPath -PathType Container)) {
         throw 'RESTORE_ROOT_MISSING'
     }
-    # Reject junctions/symlinks in the root and all existing ancestors.
-    $ancestor = Get-Item -LiteralPath $rootPath -Force -ErrorAction Stop
-    while ($null -ne $ancestor) {
-        if (($ancestor.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
-            throw 'RESTORE_ROOT_REPARSE_POINT'
-        }
-        $ancestor = $ancestor.Parent
-    }
+    $rootVolumeRoot = Get-PaperclipBackupVolumeRoot -BackupDir $rootPath
+    Assert-PaperclipBackupTargetAncestors -BackupDir $rootPath -VolumeRoot $rootVolumeRoot -ErrorCode 'RESTORE_ROOT_REPARSE_POINT' -AclErrorCode 'RESTORE_ROOT_PARENT_ACL_UNSAFE'
     if ((Test-Path -LiteralPath $targetPath) -or ($null -ne (Get-Item -LiteralPath $targetPath -Force -ErrorAction SilentlyContinue))) {
         throw 'RESTORE_TARGET_ALREADY_EXISTS'
     }
@@ -569,6 +711,8 @@ function Expand-PaperclipBackupArchive {
         [switch]$Force
     )
     if ($Force) { throw 'RESTORE_FORCE_FORBIDDEN' }
+    $TargetDir = Assert-PaperclipNoShortPathAlias -Path $TargetDir -ErrorCode 'RESTORE_TARGET_SHORT_PATH_UNSUPPORTED'
+    Assert-PaperclipEncryptedVolumePath -Path $TargetDir | Out-Null
     if (-not (Test-Path $ArchivePath)) { throw "BACKUP_MISSING: $ArchivePath" }
     $sidecar = "$ArchivePath.sha256"
     if (-not (Test-Path $sidecar)) { throw "BACKUP_SIDECAR_MISSING: $ArchivePath" }
@@ -582,7 +726,9 @@ function Expand-PaperclipBackupArchive {
     # No -Force: directory creation must fail if it already exists.
     New-Item -ItemType Directory -Path $TargetDir -ErrorAction Stop | Out-Null
     Set-OwnerOnlyAcl -Path $TargetDir
+    Assert-PaperclipEncryptedVolumePath -Path $TargetDir | Out-Null
     Expand-Archive -LiteralPath $ArchivePath -DestinationPath $TargetDir
+    Assert-PaperclipEncryptedVolumePath -Path $TargetDir | Out-Null
     return $TargetDir
 }
 
@@ -612,6 +758,68 @@ function Get-PaperclipRestoreStageStatus {
     return 'RESTORE_EXTRACTED_ONLY_VALIDATION_REQUIRED'
 }
 
+function Invoke-PaperclipRestorePermissionsStage {
+    param([scriptblock]$RepairAction)
+    try {
+        $repaired = [bool](& $RepairAction)
+        return [pscustomobject]@{
+            PermissionsRepaired = $repaired
+            Status = Get-PaperclipRestoreStageStatus -PermissionsRepaired $repaired
+            FailureCode = $null
+            ExitCode = $(if ($repaired) { 0 } else { 2 })
+        }
+    } catch {
+        return [pscustomobject]@{
+            PermissionsRepaired = $false
+            Status = 'RESTORE_EXTRACTED_ONLY_VALIDATION_REQUIRED'
+            FailureCode = 'RESTORE_PERMISSION_REPAIR_FAILED'
+            ExitCode = 2
+        }
+    }
+}
+
+function Invoke-PaperclipBackupRestartValidation {
+    param(
+        [scriptblock]$StartAction,
+        [scriptblock]$WaitAction,
+        [scriptblock]$ReadbackAction
+    )
+    $startSucceeded = $false
+    $waitSucceeded = $false
+    $healthSucceeded = $false
+    $bootstrapReady = $false
+    $failures = @()
+    try {
+        & $StartAction
+        $startSucceeded = $true
+    } catch {
+        $failures += 'PAPERCLIP_START_FAILED'
+    }
+    try {
+        $waitSucceeded = [bool](& $WaitAction)
+        if (-not $waitSucceeded) { $failures += 'PAPERCLIP_HEALTH_WAIT_FAILED' }
+    } catch {
+        $failures += 'PAPERCLIP_HEALTH_WAIT_FAILED'
+    }
+    try {
+        $health = & $ReadbackAction
+        $healthSucceeded = ($null -ne $health -and [bool]$health.Ok)
+        $bootstrapReady = ($null -ne $health -and [string]$health.BootstrapStatus -eq 'ready')
+        if (-not $healthSucceeded) { $failures += 'PAPERCLIP_HEALTH_READBACK_FAILED' }
+        if (-not $bootstrapReady) { $failures += 'PAPERCLIP_BOOTSTRAP_READBACK_FAILED' }
+    } catch {
+        $failures += 'PAPERCLIP_HEALTH_READBACK_FAILED'
+    }
+    return [pscustomobject]@{
+        StartSucceeded = $startSucceeded
+        WaitSucceeded = $waitSucceeded
+        HealthSucceeded = $healthSucceeded
+        BootstrapReady = $bootstrapReady
+        ReadbackAttempted = $true
+        Failures = @($failures | Select-Object -Unique)
+    }
+}
+
 function Repair-PaperclipRestoredPermissions {
     param([string]$DataDir)
     if (-not (Enable-PaperclipDockerCli)) { return $false }
@@ -619,10 +827,12 @@ function Repair-PaperclipRestoredPermissions {
     if (-not (Test-Path $dbDir)) { return $false }
     $repositoryRoot = Get-PaperclipRepositoryRoot
     $image = Get-PaperclipImageReference -RepositoryRoot $repositoryRoot
-    & docker image inspect $image 2>$null | Out-Null
+    $dockerHost = Get-PaperclipLocalDockerHost
+    $dockerHostArguments = @(Get-PaperclipDockerHostArguments -DockerHost $dockerHost)
+    & docker @dockerHostArguments image inspect $image 2>$null | Out-Null
     if ($LASTEXITCODE -ne 0) { return $false }
     $arguments = Get-PaperclipRestorePermissionsDockerArguments -DataDir $DataDir -Image $image
-    & docker @arguments 2>&1 | Out-Null
+    & docker @dockerHostArguments @arguments 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'RESTORE_PERMISSION_REPAIR_FAILED' }
     return $true
 }

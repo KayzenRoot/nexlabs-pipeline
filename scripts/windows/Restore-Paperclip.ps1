@@ -24,16 +24,21 @@ try {
     Expand-PaperclipBackupArchive -ArchivePath $archive -TargetDir $target
     $entries = @(Get-ChildItem -LiteralPath $target -Force)
     if ($entries.Count -eq 0) { throw 'RESTORE_EMPTY_TARGET' }
-    $repaired = Repair-PaperclipRestoredPermissions -DataDir $target
-    $stageStatus = Get-PaperclipRestoreStageStatus -PermissionsRepaired $repaired
-    if (-not $repaired) {
-        Write-Output $stageStatus
-        Write-Output 'RESTORE_PERMISSIONS_NOT_REPAIRED_DOCKER_OR_IMAGE_UNAVAILABLE'
+    $stage = Invoke-PaperclipRestorePermissionsStage -RepairAction {
+        Repair-PaperclipRestoredPermissions -DataDir $target
+    }
+    if ($stage.ExitCode -ne 0) {
+        Write-Output $stage.Status
+        if ($stage.FailureCode) {
+            Write-Output $stage.FailureCode
+        } else {
+            Write-Output 'RESTORE_PERMISSIONS_NOT_REPAIRED_DOCKER_OR_IMAGE_UNAVAILABLE'
+        }
         Write-Output 'LIVE_DATA_NOT_REPLACED: validate the isolated restore before any manual swap'
-        exit 2
+        exit $stage.ExitCode
     }
     Write-Output 'RESTORE_PERMISSIONS_REPAIRED'
-    Write-Output "$stageStatus target=$target entries=$($entries.Count)"
+    Write-Output "$($stage.Status) target=$target entries=$($entries.Count)"
     Write-Output 'LIVE_DATA_NOT_REPLACED: validate the isolated restore before any manual swap'
     exit 0
 } catch {

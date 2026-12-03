@@ -4,18 +4,18 @@
   "delta": "OPS-01",
   "status": "PREPARATION_CANDIDATE",
   "repository": "https://github.com/KayzenRoot/nexlabs-pipeline.git",
-  "base_sha": "d9c0bb814ac852d9f765d90496838ec9700a7e16",
-  "base_tree_sha": "179f28366133651f6fde4075c835243d8c6e1d36",
-  "head_at_context_capture": "d9c0bb814ac852d9f765d90496838ec9700a7e16",
+  "base_sha": "b7fbfa31da6d92d19fcc6522582ae4f860821a8e",
+  "base_tree_sha": "5e2e667ca62931505cae14bcc8668cf221984ef0",
+  "head_at_context_capture": "b7fbfa31da6d92d19fcc6522582ae4f860821a8e",
   "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "source_pack_files": 364,
   "work_order_path": "work-orders/NLE-INFRA-WO-003-OPS-01.md",
-  "work_order_sha256": "94c63ab64683d84e1321da22efd496255985d8d4eff607530c72383d45f0e34f",
+  "work_order_sha256": "4475bc1ae6328e9b806a10820a0d3c5ca173845795417d68f16a5f4234b713d2",
   "repo_id": "7ac0d5dbcdc1d759e9f4c24ff78c3338f33b4dc01c295168cf6fc9653bacaff1",
   "critical_source_fingerprints": {
     ".github/workflows/docs-validation.yml": {
-      "sha256": "d6db2a653c034dab265fb8ac797e1480a00e13baabb8b6a3a1e46294e4e57752",
-      "git_blob_id": "bf71752af3d9ba3dd86b7cd599cd639598751f1b",
+      "sha256": "a1c71dd854842c3f425ec44495103eab33c8e44afc68ee9837d5c4ec3fdb3c54",
+      "git_blob_id": "46ccb78f48a90dd054db232094812936ff5a1235",
       "mode": "100644",
       "type": "blob"
     },
@@ -190,11 +190,11 @@
   },
   "external_source": {
     "issue": 12,
-    "title": "NLE-INFRA-WO-003 Â· Provar recuperaÃ§Ã£o do Paperclip e capacidade do Windows",
+    "title": "NLE-INFRA-WO-003 · Provar recuperação do Paperclip e capacidade do Windows",
     "state": "OPEN",
     "url": "https://github.com/KayzenRoot/nexlabs-pipeline/issues/12",
-    "body_sha256": "a4279ecf13b30d9d23258e9d7d4384ebf255d1e4fda11b9257ca0aa22da56e28",
-    "observed_at_utc": "2026-12-03T18:50:43Z"
+    "body_sha256": "213b837ac948f6f3b9e38f83ddcabc41d19c0ffa89e56f735848bef70fe7ba1b",
+    "observed_at_utc": "2026-12-03T22:23:44Z"
   },
   "prior_evidence": {
     "cap01_precheck_sha256": "20ba0a77f070b473e99d35ee7cb7f00b50f39e14b710a7ff21933f4619d1e7d9",

@@ -1,46 +1,67 @@
 [CmdletBinding()]
 param(
     [string]$Root,
-    [string]$BackupDir
+    [string]$BackupDir,
+    [switch]$SecretRecoveryConfirmed
 )
 
 . (Join-Path $PSScriptRoot 'Paperclip.Common.ps1')
 
 try {
+    Assert-PaperclipSecretRecoveryConfirmed -Confirmed $SecretRecoveryConfirmed | Out-Null
     $repositoryRoot = Get-PaperclipRepositoryRoot
     $paths = Get-PaperclipPaths -Root $Root
     $targetBackupDir = if ($BackupDir) { $BackupDir } else { $paths.Backups }
     $secretFile = $paths.SecretFile
 
     $targetBackupDir = Prepare-PaperclipEncryptedBackupTarget -BackupDir $targetBackupDir -ExcludedPaths @($paths.Data, $paths.Secrets)
-    Assert-PaperclipDocker
+    $dockerHost = Get-PaperclipLocalDockerHost
+    Assert-PaperclipDocker -DockerHost $dockerHost
     if (-not (Test-Path $secretFile)) { throw 'SECRETS_FILE_MISSING: cannot stop the service safely' }
     $secrets = Read-PaperclipEnvFile -Path $secretFile
     Assert-PaperclipSecrets -Values $secrets
+    $container = Assert-PaperclipContainerIdentity -RepositoryRoot $repositoryRoot -SecretFile $secretFile -DockerHost $dockerHost
     $beforeHealth = Get-PaperclipHealth -Port 3100
     if (-not $beforeHealth.Ok -or $beforeHealth.BootstrapStatus -ne 'ready') {
         throw 'PAPERCLIP_NOT_HEALTHY_BEFORE_BACKUP'
     }
     Set-PaperclipLocalEnvironment -RepositoryRoot $repositoryRoot -DataDir $paths.Data
     $stopAttempted = $false
+    $operationFailure = $null
+    $restart = $null
     try {
         $stopAttempted = $true
-        Invoke-PaperclipCompose -RepositoryRoot $repositoryRoot -SecretFile $secretFile -ComposeCommand @('stop')
-        $backup = New-PaperclipBackupArchive -DataDir $paths.Data -BackupDir $targetBackupDir
+        Invoke-PaperclipCompose -RepositoryRoot $repositoryRoot -SecretFile $secretFile -ComposeCommand @('stop') -DockerHost $dockerHost
+        $backup = New-PaperclipBackupArchive -DataDir $paths.Data -BackupDir $targetBackupDir -ExcludedPaths @($paths.Secrets)
+    } catch {
+        $operationFailure = $_.Exception.Message
     } finally {
         if ($stopAttempted) {
-            Set-PaperclipLocalEnvironment -RepositoryRoot $repositoryRoot -DataDir $paths.Data
-            Invoke-PaperclipCompose -RepositoryRoot $repositoryRoot -SecretFile $secretFile -ComposeCommand @('start')
-            if (-not (Wait-PaperclipHealth -Port 3100 -TimeoutSeconds 120)) {
-                throw 'PAPERCLIP_HEALTH_FAILED_AFTER_BACKUP'
+            $restart = Invoke-PaperclipBackupRestartValidation -StartAction {
+                Set-PaperclipLocalEnvironment -RepositoryRoot $repositoryRoot -DataDir $paths.Data
+                Invoke-PaperclipCompose -RepositoryRoot $repositoryRoot -SecretFile $secretFile -ComposeCommand @('start') -DockerHost $dockerHost
+            } -WaitAction {
+                Wait-PaperclipHealth -Port 3100 -TimeoutSeconds 120
+            } -ReadbackAction {
+                Get-PaperclipHealth -Port 3100
             }
-            $health = Get-PaperclipHealth -Port 3100
-            if ($health.BootstrapStatus -ne 'ready') {
-                throw 'PAPERCLIP_BOOTSTRAP_READINESS_FAILED_AFTER_BACKUP'
-            }
+            Write-Output ("PAPERCLIP_RESTART_READBACK start={0} wait={1} health={2} bootstrap={3}" -f
+                $(if ($restart.StartSucceeded) { 'pass' } else { 'fail' }),
+                $(if ($restart.WaitSucceeded) { 'pass' } else { 'fail' }),
+                $(if ($restart.HealthSucceeded) { 'pass' } else { 'fail' }),
+                $(if ($restart.BootstrapReady) { 'ready' } else { 'unknown' }))
         }
     }
 
+    if ($operationFailure) {
+        if ($restart -and $restart.Failures.Count -gt 0) {
+            throw "BACKUP_FAILED_AND_RESTART_READBACK_INCOMPLETE: $operationFailure; $($restart.Failures -join ',')"
+        }
+        throw "BACKUP_FAILED: $operationFailure"
+    }
+    if ($restart -and $restart.Failures.Count -gt 0) {
+        throw "BACKUP_RESTART_READBACK_INCOMPLETE: $($restart.Failures -join ',')"
+    }
     Write-Output "BACKUP_ARCHIVE_CREATED_AND_SOURCE_HEALTHY path=$($backup.ArchivePath) sha256=$($backup.Sha256)"
     if ($stopAttempted) { Write-Output 'PAPERCLIP_RESTARTED_HEALTHY_AFTER_BACKUP' }
     exit 0

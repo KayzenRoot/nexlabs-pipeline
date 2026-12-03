@@ -1,7 +1,7 @@
 # NLE-INFRA-WO-003/OPS-01 — hardening offline e execução local supervisionada
 
 - **Issue pai:** [#12 — NLE-INFRA-WO-003 · Provar recuperação do Paperclip e capacidade do Windows](https://github.com/KayzenRoot/nexlabs-pipeline/issues/12)
-- **Base:** `d9c0bb814ac852d9f765d90496838ec9700a7e16` · árvore `179f28366133651f6fde4075c835243d8c6e1d36`
+- **Base:** `b7fbfa31da6d92d19fcc6522582ae4f860821a8e` · árvore `5e2e667ca62931505cae14bcc8668cf221984ef0`
 - **Branch:** `work/nle-infra-wo-003-ops-01`
 - **Context Lock:** `locks/NLE-INFRA-WO-003-OPS-01-context-lock.json`
 **Risco:** HIGH_ASSURANCE · **estado inicial:** `PHASE_A_OFFLINE_ONLY`
@@ -90,6 +90,7 @@ Cada fase operacional requer autorização nova e delimitada, com operador, iní
 ## TESTS / EVIDENCE
 
 - Teste local determinístico da política PowerShell conforme AC-A5; deve registrar zero uso de Docker/WSL/rede e remover apenas arquivos sintéticos que ele próprio criar.
+- Execução desta correção: `pwsh -NoProfile -File scripts/windows/Test-PaperclipRecoveryPolicy.ps1` — PASS, exit 0, 70 casos sintéticos; `git diff --check` — PASS, exit 0. CI e auditoria independente do SHA publicado continuam pendentes.
 - CI existente: `docs-validation` (validação do Source Pack, testes Python, registry, security, workflow e scan) e `security-windows`; incluir a execução do teste PowerShell offline no job Windows.
 - Não executar `Backup-Paperclip.ps1`, `Restore-Paperclip.ps1`, scripts Docker/WSL, `docker stats`, invoker CAP-01 ou comandos de health durante esta Fase A.
 - Evidence Bundle: base/head/tree; Context Lock e SHA-256; diff; comandos/exit codes; CI/scanners; matriz AC-A1–A7; veredito independente; limites, correções e riscos; hashes das evidências locais sem seus caminhos/conteúdos.
@@ -108,3 +109,26 @@ Auditoria independente do SHA integrado: **APPROVED / CORRECTION REQUIRED / BLOC
 ## STOP CONDITION
 
 Parar diante de base/origin/issue/fingerprint divergente, diff fora da allowlist, teste ou scanner falho, destino de backup sem criptografia comprovável, ambiguidade sobre o arquivo secreto externo, necessidade de login/reset/elevação/reconfiguração, health ou telemetria desconhecidos para a ação solicitada, janela insuficiente, segredo/dado privado, custo, rede, efeito ou ativação. Não ampliar escopo nem converter `UNKNOWN`/`NOT_RUN` em PASS.
+
+## OPS-01 CORRECTION REQUIREMENTS — 2026-12-03
+
+Estas correções fazem parte da mesma Work Order e complementam os critérios AC-A2, AC-A3, AC-A5 e AC-A6; prevalecem quando detalham o comportamento de backup/restore:
+
+- Antes de qualquer resolução de caminho ou acesso ao runtime, o backup exige confirmação explícita do operador (`-SecretRecoveryConfirmed`) de que existe um método protegido separado para recuperar a configuração de segredos. O arquivo `paperclip.env` nunca entra no ZIP; a existência e suficiência do método separado continuam `UNKNOWN` até confirmação operacional independente.
+- Antes da parada, rejeitar overrides Docker (`DOCKER_HOST`, `DOCKER_CONTEXT`, TLS/certificados), aceitar somente endpoint local `npipe://`, fixar esse endpoint em cada chamada ao engine e conferir a identidade, referência de imagem pinada por digest e estado `running|healthy` do container.
+- Rejeitar aliases curtos 8.3 (`~N`) antes da normalização do Windows. Excluir somente `.codex/tmp` e seus descendentes, manter `.codex/tmp-extra` e demais caminhos limítrofes, rejeitar reparse points e falhar antes da criação do ZIP se não houver arquivo elegível. Revalidar destino criptografado, ACL dos antepassados e reparse points imediatamente antes de criar o arquivo.
+- Depois de qualquer tentativa de parada, executar tentativa de start, espera por health e leitura posterior de health/bootstrap mesmo que o start lance erro. Acumular as falhas e retornar código diferente de zero; não afirmar recuperação saudável quando algum passo falhar.
+- No restore, revalidar BitLocker, ACL de antepassados e reparse points antes da criação do destino, após a aplicação da ACL e depois da extração. Exceção ou indisponibilidade no reparo de permissões deve produzir `RESTORE_EXTRACTED_ONLY_VALIDATION_REQUIRED`, código de saída não zero e nenhuma alegação de `RESTORE_OK`.
+- O teste offline deve cobrir esses casos com fixtures sintéticas, verificar a ordem de preflight/parada e revalidação, provar zero chamadas Docker/WSL/rede e restaurar todas as variáveis Docker do processo ao estado original.
+- A checagem de ACL bloqueia escrita por principais não confiáveis, mas não separa processos executados sob a mesma identidade Windows. As revalidações reduzem a janela TOCTOU sem eliminá-la; registrar essa limitação e exigir operador local confiável e ACLs de host protegidas para qualquer operação futura.
+
+## CORRECTION ACCEPTANCE MATRIX
+
+| Complemento | Evidência offline esperada | Estado desta Work Order |
+|---|---|---|
+| Confirmação e exclusão dos segredos | teste do guard antes de path/runtime; fixture sintética `paperclip.env` ausente do ZIP | PASS local — CI e auditoria pendentes |
+| Endpoint/container local pinado | endpoint remoto e overrides rejeitados antes do CLI; inspeção de código confirma host explícito em cada chamada de runtime; identidade antes de stop | PASS local — CI e auditoria pendentes |
+| Exclusão por fronteira e ZIP vazio | `.codex/tmp` ausente, `.codex/tmp-extra` presente, nenhum ZIP criado quando todo conteúdo é excluído | PASS local — CI e auditoria pendentes |
+| Retorno e readback após falha | simulação de start com erro ainda chama wait e health/bootstrap readback; resultado não zero | PASS local — CI e auditoria pendentes |
+| Restore honesto | exceção de reparo resulta em extração-only e código não zero; revalidação antes/depois da extração | PASS local — CI e auditoria pendentes |
+| Corrida sob a mesma identidade | limitação explícita em README/evidência; sem alegar eliminação de TOCTOU | Limitação residual, requer controle operacional |
