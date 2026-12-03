@@ -1,11 +1,11 @@
 {
  "work_order": "NLE-WF-WO-001",
- "delta": "NLE-WF-WO-001/INT-PF-01/CD-06.2",
+ "delta": "NLE-WF-WO-001/INT-PF-01/CD-06.3",
  "status": "CANDIDATE_PENDING_INTEGRATION_LIVE_EXACT_SHA_READBACK",
- "base_sha": "45d2518c397a58d01cf12904ff971d47636612fb",
- "base_tree_sha": "1c070321f012a8a2c414de08016cffdfec3693b5",
- "head_at_context_capture": "44e424acaba82c743e3477327e4985293bb1537a",
- "head_note": "CD-06.2 code head 44e424acaba82c743e3477327e4985293bb1537a; final Work Order/Evidence head 20575ecd49ccbfae4e14e31de258dff9aa4adc6d; successor fingerprint metadata is bound to the historical lock; eligible paths and transition artifact require regular 100644 blobs; ordinary PR trust output is explicit. Mutable final gates are read live from GitHub on the exact candidate SHA and are not copied into this source lock.",
+ "base_sha": "17f7c69d3c964d1148ecb0f65edde99530cf1667",
+ "base_tree_sha": "dbaa994f93bf4a14d38a8a341d8d6c1f913ed529",
+ "head_at_context_capture": "a825a65396b17eec091ca0ca0d470b004501ff77",
+ "head_note": "CD-06.3 code head a825a65396b17eec091ca0ca0d470b004501ff77; final Work Order/Evidence head 40f1057d6eccb1aef68c49eab746f55cff521546. PR fixtures use the locked base; CLI PR state requires both event SHAs; the root checkout HEAD invariant is captured explicitly. The checkpoint-history and nonce-handshake tests passed locally, as did workflow verify/compile/c12/dry-run on the prior lock candidate with zero effects and spend. The full suite is not run locally. Superseded PR run 46999621356 failed at 2f61f6f3662c8266c6d827cbbafcfcc76f83d176; rerun all exact-SHA gates against the final published candidate.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
@@ -32,7 +32,7 @@
   "security/policy.json": "63ea1ee4c8f7011de79827f548d1396113fd2f87",
   "registry/core.py": "6f0c13e6f96e7ccd2b26ddbaba5efe31c3321219",
   "scripts/validate_sources.py": "3ce0d19aa907df5b7d9099154d59601588a978c1",
-  ".github/workflows/docs-validation.yml": "408563c28641d47694720f6b7c172052216fd553"
+  ".github/workflows/docs-validation.yml": "bf71752af3d9ba3dd86b7cd599cd639598751f1b"
  },
  "canonical_fingerprints_sha256": {
   "docs/Checkpoint.md": "416a0b5f33539973c0c4b3acd8e9917e4c43fb19ec767b491d3572d474978011",
@@ -58,7 +58,7 @@
   "security/policy.json": "53a59cffd48a1637c7db634d56b6531a04bb9e880a03edf539fb4a6a3544884d",
   "registry/core.py": "3c3e61544d95c299c35653dc791fd4b1f4177e583d9cb87b070a657d8d75e181",
   "scripts/validate_sources.py": "61fe8bf6e48c7f71d158e7122be1cd7a411ddd2c90b4978ef13739ea16596272",
-  ".github/workflows/docs-validation.yml": "8e53cad49db3854a9cd4bcb603f2b89639ff5d3be0724236f3140400141a409e"
+  ".github/workflows/docs-validation.yml": "d6db2a653c034dab265fb8ac797e1480a00e13baabb8b6a3a1e46294e4e57752"
  },
  "implementation_git_blob_fingerprints": {
   "workflow/__init__.py": "4c05c11aa5926541254c86939c74437716efd44e",
@@ -73,12 +73,12 @@
   "workflow/schemas/event-v1.json": "a298d638d6b5fb3f4200b71e85e6f42f269c9bf6",
   "workflow/schemas/run-v1.json": "9431f10c0dfd43c6e9ef5e6a52dac794639fd3f1",
   "workflow/schemas/command-v1.json": "bf7709bcd6150a546c903509bc7bb3e85773db55",
-  "tests/test_workflow_controls.py": "481c1badae1e1c41346784d83a44c9e5161b6fc5",
-  "tests/test_workflow_adversarial.py": "1ea849afdfdb962d0d1a7ba2f6b99844ba604e99",
-  "work-orders/NLE-WF-WO-001.md": "465376d172719644568098061eef419ce5445464",
+  "tests/test_workflow_controls.py": "2ae4a2e9ec43ea0bddf584333a354a67e1c020a9",
+  "tests/test_workflow_adversarial.py": "5324c4a3b33020dee8388da7cb3076105224e4a5",
+  "work-orders/NLE-WF-WO-001.md": "04ec881f12ebddb12b58f233706afb904ca21844",
   ".github/workflows/docs-validation.yml": "bf71752af3d9ba3dd86b7cd599cd639598751f1b",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "09f6efe250432f93b5503c6dddb9ad210a57146f",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "0582941d46f40cde481a1fb735af91b73ba76600",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "bb724c92ab9c6a936940d82ef0c6d662b43e6b0d",
   "workflow/outcomes.py": "c0b3a0a7941f11326304676ca60792051d461552",
   "workflow/schema_validation.py": "7e22c1ec486fdb55ae52aca53fbd98d69ed56ef1",
   "workflow/schemas/plan-v1.json": "a0a59e6b0837e2a6fa3ee07cf5f9d0c597d80507",
@@ -97,12 +97,12 @@
   "workflow/schemas/event-v1.json": "fc6035557d00b0e7934e3ecbbd644e945e0e77d0a0bb0a275c45f02fc11df2fd",
   "workflow/schemas/run-v1.json": "18d1899b36ff3803b4e72f6c12fa66a2987fe0b888a2fec96f3aa6b06e836d15",
   "workflow/schemas/command-v1.json": "93506be469ebe9017362839f8cbc7adb050560f89bb07cad9586415bb2a1db06",
-  "tests/test_workflow_controls.py": "c31b524e6df3d8c266e34a1d831842b8af0b2a473de13d49f760c33d96710942",
-  "tests/test_workflow_adversarial.py": "b7c19194decf98bcd1ca0f4ebd855a77cad6f64f2b4dcbacb27424752680d22c",
-  "work-orders/NLE-WF-WO-001.md": "3094a13a60853a1ff20aede4c5ec4049bbd00145e57eb8699e8897acb6ec4e3a",
+  "tests/test_workflow_controls.py": "28419863f7cf5dfd9de10212c38540b21c93b3a17d69d184d630c0919e73ecc9",
+  "tests/test_workflow_adversarial.py": "4a40f51fc6f97662a76322a5f5854b75c666a720c9e6e34ae492e94ecbb7c694",
+  "work-orders/NLE-WF-WO-001.md": "3820607daf3048b6a31b273e81fbe27e28d654af1c5e6319d44612c41eb4beb0",
   ".github/workflows/docs-validation.yml": "d6db2a653c034dab265fb8ac797e1480a00e13baabb8b6a3a1e46294e4e57752",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "37d804981e98ffcca94095d78f5d6e0febd6f11b894e8e2800a01b31431ab16d",
-  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "5f1a0d59358206f8f1ef13302acfb2a40cda552f9fbaa489f9df3db5a1816f05",
+  "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "9f0ce1de8b01fd1ce31bd6951294a891412bf8a4c782389fadc7aded9454de73",
   "workflow/outcomes.py": "148462c39cf3f93f6fd7f6d8e4be549be4fc04ddc21bc227bb7784e831732eb8",
   "workflow/schema_validation.py": "4696501471740b6cb7521a080ca568504c0fe66bbbe5448323f2a63c0f2641be",
   "workflow/schemas/plan-v1.json": "06490e849aeff0dc1f8e66b6ec379802fe135d2dd4c584d3f8b38afed76d69f3",
@@ -112,7 +112,7 @@
   "canonical_base": 24,
   "implementation_cd06": 22
  },
- "fingerprint_status": "CANONICAL_SET_RECALCULATED_FROM_BASE; IMPLEMENTATION_SET_RECALCULATED FROM_CODE_HEAD_AND_FINAL_EVIDENCE_HEAD",
+ "fingerprint_status": "CANONICAL_SET_RECALCULATED_FROM_17F7C69; IMPLEMENTATION_SET_RECALCULATED_FROM_CODE_HEAD_AND_FINAL_EVIDENCE_HEAD",
  "tests": {
   "full_windows": "PASS on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00; run 46975053376 security-windows SUCCESS; rerun required after this evidence refresh",
   "workflow_verify": "PASS locally on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00; run 46975053376 docs-validation SUCCESS; rerun required after this evidence refresh",
@@ -129,7 +129,13 @@
   "local_full_suite": "CD-06.2 focused local methods 5/5 PASS on code head 44e424a; GitHub Linux and Windows run 46975053376 passed on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00",
   "pr_state_targeted": "PASS on code head 44e424acaba82c743e3477327e4985293bb1537a: 5 focused methods; exact GitHub docs-validation and security-windows checks passed on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00",
   "pr_state_inherited_promotion": "PASS: unchanged manifest inherited from base follows strict ordinary candidate path",
-  "pr_state_new_null_manifest": "PASS: newly added null manifest without eligible path fails closed"
+  "pr_state_new_null_manifest": "PASS: newly added null manifest without eligible path fails closed",
+  "cd06_3_pr_state_targeted": "PASS: 5 focused methods in 217.643s on local verification HEAD 73f25770bdb8c330cb85edf264175bbc2b664daa; code head 427b15a7721871cf0deefb21d753dd5cf00dc64c",
+  "cd06_3_cli_tests": "PASS: 3 CliTests in 86.337s on local verification HEAD 73f25770bdb8c330cb85edf264175bbc2b664daa",
+  "cd06_3_workflow_cli_matrix": "PASS exit 0 for workflow verify, compile, c12, dry-run on pre-evidence HEAD e61b37419d5b47dd76b7222c50bd76efb74611e6; dry-run execution_allowed=false, actual_effects=0, new_spend_limit_usd=0",
+  "cd06_3_full_suite": "NOT_RUN locally. Superseded PR head 2f61f6f3662c8266c6d827cbbafcfcc76f83d176 run 46999621356 failed: docs-validation 219 tests/1 error/3 skips; security-windows 96 tests/2 errors (undefined IPF_MAIN_HEAD and one nonce handshake timeout). Full Linux/Windows checks must pass on final candidate SHA.",
+  "cd06_3_checkpoint_history_local": "PASS 1/1 on code head a825a65396b17eec091ca0ca0d470b004501ff77; 219.593s; root checkout HEAD remained unchanged",
+  "cd06_3_nonce_handshake_local": "PASS 1/1 locally in 0.547s; did not reproduce the superseded Windows CI timeout"
  },
  "f01_f06": {
   "F01_R1": "FULL_RESOURCE_SCOPE_AND_SCOPED_RECOVERY_IMPLEMENTED",
@@ -153,26 +159,30 @@
   "grants": 0
  },
  "ci": {
-  "code_head": "44e424acaba82c743e3477327e4985293bb1537a",
+  "code_head": "a825a65396b17eec091ca0ca0d470b004501ff77",
   "code_head_run_id": null,
-  "code_head_run_note": "CD-06.2 focused local regressions 5/5 PASS on code head 44e424a; GitHub run 46975053376 passed all five checks on pre-evidence HEAD 0baf88f330985d1623312e361d5fde421e42fa00. Exact lock-refresh HEAD read-back is pending.",
+  "code_head_run_note": "Read all required Actions, SonarCloud, Socket, ECC and review gates from the final published candidate SHA; the failed run below is on a superseded head.",
   "previous_approved_head": "212e6eb54d02ddda6992f74f795b8ada02a38b71",
   "previous_approved_tree": "8ff4c530e400256f4893b364833cdc7a337a50ef",
-  "previous_ci_run_id": 46303373169,
-  "final_evidence_head": "20575ecd49ccbfae4e14e31de258dff9aa4adc6d",
-  "final_head_note": "Work Order and Evidence remain bound to final_evidence_head 20575ecd49ccbfae4e14e31de258dff9aa4adc6d. On candidate 32d38cb9b85f4b8cc3bde3e6832a6645b477f35b, docs-validation, security-windows, SonarCloud and both Socket checks passed (Actions run 46982990778); the ECC Security Evidence PASS comment exists for 97cf31527ba94babb6e34da460370702a8472214 but was not found for 32d38cb; the independent review returned CORRECTION_REQUIRED because this lock treated mutable gate outcomes as source staleness. This correction separates the immutable source/fingerprint lock from live GitHub gate evidence. Read all required checks, the ECC bot comment, review-thread resolution and independent audit on the exact candidate SHA before integration. Record final read-back in the PR; do not rewrite this lock solely to copy later gate outcomes, because that would create a different candidate SHA. No future result is inferred.",
-  "sonar": "Historical PASS on exact candidate 32d38cb9b85f4b8cc3bde3e6832a6645b477f35b; read the current exact PR head live before integration",
-  "socket": "Historical PASS on exact candidate 32d38cb9b85f4b8cc3bde3e6832a6645b477f35b (Pull Request Alerts and Project Report); read the current exact PR head live before integration",
-  "ecc": "PASS by ECC Tools / Security Evidence bot comment on exact SHA 97cf31527ba94babb6e34da460370702a8472214; no comment found for exact SHA 32d38cb9b85f4b8cc3bde3e6832a6645b477f35b; current exact-head PASS comment remains required",
+  "previous_ci_run_id": 46999621356,
+  "final_evidence_head": "40f1057d6eccb1aef68c49eab746f55cff521546",
+  "final_head_note": "Local lock read-back and offline workflow CLI matrix passed on e61b374; evidence updated at 40f1057d6eccb1aef68c49eab746f55cff521546. Superseded run 46999621356 on 2f61f6f3662c8266c6d827cbbafcfcc76f83d176 failed; no outcome from that SHA qualifies the corrected candidate. Exact final SHA checks and independent review are pending.",
+  "sonar": "PASS on superseded exact SHA 2f61f6f3662c8266c6d827cbbafcfcc76f83d176, zero new issues; rerun on final candidate SHA.",
+  "socket": "Pull Request Alerts and Project Report PASS on superseded exact SHA 2f61f6f3662c8266c6d827cbbafcfcc76f83d176; rerun both checks on final candidate SHA.",
+  "ecc": "ECC Security Evidence enforce PASS on superseded exact SHA 2f61f6f3662c8266c6d827cbbafcfcc76f83d176; a new exact-head PASS is required.",
   "previous_cd06_run_id": 46910285248,
   "previous_cd06_run_sha": "ad7c8219a0bf3e3623e538b357be5a7869fddfd9",
   "previous_cd06_run_conclusion": "docs-validation and security-windows SUCCESS; ECC Security Evidence passed; Sonar Quality Gate passed with one new S1192 issue. Superseded by later HIGH finding.",
   "failed_initial_cd06_run_id": 46906812497,
   "failed_initial_cd06_run_sha": "41be21e8cbf2b0f4b3a8f88e86fa3d0a1b74cb04",
-  "failed_initial_cd06_run_conclusion": "FAILURE: 17 Linux and 17 Windows lifecycle failures from stale fixture base; fixture now derives IPF_BASE from Context Lock"
+  "failed_initial_cd06_run_conclusion": "FAILURE: 17 Linux and 17 Windows lifecycle failures from stale fixture base; fixture now derives IPF_BASE from Context Lock",
+  "cd06_3_exact_head_gates": "PENDING for corrected final candidate. Superseded SHA 2f61f6f3662c8266c6d827cbbafcfcc76f83d176 failed Actions; its green Sonar/Socket/ECC results do not qualify the new SHA.",
+  "cd06_3_superseded_run_id": 46999621356,
+  "cd06_3_superseded_run_sha": "2f61f6f3662c8266c6d827cbbafcfcc76f83d176",
+  "cd06_3_superseded_run_result": "FAILURE: docs-validation 219 tests, 1 NameError, 3 skips; security-windows 96 tests, 2 errors including the same NameError and a nonce READY-handshake timeout at 60s. The isolated nonce test passed locally; root cause of timeout not reproduced."
  },
- "independent_audit": "CODE_CORRECTION_APPROVED_ON_0baf88f; 32d38cb9b85f4b8cc3bde3e6832a6645b477f35b review CORRECTION_REQUIRED for mutable gate-state lock freshness, with no new code findings; independent review of this lock correction and its exact candidate SHA remains required",
- "verdict": "CD06_2_CORRECTIONS_IMPLEMENTED_PENDING_INTEGRATION",
+ "independent_audit": "CORRECTION REQUIRED on superseded SHA 2f61f6f3662c8266c6d827cbbafcfcc76f83d176: HIGH undefined IPF_MAIN_HEAD and MEDIUM stale next_action. Fix is recorded in code head a825a65396b17eec091ca0ca0d470b004501ff77; independent HIGH_ASSURANCE review of corrected final candidate is pending.",
+ "verdict": "CD06_3_CORRECTION_COMMITTED_AWAITING_FINAL_EXACT_SHA_GATES_AND_INDEPENDENT_REVIEW",
  "scope_lock": {
   "mode": "OFFLINE_CONTRACT_ONLY",
   "additional_spend_usd": 0,
@@ -185,21 +195,21 @@
   "model_calls": false
  },
  "blockers": [
-  "Before integration, the live exact-head docs-validation, security-windows, SonarCloud, Socket Pull Request Alerts and Socket Project Report results must all be SUCCESS",
-  "Before integration, ECC Tools / Security Evidence must post an exact-head enforce-mode PASS comment; this evidence is a PR comment, not a check-run",
-  "Independent HIGH_ASSURANCE review must approve the exact candidate SHA with no unresolved HIGH/CRITICAL correction",
-  "Resolve all five PR #19 review threads; GitHub requires conversation resolution"
+  "Exact final SHA must pass docs-validation and security-windows, SonarCloud, Socket Pull Request Alerts, and Socket Project Report",
+  "ECC Tools / Security Evidence must post enforce-mode PASS for the exact final SHA",
+  "Independent HIGH_ASSURANCE review must approve the exact final SHA with no unresolved HIGH/CRITICAL correction",
+  "All required review conversations must be resolved before normal integration; re-read main and repository rules immediately before merge"
  ],
  "external_gate_evidence": {
-  "authority": "live GitHub PR #19 check-runs, ECC Tools / Security Evidence comment, review threads and independent audit bound to the exact base_sha and current head SHA",
-  "policy": "Read these mutable outcomes immediately before integration. Do not copy their final state into this source lock after read-back, because committing that update changes the candidate SHA and invalidates exact-SHA evidence. If source fingerprints or base/main change, create a new candidate and repeat all required checks."
+  "authority": "Live GitHub correction PR for NLE-WF-WO-001/INT-PF-01/CD-06.3, exact head SHA, ECC comment, review threads, independent audit, main and repository rules",
+  "policy": "Read mutable outcomes immediately before any integration. Do not copy later gate outcomes into the Context Lock after exact-SHA read-back; a new commit changes the candidate SHA. Rebuild and repeat gates if base/main or critical fingerprints move."
  },
- "next_action": "On the current PR head, read the exact-SHA GitHub checks and ECC evidence, obtain independent HIGH_ASSURANCE approval, resolve all PR #19 review threads, and re-read main and repository rules. Use normal squash only if every gate passes. After integration, prepare the separate checkpoint-promotion PR and verify the post-squash main read-back. No bypass.",
+ "next_action": "PR #21 is published. Wait for docs-validation, security-windows, SonarCloud, both Socket checks, exact-head ECC enforce evidence, independent HIGH_ASSURANCE review, and resolved review conversations. If all pass, re-read main and repository rules; use only normal protected squash if no additional repository authorization is required. Keep PR #20/CP-01 separate and re-anchor it only after CD-06.3 integration.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
   "any canonical or implementation fingerprint changes",
-   "source-lock/source pack changes"
+  "source-lock/source pack changes"
  ],
  "f07_f13": {
   "F07": "APPROVED_BY_FOURTEENTH_AUDIT_PRESERVED",

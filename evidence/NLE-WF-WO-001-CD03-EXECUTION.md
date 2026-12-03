@@ -322,3 +322,48 @@ Correções no code head `44e424acaba82c743e3477327e4985293bb1537a`: mapas de im
 - `git diff --check`: **PASS** antes do commit de código.
 
 As regressões acima foram executadas no worktree com os arquivos do code head `44e424a`; ainda não são CI remoto. CI Linux/Windows, SonarCloud, Socket, ECC, auditoria independente do SHA final e read-back das regras no momento da integração permanecem **PENDING**. O Context Lock final será regenerado após esta evidência. Issue #18 recebeu a correção de status no comentário `7358755823`. Nenhuma integração, promoção do checkpoint, ativação, VPS, segredo, deploy ou despesa foi realizada; custo adicional **US$0**.
+
+## Evidence Delta CD-06.3 — regressões de estado PR | 2026-12-02
+
+- **WORK_ORDER_ID:** `NLE-WF-WO-001/INT-PF-01/CD-06.3`
+- **Base / tree:** `17f7c69d3c964d1148ecb0f65edde99530cf1667` / `dbaa994f93bf4a14d38a8a341d8d6c1f913ed529` (`main` observado).
+- **Code head / tree:** `427b15a7721871cf0deefb21d753dd5cf00dc64c` / `37f516b536f13f2959e357711395fe38de815abe`.
+- **Pais:** base `17f7c69d3c964d1148ecb0f65edde99530cf1667`.
+- **Arquivos de código:** `tests/test_workflow_adversarial.py`, `tests/test_workflow_controls.py`.
+- **HEAD de verificação local:** `73f25770bdb8c330cb85edf264175bbc2b664daa` (tree `5bab490441734a4e14b377cdef3b184bec5d756a`).
+
+O run `46992534959` do candidato CP-01 `6b80e62f213ab2ee65f5796cd42c2f4567092db1` falhou: `docs-validation` registrou 25 falhas e `security-windows`, 4. O log mostrou que `_ipf_setup` partia do merge HEAD da promoção em vez da base do Context Lock, contaminando o baseline sintético; os testes de CLI também usavam o estado estrito durante um evento PR. SonarCloud, Socket Security Pull Request Alerts, Socket Project Report e ECC Security Evidence em modo enforce passaram naquele SHA. Esses resultados não qualificam a correção CD-06.3 nem substituem novos gates.
+
+No code head `427b15a7721871cf0deefb21d753dd5cf00dc64c`, os fixtures agora partem de `IPF_BASE`, recalculam a base/árvore e metadados canônicos e aplicam os arquivos de implementação correntes. `CliTests` seleciona `--state pr` apenas quando os SHAs do head e do merge estão presentes; o padrão local continua estrito.
+
+### Verificação local
+
+- `python -m unittest discover -s tests -p test_workflow_adversarial.py -k pr_state -v`: **5 métodos PASS** após o ajuste do fixture, no conteúdo do code head `427b15a`.
+- `python -m unittest discover -s tests -p test_workflow_controls.py -k CliTests -v`: **3 testes PASS** no HEAD local `73f2577` (86,337 s); o padrão local permaneceu estrito e as rejeições de evidência lifecycle passaram.
+- `python -m workflow verify`: **PASS**, `WORKFLOW_OK workflows=62 c12=5 events=1 runs=1 nonces=0`.
+- `python -m workflow compile`, `python -m workflow c12` e `python -m workflow dry-run`: **PASS**, exit status `0` cada; o dry-run manteve `execution_allowed=false`, `actual_effects=0` e limite de gasto `US$0`.
+- A suíte completa não foi executada localmente; GitHub Actions deve confirmar os jobs Linux e Windows no HEAD final publicado.
+- A comparação do diff do code head com a base contém somente os dois arquivos de teste acima.
+
+### Gates remotos e estado
+
+- **CI/ECC/Sonar/Socket CD-06.3:** PENDING no HEAD final desta correção.
+- **Auditoria independente HIGH_ASSURANCE CD-06.3:** PENDING para o HEAD final; aprovação documental da PR #20 não é reutilizada.
+- **PR #20 / CP-01:** permanece draft e sem merge. Seu read-back pós-squash e `verify-checkpoint` não foram executados.
+- **Issue #18:** permanece aberta até a correção e o fluxo separado de checkpoint terem evidência suficiente.
+
+Sem merge da correção ou do checkpoint, sem promoção, runtime, ativação, VPS, SSH, segredos, deploy ou despesa adicional (`US$0`).
+
+### Correction Delta CD-06.3 — captura do HEAD de origem | 2026-12-02
+
+Na PR #21, Actions run `46999621356` avaliou o HEAD exato `2f61f6f3662c8266c6d827cbbafcfcc76f83d176`. `docs-validation` concluiu com falha em `Run canonical tests`: **219 testes, 1 erro e 3 skips**. O erro em `ContextLockLifecycleTests.test_checkpoint_delta_and_history` era `NameError: IPF_MAIN_HEAD is not defined`; `Validate Source Pack` passou. `security-windows` também falhou: **96 testes, 2 erros em 715,683 s** — a mesma referência ausente e `_queue.Empty` após 60 s no handshake de `test_crash_inside_transaction_rolls_back_nonce`. O teste de nonce passou isolado localmente (**1/1, 0,547 s**), sem reproduzir esse timeout; nova execução Windows do candidato corrigido é necessária. SonarCloud reportou zero issues novas; os dois checks Socket passaram; ECC Security Evidence em modo enforce passou para esse SHA. Esses checks não eliminam as falhas obrigatórias de Actions.
+
+A auditoria independente, vinculada a `2f61f6f`, retornou **CORRECTION REQUIRED**: achado HIGH para o símbolo ausente em `tests/test_workflow_adversarial.py` e achado MEDIUM para o `next_action` desatualizado no Context Lock. O reviewer verificou 46 fingerprints e os cinco caminhos do escopo; não executou testes nem consultou GitHub independentemente. Nenhuma aprovação desse HEAD foi emitida.
+
+A correção está no code head `a825a65396b17eec091ca0ca0d470b004501ff77`, tree `6019c5bea4857735b9493e51e520ed3594fa200d`. O commit em `tests/test_workflow_adversarial.py` captura `git rev-parse HEAD` do checkout em `IPF_REPO_HEAD` antes da construção de clones, e a asserção final compara com esse valor. O teste direcionado `python -m unittest discover -s tests -p test_workflow_adversarial.py -k test_checkpoint_delta_and_history -v` passou **1/1** em **219,593 s**. `python -m unittest discover -s tests -p test_workflow_adversarial.py -k test_crash_inside_transaction_rolls_back_nonce -v` passou **1/1** localmente em **0,547 s**, sem reproduzir o timeout remoto. `git diff --check` passou antes do commit. O Context Lock final precisa registrar o SHA do novo code head e o novo HEAD documental; CI, ECC/Sonar/Socket e auditoria independente devem ser lidos novamente no HEAD final exato.
+
+PR #20/CP-01 segue separada, draft e sem integração. O `verify-checkpoint` pós-squash permanece não executado. Não houve alteração de regras, bypass, ativação, runtime, VPS, deploy, segredo ou despesa (`US$0`).
+
+### Read-back local após refresh do Context Lock
+
+No HEAD `e61b37419d5b47dd76b7222c50bd76efb74611e6` (tree `e1028f6a8bd484d888aa72fb198e179e60cc5712`), após o refresh do lock, `python -m workflow verify`, `python -m workflow compile`, `python -m workflow c12`, `python -m workflow dry-run` e `git diff HEAD^ HEAD --check` terminaram com exit status **0**. O dry-run reportou `execution_allowed=false`, `actual_effects=0` e `new_spend_limit_usd=0`. Esta verificação local não substitui a CI Linux/Windows nem os gates remotos do HEAD final publicado.

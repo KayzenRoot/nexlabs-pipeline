@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import os
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -480,13 +481,20 @@ class C12AndPolicyTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    @staticmethod
+    def _candidate_args(command):
+        if (os.environ.get("NLE_WORKFLOW_PR_HEAD_SHA")
+                and os.environ.get("NLE_WORKFLOW_PR_MERGE_SHA")):
+            return [command, "--state", "pr"]
+        return [command]
+
     def test_verify_cli(self):
-        self.assertEqual(workflow_main(["verify"]), 0)
+        self.assertEqual(workflow_main(self._candidate_args("verify")), 0)
 
     def test_compile_c12_and_dry_run_validate_integrity(self):
         for command in ("compile", "c12", "dry-run"):
             with self.subTest(command=command):
-                self.assertEqual(workflow_main([command]), 0)
+                self.assertEqual(workflow_main(self._candidate_args(command)), 0)
 
     def test_lifecycle_modes_require_explicit_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
