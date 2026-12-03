@@ -105,6 +105,12 @@
       "git_blob_id": "1dc82933430725785d6b5f78a81d81593606b661",
       "mode": "100644",
       "type": "blob"
+    },
+    "locks/NLE-WF-WO-001-context-lock.json": {
+      "sha256": "1d29c7ea929fa8d0cf7edf1ccc9cf42bc4429d86b2785cdd24fc324ff7e88a9e",
+      "git_blob_id": "14d5c2e9d5618768803c57bb5e3920e8b558d48d",
+      "mode": "100644",
+      "type": "blob"
     }
   },
   "prerequisite": {
@@ -118,7 +124,7 @@
     "title": "NLE-INFRA-WO-003 Â· Provar recuperaÃ§Ã£o do Paperclip e capacidade do Windows",
     "state": "OPEN",
     "url": "https://github.com/KayzenRoot/nexlabs-pipeline/issues/12",
-    "body_sha256": "a4279ecf13b30d9d23258e9d7d4384ebf255d1e4fda11b9257ca0aa22da56e28"
+    "body_sha256": "213b837ac948f6f3b9e38f83ddcabc41d19c0ffa89e56f735848bef70fe7ba1b"
   },
   "scope_lock": {
     "offline_only": true,
@@ -132,9 +138,37 @@
   },
   "stale_when": [
     "origin/main or base tree changes",
-    "any critical source fingerprint changes",
+    "any critical source fingerprint changes outside the declared transition artifact; the transition preimage must still match its recorded SHA-256 and Git blob",
     "source-lock hash or source-pack count changes",
     "issue #12 body or state changes",
     "scope expands to host, runtime, real data, network, activation, effects or spend"
-  ]
+  ],
+  "transition_artifacts": [
+    {
+      "path": "locks/NLE-WF-WO-001-context-lock.json",
+      "base_sha": "f43f7c6f39cd341a891daa0e423b3c0a5b2678c4",
+      "purpose": "Reanchor the shared strict workflow Context Lock after the verified checkpoint promotion; keep its inherited checkpoint_promotion manifest unchanged.",
+      "base_sha256": "1d29c7ea929fa8d0cf7edf1ccc9cf42bc4429d86b2785cdd24fc324ff7e88a9e",
+      "base_git_blob_id": "14d5c2e9d5618768803c57bb5e3920e8b558d48d"
+    }
+  ],
+  "candidate_scope": {
+    "allowed_paths": [
+      "locks/NLE-INFRA-WO-003-PREP-01-context-lock.json",
+      "locks/NLE-WF-WO-001-context-lock.json",
+      "work-orders/NLE-INFRA-WO-003-PREP-01.md"
+    ],
+    "transition_artifacts": [
+      "locks/NLE-WF-WO-001-context-lock.json"
+    ],
+    "transition_preimage": {
+      "path": "locks/NLE-WF-WO-001-context-lock.json",
+      "base_sha": "f43f7c6f39cd341a891daa0e423b3c0a5b2678c4",
+      "purpose": "Reanchor the shared strict workflow Context Lock after the verified checkpoint promotion; keep its inherited checkpoint_promotion manifest unchanged.",
+      "base_sha256": "1d29c7ea929fa8d0cf7edf1ccc9cf42bc4429d86b2785cdd24fc324ff7e88a9e",
+      "base_git_blob_id": "14d5c2e9d5618768803c57bb5e3920e8b558d48d"
+    },
+    "historical_checkpoint_manifest_sha256": "2cad888c0c1a5d52bc0fcef3147cd730f3ee4211796700c49393eba26c63c698",
+    "historical_checkpoint_manifest_hash_basis": "SHA-256 of the exact UTF-8 JSON value bytes in the checkpoint_promotion field at the declared base SHA."
+  }
 }
