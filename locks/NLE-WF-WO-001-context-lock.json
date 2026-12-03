@@ -1,11 +1,11 @@
 {
  "work_order": "NLE-WF-WO-001",
  "delta": "NLE-WF-WO-001/CP-RECONCILE-001",
- "status": "CANDIDATE_CHECKPOINT_PROMOTION",
- "base_sha": "cc028636248d918aeb6b28294136276c7a678dd2",
- "base_tree_sha": "24a715709bb5d3bd9742e9cd07c676a71a359ba3",
- "head_at_context_capture": "cc028636248d918aeb6b28294136276c7a678dd2",
- "head_note": "Successor lock for NLE-WF-WO-001/CP-RECONCILE-001, anchored to the post-PR-23 main commit cc028636248d918aeb6b28294136276c7a678dd2. Reanchors the captured code head after squash while preserving all implementation fingerprints, the source lock, and the 364-source pack. Only docs/Backlog.md and docs/Checkpoint.md are promotion-eligible in this candidate; this lock is the transition artifact.",
+ "status": "PROMOTED_MAIN_BASELINE_FOR_NLE-INFRA-WO-003_PREP-01",
+ "base_sha": "f43f7c6f39cd341a891daa0e423b3c0a5b2678c4",
+ "base_tree_sha": "2b14b56fc2e3a6903c296de9b79571875d2c08b4",
+ "head_at_context_capture": "f43f7c6f39cd341a891daa0e423b3c0a5b2678c4",
+ "head_note": "Fresh strict Context Lock baseline captured from promoted main f43f7c6f. PR #24 candidate 07fade7cad3a7b9ee9d1962a11acaea64ddfe3cc passed exact gates, protected squash/read-back is f43f7c6f39cd341a891daa0e423b3c0a5b2678c4, and post-squash verify-checkpoint passed. The prior transition lock remains available in Git history at the f43f7c6 base. The checkpoint_promotion object is retained byte-for-byte as historical metadata; unchanged inherited manifests continue through the ordinary strict PR path.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
@@ -112,7 +112,7 @@
   "canonical_base": 24,
   "implementation_cd06": 22
  },
- "fingerprint_status": "SUCCESSOR_REANCHORED_TO_CC028636; SOURCE_LOCK_AND_364_SOURCE_PACK_PRESERVED; 22_IMPLEMENTATION_FINGERPRINTS_PRESERVED; ONLY_TWO_PROMOTION_DOCS_UPDATED",
+ "fingerprint_status": "REANCHORED_TO_F43F7C6_AFTER_PR24_CHECKPOINT_PROMOTION; PRESERVED_SOURCE_LOCK_AND_364_SOURCE_PACK; 24_CANONICAL_AND_22_IMPLEMENTATION_FINGERPRINTS",
  "tests": {
   "full_windows": "PASS on exact PR #23 head 993c2b3a24c995683101f1d7c222a6d80935f238, Actions run 47048269972; exact CI for this checkpoint candidate remains pending.",
   "workflow_verify": "The ordinary workflow verify on pre-promotion main cc028636248d918aeb6b28294136276c7a678dd2 exposed CONTEXT_LOCK_CODE_HEAD_NOT_ANCESTOR for captured head bdd3079. This successor captures cc028636. On this canonical promotion candidate strict workflow verify is expected to reject the docs-versus-base delta; the exact merge-ref gate is workflow verify --state pr and the post-squash promotion gate is verify-checkpoint.",
@@ -135,7 +135,9 @@
   "cd06_3_workflow_cli_matrix": "PASS exit 0 for workflow verify, compile, c12, dry-run on pre-evidence HEAD e61b37419d5b47dd76b7222c50bd76efb74611e6; dry-run execution_allowed=false, actual_effects=0, new_spend_limit_usd=0",
   "cd06_3_full_suite": "NOT_RUN locally. Superseded PR head 2f61f6f3662c8266c6d827cbbafcfcc76f83d176 run 46999621356 failed: docs-validation 219 tests/1 error/3 skips; security-windows 96 tests/2 errors (undefined IPF_MAIN_HEAD and one nonce handshake timeout). Full Linux/Windows checks must pass on final candidate SHA.",
   "cd06_3_checkpoint_history_local": "PASS 1/1 on code head a825a65396b17eec091ca0ca0d470b004501ff77; 219.593s; root checkout HEAD remained unchanged",
-  "cd06_3_nonce_handshake_local": "PASS 1/1 locally in 0.547s; did not reproduce the superseded Windows CI timeout"
+  "cd06_3_nonce_handshake_local": "PASS 1/1 locally in 0.547s; did not reproduce the superseded Windows CI timeout",
+  "final_dod_reconcile_current_candidate": "PASS on PR #24 exact head 07fade7cad3a7b9ee9d1962a11acaea64ddfe3cc: Actions 47054292251 Linux/Windows; SonarCloud; Socket Alerts/Project; ECC enforce; independent audit APPROVED. Protected squash/read-back f43f7c6f39cd341a891daa0e423b3c0a5b2678c4; verify-checkpoint exit 0, CHECKPOINT_PROMOTED, STRUCTURAL_ONLY, external_approval_verified=false.",
+  "prep01_strict_context_reanchor": "PENDING at this Context Lock capture. Superseded PR #25 head dd7c303f6575d94b7b326c61effc09b5165351d3 run 47058651029 exposed CONTEXT_LOCK_MAIN_STALE because the shared lock still targeted cc028636; this candidate refreshes the lock to promoted main f43f7c6 without changing verifier code or relaxing strict checks. The final PR head still requires its own green CI and independent audit."
  },
  "f01_f06": {
   "F01_R1": "FULL_RESOURCE_SCOPE_AND_SCOPED_RECOVERY_IMPLEMENTED",
@@ -188,8 +190,8 @@
   "cp_reconcile_001_exact_head_gates": "PASS on exact candidate a633708303f4f5de32c1d8730af9277576784006: Actions run 47020815543; SonarCloud; Socket Alerts/Project; ECC enforce comment 7365620356; independent audit APPROVED; protected squash/read-back 5395fcec08bce199ddfd4b60cfd0e4bee4fdaf3b.",
   "final_dod_reconcile_current_candidate": "PENDING at lock capture. This candidate requires its own exact-SHA Actions, SonarCloud, Socket, ECC enforce and independent audit; do not infer them from PR #22."
  },
- "independent_audit": "APPROVED_FOR_PR23_HEAD_993C2B3; PENDING_FOR_CP_RECONCILE_001_CANDIDATE",
- "verdict": "FINAL_DOD_EVIDENCE_APPROVED; CHECKPOINT_PROMOTION_CANDIDATE_PENDING",
+ "independent_audit": "APPROVED_FOR_PR23_HEAD_993C2B3_AND_PR24_HEAD_07FADE7; PREP01_SHARED_LOCK_REANCHOR_CI_AND_AUDIT_PENDING",
+ "verdict": "CHECKPOINT_PROMOTED; NLE-WF-WO-001_DOD_COMPLETE; STRICT_CONTEXT_REANCHORED_FOR_NEXT_WORK_ORDER",
  "scope_lock": {
   "mode": "OFFLINE_CONTRACT_ONLY",
   "additional_spend_usd": 0,
@@ -202,17 +204,16 @@
   "model_calls": false
  },
  "blockers": [
-  "Run exact-head Linux/Windows CI, SonarCloud, Socket Alerts/Project, and ECC enforce for this checkpoint candidate.",
-  "Require independent HIGH_ASSURANCE audit of this exact candidate SHA and resolve all review threads.",
-  "Immediately before integration, re-read origin/main and GitHub protection; use normal protected squash only, with no bypass.",
-  "After integration, require verify-checkpoint read-back on the exact main SHA before closing issue #18 or advancing NLE-INFRA-WO-003."
+  "NLE-INFRA-WO-003/PREP-01 must pass its own exact-head CI, scanners and independent audit before protected merge.",
+  "Issue #12 remains open; all four operational recovery/capacity criteria remain NOT_RUN and are outside PREP-01."
  ],
  "external_gate_evidence": {
   "authority": "Owner granted continuing squash-merge authorization for this repository only, conditioned on exact-SHA audit, green CI, current base and GitHub rules; no bypass.",
   "policy": "This PR reconciles the Work Order evidence and Context Lock only. Main branch rules, Source Pack, implementation and runtime remain unchanged. PR merges/checkpoints remain distinct; post-squash read-back is mandatory.",
-  "post_squash_verify": "PR #23 main read-back cc028636248d918aeb6b28294136276c7a678dd2 exposed CONTEXT_LOCK_CODE_HEAD_NOT_ANCESTOR in strict workflow verify for captured head bdd3079. This successor captures code head at cc028636. Because the checkpoint candidate intentionally changes canonical docs, its merge-ref gate is workflow verify --state pr and post-squash promotion read-back is verify-checkpoint; the next ordinary Work Order requires a fresh lock anchored to promoted main."
+  "post_squash_verify": "PR #23 main read-back cc028636248d918aeb6b28294136276c7a678dd2 exposed CONTEXT_LOCK_CODE_HEAD_NOT_ANCESTOR in strict workflow verify for captured head bdd3079. This successor captures code head at cc028636. Because the checkpoint candidate intentionally changes canonical docs, its merge-ref gate is workflow verify --state pr and post-squash promotion read-back is verify-checkpoint; the next ordinary Work Order requires a fresh lock anchored to promoted main. Final PR #24 read-back is f43f7c6f39cd341a891daa0e423b3c0a5b2678c4; verify-checkpoint passed after the explicit origin/main tracking ref was refreshed.",
+  "issue_18_closure": "Issue #18 closed with exact-criterion evidence after PR #24 read-back: https://github.com/KayzenRoot/nexlabs-pipeline/issues/18#issuecomment-7370885647"
  },
- "next_action": "Validate the exact CP-RECONCILE-001 candidate through workflow verify --state pr and all required gates; independently audit and merge only through protected squash; then require verify-checkpoint on main before closing issue #18 or preparing NLE-INFRA-WO-003 offline.",
+ "next_action": "Complete NLE-INFRA-WO-003/PREP-01 offline with synthetic data only; do not run operational backup, restore, host inventory, health, VPS, activation or deployment under this preparation.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
