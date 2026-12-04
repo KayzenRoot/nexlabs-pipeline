@@ -10,6 +10,7 @@ CHECKS = {'isolated_target', 'database_integrity', 'vault_integrity', 'schema', 
 CHECK_RESULTS = {'PASS', 'FAIL', 'NOT_RUN', 'UNKNOWN'}
 RPO_LIMIT = timedelta(hours=24)
 RTO_LIMIT = timedelta(hours=4)
+MAX_JSON_DEPTH = 128
 UTC_TIMESTAMP = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)')
 
 
@@ -17,6 +18,29 @@ def timestamp(value):
     if not isinstance(value, str) or not UTC_TIMESTAMP.fullmatch(value):
         raise ValueError('TIMESTAMP_MUST_BE_UTC')
     return datetime.fromisoformat(value.removesuffix('Z') + ('+00:00' if value.endswith('Z') else ''))
+
+
+def exceeds_json_depth(payload):
+    depth = 0
+    in_string = False
+    escaped = False
+    for byte in payload:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif byte == ord('\\'):
+                escaped = True
+            elif byte == ord('"'):
+                in_string = False
+        elif byte == ord('"'):
+            in_string = True
+        elif byte in (ord('['), ord('{')):
+            depth += 1
+            if depth > MAX_JSON_DEPTH:
+                return True
+        elif byte in (ord(']'), ord('}')) and depth:
+            depth -= 1
+    return False
 
 
 def measure_recovery(record):
@@ -64,12 +88,14 @@ def main():
         payload = sys.stdin.buffer.read(16385)
         if len(payload) > 16384:
             raise ValueError('RECORD_TOO_LARGE')
+        if exceeds_json_depth(payload):
+            raise ValueError('JSON_TOO_DEEP')
         result = measure_recovery(json.loads(payload))
     except (UnicodeError, json.JSONDecodeError, RecursionError):
         result = {'status': 'INVALID_RECORD', 'reason': 'INVALID_JSON'}
     except ValueError as error:
         known = {'TIMESTAMP_MUST_BE_UTC', 'INVALID_RECORD_KIND', 'INVALID_RESTORE_CHECKS',
-                 'INVALID_TIMESTAMP_ORDER', 'RECORD_TOO_LARGE'}
+                 'INVALID_TIMESTAMP_ORDER', 'RECORD_TOO_LARGE', 'JSON_TOO_DEEP'}
         reason = str(error) if str(error) in known else 'INVALID_TIMESTAMP'
         result = {'status': 'INVALID_RECORD', 'reason': reason}
     print(json.dumps(result, sort_keys=True))

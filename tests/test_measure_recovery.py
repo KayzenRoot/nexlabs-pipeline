@@ -103,6 +103,24 @@ class MeasureRecoveryTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 2)
         self.assertEqual(json.loads(result.stdout), {
-            'status': 'INVALID_RECORD', 'reason': 'INVALID_JSON',
+            'status': 'INVALID_RECORD', 'reason': 'JSON_TOO_DEEP',
+        })
+        self.assertEqual(result.stderr, '')
+
+    def test_cli_ignores_brackets_and_escaped_quotes_inside_strings(self):
+        cli = Path(__file__).resolve().parents[1] / 'scripts/infra/measure_recovery.py'
+        record = {
+            'kind': 'synthetic',
+            'restore_checks': dict.fromkeys(CHECKS, 'UNKNOWN'),
+            'note': 'text with "quotes", [brackets], and {braces}',
+        }
+        result = subprocess.run(
+            [sys.executable, '-B', str(cli)], input=json.dumps(record),
+            capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(json.loads(result.stdout), {
+            'kind': 'synthetic', 'status': 'NOT_MEASURED',
+            'evidence_status': 'NOT_VERIFIED',
         })
         self.assertEqual(result.stderr, '')
