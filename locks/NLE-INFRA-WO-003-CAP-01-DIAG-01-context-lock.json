@@ -1,0 +1,164 @@
+{
+  "schema": "nle-infra-work-order-context-lock.v1",
+  "work_order": "NLE-INFRA-WO-003-CAP-01-DIAG-01",
+  "status": "CANDIDATE_OFFLINE_ONLY",
+  "repository": "https://github.com/KayzenRoot/nexlabs-pipeline.git",
+  "base_sha": "1b643d032bb72b5377d19ac41ce70d8f3e7d320a",
+  "base_tree_sha": "02774d9b6481c2e8760834cff578a4f5e28050d9",
+  "head_at_context_capture": "1b643d032bb72b5377d19ac41ce70d8f3e7d320a",
+  "issue_body_sha256": "213b837ac948f6f3b9e38f83ddcabc41d19c0ffa89e56f735848bef70fe7ba1b",
+  "issue_state": "OPEN",
+  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+  "source_pack_files": 364,
+  "work_order_path": "work-orders/NLE-INFRA-WO-003-CAP-01-DIAG-01.md",
+  "work_order_sha256": "ed915d4e36514af07d0ac6200bd469345281a27d3aa022d5d57e30b180e9760f",
+  "repo_id": "122c638d67a162921723c043b5248671a3af367ca0e8b1caa3b44bc8e70f2bf1",
+  "observed_at_utc": "2026-12-04T21:20:47Z",
+  "critical_source_fingerprints": {
+    "docs/Architecture.md": {
+      "sha256": "9fc38e604e1d837fa8649a0fafdcb677801d5336925111940c2dad29c140fa3c",
+      "git_blob_id": "6b22865933fa7a3c81ec913dacf96137237cae85",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Backlog.md": {
+      "sha256": "939534435581580988f5cebdb0bf0415ef22f0a84382f0da64a75a8b62361bae",
+      "git_blob_id": "f80b02aefaeee2c5e11a5be5acd3de278fec37f3",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Checkpoint.md": {
+      "sha256": "19e2d2fdd5649437bb0045fb89eeed3fc4583e7c396e4a5240d360899d1597ca",
+      "git_blob_id": "d8f6e916abf2f354d20fc02cdf186c6ca07f86d8",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Decisions-Ledger.md": {
+      "sha256": "b48376ca6f5b7f20263153d4d9af094010e589545ee32deda1037a755438f204",
+      "git_blob_id": "df7c47def352a4fd3151e156d43007325209817d",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Definition-of-Done.md": {
+      "sha256": "41e9951e58ae8e05e080deab23c5f93db4988b4e621557a95b4d562b3d940780",
+      "git_blob_id": "c3ee3206e1d456045202339616512a0386d00f33",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Deployment.md": {
+      "sha256": "510bd0ef2190f67dcde66eeb47512d4375359a8bcb3fc202a1ec72271b475e2f",
+      "git_blob_id": "f37196f80025e206a0bdbafb7fbfff7862b3d92e",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Governance.md": {
+      "sha256": "b412c18ad2a0f5018838bbc5bacf354c5121c81d338035a2d0d471699f23f58a",
+      "git_blob_id": "1c61428cae8c20fbb21776458418f79ef63a3c0b",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Requirements.md": {
+      "sha256": "8e4c5484e9b172fae22ea460af484fcb7fd1fab8f3b7e96779087361629fdcfb",
+      "git_blob_id": "ea8512ff62cbd0b849d3b19a15462f9f6f764901",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Scope.md": {
+      "sha256": "e3ac2829657b98802fd902e64ad5628fe4529eadaeda66673d956f472a7bb877",
+      "git_blob_id": "9dc00ca1509728f2d6812daeceaaee2d1db2a2a5",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Security.md": {
+      "sha256": "4143b8fc92d4dbe916cec2a1376a7be09f396c50fe582740674578c6c889bd94",
+      "git_blob_id": "c09eaab28274f32e1cf7b5ca30446b1aefd79466",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Test-Benchmark-Plan.md": {
+      "sha256": "9af7fb2d44ba4997eb5128190b64a52484ac111ea5666e15d856ed26813ae260",
+      "git_blob_id": "68c43dd71ef43f1d6f82040e155a1789432454e9",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "locks/NLE-INFRA-WO-003-OPS-01-context-lock.json": {
+      "sha256": "c15b526d487bd23a344f9408fea4d048aab29ad9c8b047e3138797c5616d847c",
+      "git_blob_id": "c577d731a366b00a2ca8f1748eabf69cd32517c6",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "locks/source-lock.json": {
+      "sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+      "git_blob_id": "86bff14a49f366b524874f9ff1915372fa743756",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "scripts/infra/check_cap01_bundle.py": {
+      "sha256": "4688e39795eedc4fd00820fb4cb652ee897f7d4e889b354635aa262885800531",
+      "git_blob_id": "85c4421eadb0f44d6338101a72bd57d223f48abd",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "scripts/infra/measure_recovery.py": {
+      "sha256": "c0c897c25c2ba84eca83c38537ab8dd5eff464b308412d04368075485c1632a4",
+      "git_blob_id": "f26e2e43e04a3b3f6e34d2124778a5b1dbc35949",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "tests/test_cap01_bundle.py": {
+      "sha256": "ffddae6e7711af8315e224260d6bb645ed11c9fb740787e27f020ba6ab66ce4e",
+      "git_blob_id": "7466be9a37558145bb4be3074f31c3f6f9d88fe1",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "work-orders/NLE-INFRA-WO-003-CAP-01-DIAG-01.md": {
+      "sha256": "ed915d4e36514af07d0ac6200bd469345281a27d3aa022d5d57e30b180e9760f",
+      "git_blob_id": "5dfc0ed71f74e4c970b6466401f7f6464922c545",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "work-orders/NLE-INFRA-WO-003-OPS-01.md": {
+      "sha256": "b580de820e3ec791b8a35f0800249fe14c76d69e111b90e990d31731453f3555",
+      "git_blob_id": "0107c7fa3c59554494306df313d38dd4a57bca61",
+      "mode": "100644",
+      "type": "blob"
+    }
+  },
+  "prior_evidence": {
+    "cap01_run_verdict_sha256": "f8b04ea8c8d035d0ebc21abcc274f14407aec56b5117c35ee0dea5c2b92f80dd",
+    "supervisor_runner_source_sha256": "0e844fa18984bb6deca2269af16cbc50681f745e855bffd4690fc573f054bac2",
+    "workload_status": "ABORTED_NOT_PASS",
+    "cause": "UNKNOWN",
+    "new_load_authorized": false
+  },
+  "scope_lock": {
+    "synthetic_tests_only": true,
+    "docker_or_wsl_calls": false,
+    "host_or_paperclip_runtime_access": false,
+    "login_or_secret_access": false,
+    "backup_or_restore_execution": false,
+    "capacity_load_execution": false,
+    "external_network_or_effects": false,
+    "deploy_or_vps": false,
+    "additional_spend_usd": 0
+  },
+  "candidate_scope": {
+    "allowed_paths": [
+      "locks/NLE-INFRA-WO-003-CAP-01-DIAG-01-context-lock.json",
+      "scripts/infra/cap01/__init__.py",
+      "scripts/infra/cap01/supervisor_guards.py",
+      "scripts/infra/cap01/supervisor_policy.py",
+      "scripts/infra/cap01/supervisor_runner.py",
+      "tests/test_cap01_supervisor_diagnostics.py",
+      "work-orders/NLE-INFRA-WO-003-CAP-01-DIAG-01.md"
+    ]
+  },
+  "stale_when": [
+    "origin/main, base SHA or base tree changes",
+    "issue #12 body or state changes",
+    "a critical source fingerprint changes",
+    "Work Order content changes after its recorded SHA-256",
+    "scope expands beyond offline supervisor diagnostics",
+    "a future CAP-01 authorization or invoker bundle differs"
+  ]
+}
