@@ -1,0 +1,67 @@
+"""Calculate RPO and RTO from a sanitized recovery record supplied on stdin."""
+
+import json
+import re
+import sys
+from datetime import datetime, timedelta
+
+
+CHECKS = {'isolated_target', 'database_integrity', 'vault_integrity', 'schema', 'health'}
+RPO_LIMIT = timedelta(hours=24)
+RTO_LIMIT = timedelta(hours=4)
+UTC_TIMESTAMP = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)')
+
+
+def timestamp(value):
+    if not isinstance(value, str) or not UTC_TIMESTAMP.fullmatch(value):
+        raise ValueError('TIMESTAMP_MUST_BE_UTC')
+    return datetime.fromisoformat(value.removesuffix('Z') + ('+00:00' if value.endswith('Z') else ''))
+
+
+def measure_recovery(record):
+    if not isinstance(record, dict) or record.get('kind') not in ('synthetic', 'operational'):
+        raise ValueError('INVALID_RECORD_KIND')
+    checks = record.get('restore_checks')
+    if not isinstance(checks, dict) or checks.keys() != CHECKS or any(
+        value not in ('PASS', 'FAIL', 'NOT_RUN') for value in checks.values()
+    ):
+        raise ValueError('INVALID_RESTORE_CHECKS')
+
+    result = {'kind': record['kind'], 'status': 'NOT_MEASURED'}
+    if any(value != 'PASS' for value in checks.values()):
+        return result
+
+    recoverable = timestamp(record.get('recoverable_at_utc'))
+    outage = timestamp(record.get('outage_at_utc'))
+    validated = timestamp(record.get('validated_at_utc'))
+    if not recoverable <= outage <= validated:
+        raise ValueError('INVALID_TIMESTAMP_ORDER')
+
+    rpo, rto = outage - recoverable, validated - outage
+    return {
+        'kind': record['kind'],
+        'status': 'WITHIN_TARGETS' if rpo <= RPO_LIMIT and rto <= RTO_LIMIT else 'TARGET_EXCEEDED',
+        'rpo_seconds': rpo.total_seconds(),
+        'rto_seconds': rto.total_seconds(),
+    }
+
+
+def main():
+    try:
+        payload = sys.stdin.buffer.read(16385)
+        if len(payload) > 16384:
+            raise ValueError('RECORD_TOO_LARGE')
+        result = measure_recovery(json.loads(payload))
+    except (UnicodeError, json.JSONDecodeError):
+        result = {'status': 'INVALID_RECORD', 'reason': 'INVALID_JSON'}
+    except ValueError as error:
+        known = {'TIMESTAMP_MUST_BE_UTC', 'INVALID_RECORD_KIND', 'INVALID_RESTORE_CHECKS',
+                 'INVALID_TIMESTAMP_ORDER', 'RECORD_TOO_LARGE'}
+        reason = str(error) if str(error) in known else 'INVALID_TIMESTAMP'
+        result = {'status': 'INVALID_RECORD', 'reason': reason}
+    print(json.dumps(result, sort_keys=True))
+    return 0 if result['status'] == 'WITHIN_TARGETS' and result['kind'] == 'operational' else 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
