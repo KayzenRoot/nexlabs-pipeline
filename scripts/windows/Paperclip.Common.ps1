@@ -844,6 +844,8 @@ function Expand-PaperclipBackupArchive {
         [switch]$Force
     )
     if ($Force) { throw 'RESTORE_FORCE_FORBIDDEN' }
+    $ArchivePath = Assert-PaperclipLocalAbsolutePath -Path $ArchivePath -ErrorCode 'RESTORE_BACKUP_LOCAL_PATH_REQUIRED'
+    $ArchivePath = Assert-PaperclipNoShortPathAlias -Path $ArchivePath -ErrorCode 'RESTORE_BACKUP_SHORT_PATH_UNSUPPORTED'
     $TargetDir = Assert-PaperclipNoShortPathAlias -Path $TargetDir -ErrorCode 'RESTORE_TARGET_SHORT_PATH_UNSUPPORTED'
     Assert-PaperclipEncryptedVolumePath -Path $TargetDir | Out-Null
     if (-not (Test-Path $ArchivePath)) { throw "BACKUP_MISSING: $ArchivePath" }

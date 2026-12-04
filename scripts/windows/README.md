@@ -37,7 +37,7 @@ Override the root with `-Root` or `NEXLABS_PAPERCLIP_ROOT`.
 - If a start command fails after a stop attempt, the script still waits for health and reads health/bootstrap state. Any start, wait, health or bootstrap failure produces a nonzero result.
 - Existing ancestor paths are rejected when they contain reparse points or grant untrusted principals write/delete/ACL/ownership rights. This does not prevent a concurrent process running as the same Windows identity from racing path checks; that limitation remains documented and requires a trusted local operator and protected host ACLs.
 - Backup and restore reject short 8.3 path aliases before Windows normalizes them, so an alternate spelling cannot bypass the protected-location checks.
-- Restore requires an absolute local target path and rejects relative or drive-relative input before normalization.
+- Restore requires absolute local archive and target paths; UNC, relative and drive-relative inputs are rejected before reading or normalization.
 - The archive contains data only. The Paperclip environment file is a separate dependency and its recovery remains unqualified; do not describe this archive alone as a complete recovery point.
 - Restore rechecks encrypted-volume, ancestor ACL and reparse-point policy before creating the target, after setting its ACL, and after extraction. Permission-helper errors report `RESTORE_EXTRACTED_ONLY_VALIDATION_REQUIRED` and exit nonzero. A successful stage means extraction and permission repair only. Database, vault, schema, credentials, service health, RPO, and RTO validation require a separately authorized recovery window.
 

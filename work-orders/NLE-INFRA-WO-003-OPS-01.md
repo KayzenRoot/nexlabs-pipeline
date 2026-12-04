@@ -76,8 +76,10 @@ Cada fase operacional requer autorização nova e delimitada, com operador, iní
 - **AC-A1 — Source Check e Context Lock:** origin, base/head/tree, issue #12 e fingerprints correspondem aos valores declarados; Work Order e lock limitam os caminhos alterados.
 - **AC-A2 — Backup fail-closed:** rejeitar caminhos relativos/drive-relative e aliases 8.3 com qualquer quantidade de dígitos antes da normalização/parada; verificar criptografia, proprietário confiável e ACL privada do destino; definir PAPERCLIP_DATA_DIR antes do lookup Compose e comprovar imagem/health e um bind ativo com destino exato e case-sensitive `/paperclip`, correspondente à pasta de dados que será arquivada; bloquear hard links ou metadado indisponível antes do ZIP. Preservar retorno e readback de health/bootstrap após qualquer tentativa de parada. Isso não comprova persistência de dados da aplicação.
 - **AC-A3 — Restore isolado:** destino local absoluto validado antes da normalização; destino BitLocker e antepassados sem reparse validados antes da extração; argumentos do helper provam `--pull=never`, `--network none`, `--read-only`, limites de CPU/memória/processos, capabilities mínimas e somente o bind do destino. Imagem ausente falha sem pull.
+- **AC-A3 complemento — Arquivo de restore local:** o arquivo fonte do backup deve ser local absoluto antes de leitura/normalização; rejeitar UNC, relativo e drive-relative para impedir acesso SMB implícito.
 - **AC-A4 — Estado honesto:** saída de restore não declara conclusão integral; banco/vault/schema/health continuam explicitamente pendentes.
 - **AC-A5 — Teste offline:** o teste PowerShell passa com fixtures de BitLocker/ACL, proprietário, caminhos absolutos/alias, mounts Windows/Docker Desktop com destino case-sensitive, hard links sintéticos, paths relativos de restore, limpeza sob `RUNNER_TEMP` distinto de `TEMP`, estado do restore e argumentos do helper; comprova zero chamadas Docker/WSL/rede.
+  - Regressões offline para archive e target cobrem UNC, relativo e drive-relative sem acesso à rede.
 - **AC-A6 — CI e auditoria:** CI Linux/Windows e scanners obrigatórios passam no SHA exato; revisão independente APPROVED sem defeito HIGH/CRITICAL no escopo da Fase A.
 - **AC-A7 — Limites:** issue #12 continua OPEN; inventário/carga/backup/restore/RPO/RTO não são promovidos a PASS por esta PR. Worktree sem segredos e sem alterações de runtime.
 
@@ -143,6 +145,7 @@ Estas correções fazem parte da mesma Work Order e complementam os critérios A
 | Paths e proprietário | ~10/~123, relativo, drive-relative e owner não confiável cobertos sinteticamente | PASS local — CI e auditoria pendentes |
 | Destination Linux case-sensitive | destino `/PAPERCLIP` é rejeitado e somente `/paperclip` exato é aceito | PASS local — CI e auditoria pendentes |
 | Target de restore absoluto | relativo e drive-relative rejeitados antes de normalização no script e helper | PASS local — CI e auditoria pendentes |
+| Arquivo fonte de restore local | UNC, relativo e drive-relative rejeitados antes de leitura, autenticação ou normalização | PASS local — CI e auditoria pendentes |
 | Cleanup do runner | cleanup usa o mesmo base selecionado; fixture valida `RUNNER_TEMP` diferente de `TEMP` | PASS local — CI pendente |
 | Corrida sob a mesma identidade | limitação explícita em README/evidência; sem alegar eliminação de TOCTOU | Limitação residual, requer controle operacional |
 
@@ -155,3 +158,8 @@ Estas correções fazem parte da mesma Work Order e complementam os critérios A
 - A CI do SHA `6be9b30c2223b814990e40787e35b217c82323aa` confirmou que os 89 checks locais passaram, mas falhou na limpeza porque comparava `RUNNER_TEMP` com `TEMP`. O cleanup agora é ancorado ao temp base selecionado e tem fixture sintética com bases diferentes. A revisão também exigiu rejeitar destino `/PAPERCLIP` com comparação ordinal e paths relativos/drive-relative no restore antes de `GetFullPath`.
 - Evidência local no SHA `6be9b30c2223b814990e40787e35b217c82323aa`: teste PowerShell com 89 casos sintéticos PASS e zero chamadas Docker/WSL/rede; teste Python de contrato (14) e validação do Source Pack PASS. Restam CI completo e auditoria independente no SHA publicado.
 - Candidato de correção sobre a base `6be9b30c2223b814990e40787e35b217c82323aa`: teste PowerShell offline PASS com 94 casos; Python de contrato (14), Source Pack, parser de 10 scripts e `git diff --check` PASS; nenhuma chamada Docker/WSL/rede. CI e auditoria independente do novo SHA ainda pendentes.
+
+## CORRECTION DELTA — review at 7b51fed
+
+- A revisão final apontou risco de acesso SMB implícito quando o arquivo de backup de restore era UNC. O script e helper agora exigem arquivo local absoluto antes de normalizar ou ler, com rejeições sintéticas de UNC, relativo e drive-relative.
+- Candidato local: teste PowerShell offline PASS com 99 casos; Python contract 14 PASS; Source Pack PASS (6 ZIPs / 364 fontes); parser de 10 scripts e git diff check PASS; zero chamadas Docker/WSL/rede. CI e revisão independente do novo SHA ainda pendentes.

@@ -406,6 +406,10 @@ try {
     $restoreTargetValidationIndex = $restoreScript.IndexOf('Assert-PaperclipLocalAbsolutePath -Path $TargetDataDir', [StringComparison]::Ordinal)
     $restoreTargetNormalizationIndex = $restoreScript.IndexOf('Assert-PaperclipNoShortPathAlias -Path $TargetDataDir', [StringComparison]::Ordinal)
     Assert-PolicyCheck 'restore_target_input_validated_before_normalization' ($restoreTargetValidationIndex -ge 0 -and $restoreTargetNormalizationIndex -gt $restoreTargetValidationIndex)
+    $restoreBackupValidationIndex = $restoreScript.IndexOf('Assert-PaperclipLocalAbsolutePath -Path $BackupPath', [StringComparison]::Ordinal)
+    $restoreBackupNormalizationIndex = $restoreScript.IndexOf('Assert-PaperclipNoShortPathAlias -Path $BackupPath', [StringComparison]::Ordinal)
+    $restorePathResolutionIndex = $restoreScript.IndexOf('Get-PaperclipPaths -Root $Root', [StringComparison]::Ordinal)
+    Assert-PolicyCheck 'restore_archive_input_validated_before_normalization_and_root_resolution' ($restoreBackupValidationIndex -ge 0 -and $restoreBackupNormalizationIndex -gt $restoreBackupValidationIndex -and $restorePathResolutionIndex -gt $restoreBackupNormalizationIndex)
 
     $runtimeDockerLines = @($commonScript -split "`r?`n" | Where-Object { $_ -match '& docker ' -and $_ -notmatch 'docker context (show|inspect)' })
     Assert-PolicyCheck 'every_runtime_docker_call_is_pinned_to_explicit_host' ($runtimeDockerLines.Count -ge 6 -and @($runtimeDockerLines | Where-Object { $_ -notmatch '@dockerHostArguments' }).Count -eq 0)
@@ -416,10 +420,22 @@ try {
     $expandFunctionStart = $commonScript.IndexOf('function Expand-PaperclipBackupArchive', [StringComparison]::Ordinal)
     $expandFunctionEnd = $commonScript.IndexOf('function Get-PaperclipRestorePermissionsDockerArguments', $expandFunctionStart, [StringComparison]::Ordinal)
     $expandFunction = $commonScript.Substring($expandFunctionStart, $expandFunctionEnd - $expandFunctionStart)
+    $expandArchiveSourceValidationIndex = $expandFunction.IndexOf('Assert-PaperclipLocalAbsolutePath -Path $ArchivePath', [StringComparison]::Ordinal)
+    $expandArchiveReadIndex = $expandFunction.IndexOf('Test-Path $ArchivePath', [StringComparison]::Ordinal)
+    Assert-PolicyCheck 'restore_helper_rejects_nonlocal_archive_before_read' ($expandArchiveSourceValidationIndex -ge 0 -and $expandArchiveReadIndex -gt $expandArchiveSourceValidationIndex)
     Assert-PolicyCheck 'restore_target_revalidated_after_extraction' ($expandFunction.LastIndexOf('Assert-PaperclipEncryptedVolumePath', [StringComparison]::Ordinal) -gt $expandFunction.IndexOf('Expand-Archive', [StringComparison]::Ordinal))
 
     $restoreTarget = Join-Path $tempRoot 'restore-test-candidate'
     $script:MockBitLockerMode = 'EncryptedOn'
+    Assert-PolicyError 'unc_restore_archive_rejected_before_read' 'RESTORE_BACKUP_LOCAL_PATH_REQUIRED' {
+        Expand-PaperclipBackupArchive -ArchivePath '\\synthetic-host\share\backup.zip' -TargetDir $restoreTarget
+    }
+    Assert-PolicyError 'relative_restore_archive_rejected_before_normalization' 'RESTORE_BACKUP_LOCAL_PATH_REQUIRED' {
+        Expand-PaperclipBackupArchive -ArchivePath 'relative\backup.zip' -TargetDir $restoreTarget
+    }
+    Assert-PolicyError 'drive_relative_restore_archive_rejected_before_normalization' 'RESTORE_BACKUP_LOCAL_PATH_REQUIRED' {
+        Expand-PaperclipBackupArchive -ArchivePath 'C:backup.zip' -TargetDir $restoreTarget
+    }
     Assert-PolicyError 'relative_restore_target_rejected_before_normalization' 'RESTORE_TARGET_LOCAL_PATH_REQUIRED' {
         Assert-PaperclipIsolatedRestoreTarget -Root $dataDir -TargetDir 'relative\restore-test-candidate'
     }

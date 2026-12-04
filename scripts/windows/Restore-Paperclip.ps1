@@ -11,8 +11,9 @@ param(
 
 try {
     if ($Force) { throw 'RESTORE_FORCE_FORBIDDEN' }
+    $BackupPath = Assert-PaperclipLocalAbsolutePath -Path $BackupPath -ErrorCode 'RESTORE_BACKUP_LOCAL_PATH_REQUIRED'
+    $archive = Assert-PaperclipNoShortPathAlias -Path $BackupPath -ErrorCode 'RESTORE_BACKUP_SHORT_PATH_UNSUPPORTED'
     $paths = Get-PaperclipPaths -Root $Root
-    $archive = [IO.Path]::GetFullPath($BackupPath)
     if (-not $TargetDataDir) {
         $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
         $suffix = [guid]::NewGuid().ToString("N")
