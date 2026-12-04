@@ -6,7 +6,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 from scripts.infra.check_cap01_bundle import (
-    INVOKER, MANIFEST, MEMBERS, is_local_windows_path, verify_bundle,
+    INVOKER, MANIFEST, MEMBERS, SUPERVISOR_SOURCE_MEMBERS,
+    is_local_windows_path, verify_bundle,
 )
 
 
@@ -18,7 +19,12 @@ class Cap01BundleTests(unittest.TestCase):
     def setUp(self):
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.bundle = Path(temporary.name)
+        root = Path(temporary.name)
+        self.bundle = root / 'bundle'
+        self.bundle.mkdir()
+        self.source_root = root / 'repo'
+        source_dir = self.source_root / 'scripts' / 'infra' / 'cap01'
+        source_dir.mkdir(parents=True)
         self.base = 'a' * 40
         self.manifest = {'task': 'NLE-INFRA-WO-003/CAP-01', 'head': self.base, 'files': {}}
         for name in MEMBERS | {INVOKER}:
@@ -26,6 +32,8 @@ class Cap01BundleTests(unittest.TestCase):
             (self.bundle / name).write_bytes(payload)
             if name in MEMBERS:
                 self.manifest['files'][name] = digest(payload)
+            if name in SUPERVISOR_SOURCE_MEMBERS:
+                (source_dir / name).write_bytes(payload)
         self.seal_manifest()
 
     def seal_manifest(self):
@@ -34,12 +42,25 @@ class Cap01BundleTests(unittest.TestCase):
         self.manifest_hash = digest(payload)
 
     def verify(self, base=None):
-        return verify_bundle(self.bundle, base or self.base, self.manifest_hash, digest(INVOKER.encode()))
+        return verify_bundle(
+            self.bundle, base or self.base, self.manifest_hash,
+            digest(INVOKER.encode()), source_root=self.source_root,
+        )
 
     def test_exact_base_and_artifacts_match(self):
         self.assertEqual(self.verify()['status'], 'MATCH')
+        self.assertEqual(self.verify()['source_binding'], 'PASS')
         self.assertEqual(self.verify()['artifacts_checked'], 10)
         self.assertEqual(self.verify()['load'], 'NOT_RUN')
+
+    def test_self_consistent_manifest_cannot_pin_divergent_supervisor(self):
+        name = 'supervisor_runner.py'
+        payload = b'different supervisor source'
+        (self.bundle / name).write_bytes(payload)
+        self.manifest['files'][name] = digest(payload)
+        self.seal_manifest()
+        with self.assertRaisesRegex(ValueError, 'SUPERVISOR_SOURCE_MISMATCH:supervisor_runner.py'):
+            self.verify()
 
     def test_old_base_is_distinct_from_corrupt_artifacts(self):
         result = self.verify('b' * 40)
@@ -82,5 +103,8 @@ class Cap01BundleTests(unittest.TestCase):
     def test_rejected_directory_never_reads_manifest(self):
         with patch('scripts.infra.check_cap01_bundle.read_artifact') as read:
             with self.assertRaisesRegex(ValueError, 'LOCAL_BUNDLE_DIRECTORY_REQUIRED'):
-                verify_bundle(Path('relative'), self.base, self.manifest_hash, digest(INVOKER.encode()))
+                verify_bundle(
+                    Path('relative'), self.base, self.manifest_hash,
+                    digest(INVOKER.encode()), source_root=self.source_root,
+                )
         read.assert_not_called()

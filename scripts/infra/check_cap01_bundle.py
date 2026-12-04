@@ -16,6 +16,9 @@ MEMBERS = frozenset({
     'supervisor_guards.py', 'supervisor_policy.py', 'windows_telemetry.py',
     'operational_admission.py', 'test_supervisor_offline.py', 'validacao-watchdog.txt',
 })
+SUPERVISOR_SOURCE_MEMBERS = frozenset({
+    'supervisor_runner.py', 'supervisor_guards.py', 'supervisor_policy.py',
+})
 
 
 def is_local_windows_path(path, drive_type):
@@ -57,8 +60,11 @@ def read_artifact(path):
     return data
 
 
-def verify_bundle(directory, base, manifest_sha256, invoker_sha256):
+def verify_bundle(directory, base, manifest_sha256, invoker_sha256, source_root):
     validate_directory(directory)
+    source_root = Path(source_root)
+    if not source_root.is_absolute() or '..' in source_root.parts:
+        raise ValueError('SOURCE_ROOT_REQUIRED')
     if {entry.name for entry in directory.iterdir()} != MEMBERS | {MANIFEST, INVOKER}:
         raise ValueError('UNEXPECTED_BUNDLE_CONTENTS')
     manifest_bytes = read_artifact(directory / MANIFEST)
@@ -75,9 +81,14 @@ def verify_bundle(directory, base, manifest_sha256, invoker_sha256):
     for name, expected in sorted({**files, INVOKER: invoker_sha256}.items()):
         if hashlib.sha256(read_artifact(directory / name)).hexdigest() != expected:
             raise ValueError('ARTIFACT_DIGEST_MISMATCH:' + name)
+    for name in sorted(SUPERVISOR_SOURCE_MEMBERS):
+        bundled = read_artifact(directory / name)
+        source = read_artifact(source_root / 'scripts' / 'infra' / 'cap01' / name)
+        if bundled != source:
+            raise ValueError('SUPERVISOR_SOURCE_MISMATCH:' + name)
     return {
         'integrity': 'PASS', 'artifacts_checked': len(files) + 1,
-        'base': embedded_base, 'expected_base': base,
+        'source_binding': 'PASS', 'base': embedded_base, 'expected_base': base,
         'status': 'MATCH' if embedded_base == base else 'STALE_BASE',
         'load': 'NOT_RUN',
     }
@@ -97,7 +108,11 @@ def main():
     ):
         parser.error('Expected lowercase commit and SHA-256 digests')
     try:
-        result = verify_bundle(args.bundle, args.base, args.manifest_sha256, args.invoker_sha256)
+        source_root = Path(__file__).resolve().parents[2]
+        result = verify_bundle(
+            args.bundle, args.base, args.manifest_sha256, args.invoker_sha256,
+            source_root=source_root,
+        )
     except (OSError, UnicodeError, json.JSONDecodeError):
         result = {'status': 'INVALID_OR_UNREADABLE_BUNDLE', 'load': 'NOT_RUN'}
     except ValueError as error:

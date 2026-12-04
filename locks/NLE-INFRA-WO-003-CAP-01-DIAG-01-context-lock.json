@@ -11,9 +11,9 @@
   "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "source_pack_files": 364,
   "work_order_path": "work-orders/NLE-INFRA-WO-003-CAP-01-DIAG-01.md",
-  "work_order_sha256": "ed915d4e36514af07d0ac6200bd469345281a27d3aa022d5d57e30b180e9760f",
+  "work_order_sha256": "9f34387859242c51b387441dd3d49bb8f601e9f45c72b14aeec7cef12a176506",
   "repo_id": "122c638d67a162921723c043b5248671a3af367ca0e8b1caa3b44bc8e70f2bf1",
-  "observed_at_utc": "2026-12-04T21:20:47Z",
+  "observed_at_utc": "2026-12-04T21:33:01Z",
   "critical_source_fingerprints": {
     "docs/Architecture.md": {
       "sha256": "9fc38e604e1d837fa8649a0fafdcb677801d5336925111940c2dad29c140fa3c",
@@ -112,8 +112,8 @@
       "type": "blob"
     },
     "work-orders/NLE-INFRA-WO-003-CAP-01-DIAG-01.md": {
-      "sha256": "ed915d4e36514af07d0ac6200bd469345281a27d3aa022d5d57e30b180e9760f",
-      "git_blob_id": "5dfc0ed71f74e4c970b6466401f7f6464922c545",
+      "sha256": "9f34387859242c51b387441dd3d49bb8f601e9f45c72b14aeec7cef12a176506",
+      "git_blob_id": "717467fc44fc3a2df62f7392b065fed8111634e6",
       "mode": "100644",
       "type": "blob"
     },
@@ -149,6 +149,8 @@
       "scripts/infra/cap01/supervisor_guards.py",
       "scripts/infra/cap01/supervisor_policy.py",
       "scripts/infra/cap01/supervisor_runner.py",
+      "scripts/infra/check_cap01_bundle.py",
+      "tests/test_cap01_bundle.py",
       "tests/test_cap01_supervisor_diagnostics.py",
       "work-orders/NLE-INFRA-WO-003-CAP-01-DIAG-01.md"
     ]
@@ -158,7 +160,7 @@
     "issue #12 body or state changes",
     "a critical source fingerprint changes",
     "Work Order content changes after its recorded SHA-256",
-    "scope expands beyond offline supervisor diagnostics",
+    "scope expands beyond offline supervisor diagnostics and source-bound bundle verification",
     "a future CAP-01 authorization or invoker bundle differs"
   ]
 }
