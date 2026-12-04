@@ -1,6 +1,6 @@
 # NLE-WF-WO-001/CI-01 — restringir o gate ao Context Lock aplicável
 
-- **Base:** `d9c0bb814ac852d9f765d90496838ec9700a7e16` · árvore `179f28366133651f6fde4075c835243d8c6e1d36`
+- **Base:** `1f5507883e4303b0b8d8a6239d960fd810e4febe` · árvore `8acdbc7812d3dc243bd783940ab1739a818e9a90`
 - **Branch:** `codex/nle-wf-wo-001-ci-01`
 - **Context Lock:** `locks/NLE-WF-WO-001-CI-01-context-lock.json`
 - **Risco:** STANDARD · **estado inicial:** `PREPARATION_CANDIDATE`
@@ -12,10 +12,10 @@ Destravar o CI de mudanças que não pertencem ao escopo de NLE-WF-WO-001 sem re
 
 ## CONTEXT
 
-- O `main` confirmado é `d9c0bb814ac852d9f765d90496838ec9700a7e16`.
-- A PR #27 está aberta em rascunho, base `d9c0bb8`, head `fa4169e674fce109ed6156216d414780c3fdbf63`.
+- A captura inicial usou `main=d9c0bb814ac852d9f765d90496838ec9700a7e16`; após as integrações das PRs #27 e #29, o Source Check atual usa `main=1f5507883e4303b0b8d8a6239d960fd810e4febe`, árvore `8acdbc7812d3dc243bd783940ab1739a818e9a90`.
+- A PR #27 foi integrada em `2dcee4f673c6a1116baea38273f3aefe7cdf7c7a` (`2026-12-04T03:04:45Z`); a falha original `47179530153` permanece evidência histórica. A PR #29 foi integrada em `1f5507883e4303b0b8d8a6239d960fd810e4febe` (`2026-12-04T11:30:14Z`). A issue #18 está CLOSED e a #12 permanece OPEN.
 - A run `47179530153` falhou nos testes de controle do workflow em Linux e Windows. Os testes inferem `--state pr` da presença global de `NLE_WORKFLOW_PR_HEAD_SHA` e `NLE_WORKFLOW_PR_MERGE_SHA`; isso faz smoke tests sem fixture avaliarem o lock de outra Work Order, cujo `base_sha` histórico é `2953681b5d56a869f2703e45707d526b5ede0809`.
-- O Context Lock NLE-WF pertence a uma Work Order concluída e mantém evidência histórica da promoção CP-01. Reescrever sua base/fingerprints para `d9c0bb8` apagaria a distinção entre aquela captura e o estado atual.
+- O Context Lock NLE-WF pertence a uma Work Order concluída e mantém evidência histórica da promoção CP-01. Na captura inicial, reescrever sua base/fingerprints para `d9c0bb8` apagaria a distinção entre aquela captura e o estado corrente; este Work Order preserva o lock histórico sem alteração.
 - A própria suíte sintética já verifica transições PR e rejeição `CONTEXT_LOCK_MAIN_STALE`. Este incremento separa esses testes de fixture dos smoke tests gerais e restringe a execução do gate NLE-WF ao conjunto explícito de caminhos que ele governa.
 - A condição de escopo não pode pular os testes gerais nem qualquer job obrigatório. SHA inválido, erro de Git ou falha de seleção devem falhar o job. Um PR que toque um caminho governado ainda executa todos os comandos de validação PR-state e continua sujeito à rejeição estrita de lock antigo.
 
@@ -66,7 +66,7 @@ Somente CI, testes sintéticos e documentos de escopo; custo adicional `US$0`. N
 - **AC-CI6 — CI remoto e auditoria:** jobs Linux e Windows e scanners obrigatórios passam no head exato; revisão independente aprova o mesmo SHA sem achado HIGH/CRITICAL.
 - **AC-CI7 — Limites:** nenhum arquivo do lock histórico, issue #18, main ou PR #27 é alterado por esta Work Order; issue #12 continua aberta e todos os resultados operacionais permanecem `NOT_RUN`.
 
-## EXECUTION EVIDENCE — local, 2026-12-03
+## HISTORICAL EXECUTION EVIDENCE — local, 2026-12-03 (initial base d9c0bb8)
 
 Source Check confirmou `origin=https://github.com/KayzenRoot/nexlabs-pipeline.git`, `main=origin/main=d9c0bb814ac852d9f765d90496838ec9700a7e16` e árvore `179f28366133651f6fde4075c835243d8c6e1d36`. O Context Lock contém 15 fingerprints críticos, o hash atual deste Work Order e os seis caminhos permitidos. A classificação real em repositório Git sintético retornou `false` para arquivo de outro Work Order e `true` para `workflow/__main__.py` e `work-orders/NLE-WF-WO-001.md`.
 
@@ -84,6 +84,14 @@ A auditoria independente do head `17abad045a8eb7c0dfa2a5b79bd868483751424b` enco
 - `python -m compileall -q scripts/workflow_ci_scope.py tests/test_workflow_ci_scope.py tests/test_workflow_controls.py` e `git diff --check` — **PASS**, exit 0.
 - `python -m unittest discover -s tests -v` — execução local interrompida após o teste `candidate_gate_strict` passar, durante a suíte adversarial lenta; exit 1 por interrupção. Resultado completo é **NOT_RUN**, não PASS; o CI remoto integral continua obrigatório.
 - GitHub Actions, scanners no head desta PR e revisão independente — **PENDING**.
+
+## REANCORAGEM DO SOURCE CHECK — 2026-12-04
+
+- Origem: `https://github.com/KayzenRoot/nexlabs-pipeline.git`; base atual `origin/main=1f5507883e4303b0b8d8a6239d960fd810e4febe`, árvore `8acdbc7812d3dc243bd783940ab1739a818e9a90`.
+- A branch incorporou a main atual por merge normal, sem reescrita de histórico. O único conflito foi o passo do teste offline de recuperação no Windows, preservado junto ao seletor CI-01.
+- O Context Lock CI-01 foi atualizado para essa base/árvore; os fingerprints foram calculados da árvore-base e o digest do Work Order cobre este arquivo. O Context Lock histórico NLE-WF permanece inalterado.
+- PR #27 foi integrada em `2dcee4f673c6a1116baea38273f3aefe7cdf7c7a`; PR #29 em `1f5507883e4303b0b8d8a6239d960fd810e4febe`. A issue #18 está CLOSED; a issue #12 permanece OPEN.
+- Esta reancoragem registra apenas a identidade das fontes. Validação do head final, CI remoto, scanners e auditoria independente permanecem PENDING até serem executados nesse SHA exato.
 
 ## TESTS
 
