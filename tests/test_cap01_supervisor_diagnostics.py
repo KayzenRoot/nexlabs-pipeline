@@ -1,21 +1,26 @@
 import json
 import subprocess
-import sys
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
-from scripts.infra.cap01.supervisor_runner import LocalDocker, SafeAbort, _SELECTED
+from scripts.infra.cap01.supervisor_runner import (
+    DOCKER_COMMAND, LocalDocker, SafeAbort, _SELECTED,
+)
 
 
 class DockerFailureDiagnosticsTests(unittest.TestCase):
     def make_docker(self):
         docker = object.__new__(LocalDocker)
-        docker.command = str(Path(sys.executable).resolve())
         docker.context = "desktop-linux"
         docker.endpoint = "npipe://./pipe/docker_engine"
-        docker.prefix = [docker.command, "--host", docker.endpoint]
+        docker.prefix = [DOCKER_COMMAND, "--host", docker.endpoint]
         return docker
+
+    def test_constructor_ignores_caller_supplied_executable_path(self):
+        endpoint = "npipe://./pipe/docker_engine"
+        with patch.object(LocalDocker, "confirm_local", return_value=endpoint):
+            docker = LocalDocker("C:\\private\\evil.exe", "desktop-linux")
+        self.assertEqual(docker.prefix, [DOCKER_COMMAND, "--host", endpoint])
 
     def capture(self, docker, operation_id):
         if operation_id == "CONTEXT_INSPECT":
@@ -25,12 +30,13 @@ class DockerFailureDiagnosticsTests(unittest.TestCase):
         return docker._capture(operation_id, cid="a" * 64, timeout=8)
 
     def assert_safe_failure(self, error, operation_id, category):
+        docker = self.make_docker()
         with patch(
             "scripts.infra.cap01.supervisor_runner.subprocess.run",
             side_effect=error,
         ) as run:
             with self.assertRaises(SafeAbort) as raised:
-                self.capture(self.make_docker(), operation_id)
+                self.capture(docker, operation_id)
 
         reason = str(raised.exception)
         self.assertEqual(reason, f"DOCKER_{operation_id}_{category}")
@@ -38,7 +44,7 @@ class DockerFailureDiagnosticsTests(unittest.TestCase):
         self.assertNotIn("secret-stdout", reason)
         self.assertNotIn("secret-stderr", reason)
         args = run.call_args.args[0]
-        self.assertEqual(args[0], str(Path(sys.executable).resolve()))
+        self.assertEqual(args[0], DOCKER_COMMAND)
         if operation_id == "CONTEXT_INSPECT":
             expected_tail = [
                 "context", "inspect", "--format",
@@ -121,11 +127,16 @@ class DockerFailureDiagnosticsTests(unittest.TestCase):
                 docker._capture("CONTEXT_INSPECT")
         run.assert_not_called()
 
-    def test_malformed_container_arguments_are_rejected_before_subprocess(self):
+    def test_malformed_container_id_is_rejected_before_subprocess(self):
         docker = self.make_docker()
         with patch("scripts.infra.cap01.supervisor_runner.subprocess.run") as run:
             with self.assertRaisesRegex(SafeAbort, "DOCKER_ARGUMENTS_INVALID"):
                 docker._capture("CONTAINER_INSPECT", cid="--rm", template=_SELECTED)
+        run.assert_not_called()
+
+    def test_malformed_container_template_is_rejected_before_subprocess(self):
+        docker = self.make_docker()
+        with patch("scripts.infra.cap01.supervisor_runner.subprocess.run") as run:
             with self.assertRaisesRegex(SafeAbort, "DOCKER_ARGUMENTS_INVALID"):
                 docker._capture("CONTAINER_INSPECT", cid="a" * 64, template=[])
         run.assert_not_called()

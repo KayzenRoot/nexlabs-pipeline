@@ -15,10 +15,10 @@ from time import monotonic, sleep
 from typing import Callable
 
 if __package__:
-    from .supervisor_guards import LOCAL_PIPE, verify_abort_identity, verify_candidate
+    from .supervisor_guards import CONTAINER_ID, LOCAL_PIPE, verify_abort_identity, verify_candidate
     from .supervisor_policy import Sample, evaluate
 else:
-    from supervisor_guards import LOCAL_PIPE, verify_abort_identity, verify_candidate
+    from supervisor_guards import CONTAINER_ID, LOCAL_PIPE, verify_abort_identity, verify_candidate
     from supervisor_policy import Sample, evaluate
 
 MAX_RECORD_BYTES = 2048
@@ -30,6 +30,7 @@ BASELINE_SECONDS = 300
 _DOCKER_OPERATION_IDS = frozenset({
     "CONTEXT_INSPECT", "CONTAINER_INSPECT", "CONTAINER_STOP",
 })
+DOCKER_COMMAND = "docker"
 
 _SELECTED = (
     '{"Id":{{json .Id}},"Image":{{json .Image}},'
@@ -72,44 +73,50 @@ class SafeAbort(RuntimeError):
 
 
 class LocalDocker:
-    def __init__(self, command: str, context: str):
-        if not Path(command).is_absolute() or not re.fullmatch(r"[A-Za-z0-9_.-]+", context):
+    def __init__(self, _command: str, context: str):
+        # Keep the prior call signature; caller input never selects the executable.
+        if (not isinstance(context, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+", context)
+                or context.startswith("-")):
             raise SafeAbort("INVALID_DOCKER_BINDING")
-        if context.startswith("-"):
-            raise SafeAbort("INVALID_DOCKER_BINDING")
-        self.command = command
         self.context = context
         self.endpoint = self.confirm_local()
-        self.prefix = [command, "--host", self.endpoint]
+        self.prefix = [DOCKER_COMMAND, "--host", self.endpoint]
+
+    def _context_args(self, cid, template, timeout):
+        if (not isinstance(self.context, str)
+                or not re.fullmatch(r"[A-Za-z0-9_.-]+", self.context)
+                or self.context.startswith("-") or cid is not None
+                or template is not None or timeout != DOCKER_TIMEOUT):
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return [DOCKER_COMMAND, "context", "inspect", "--format",
+                '{{(index .Endpoints "docker").Host}}', self.context]
+
+    def _container_inspect_args(self, cid, template, timeout):
+        if (not isinstance(self.endpoint, str) or not LOCAL_PIPE.fullmatch(self.endpoint)
+                or not isinstance(cid, str) or not CONTAINER_ID.fullmatch(cid)
+                or not isinstance(template, str) or template not in {_IDENTITY, _SELECTED}
+                or timeout != DOCKER_TIMEOUT):
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return [DOCKER_COMMAND, "--host", self.endpoint, "container", "inspect",
+                "--format", template, cid]
+
+    def _container_stop_args(self, cid, template, timeout):
+        if (not isinstance(self.endpoint, str) or not LOCAL_PIPE.fullmatch(self.endpoint)
+                or not isinstance(cid, str) or not CONTAINER_ID.fullmatch(cid)
+                or template is not None or timeout != 8):
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return [DOCKER_COMMAND, "--host", self.endpoint, "container", "stop",
+                "--timeout", "5", cid]
 
     def _capture(self, operation_id, *, cid=None, template=None, timeout=DOCKER_TIMEOUT):
         if not isinstance(operation_id, str) or operation_id not in _DOCKER_OPERATION_IDS:
             raise SafeAbort("DOCKER_OPERATION_ID_INVALID")
-        if (not isinstance(self.command, str) or not Path(self.command).is_absolute()
-                or "\x00" in self.command):
-            raise SafeAbort("INVALID_DOCKER_BINDING")
         if operation_id == "CONTEXT_INSPECT":
-            if (cid is not None or template is not None or not isinstance(self.context, str)
-                    or not re.fullmatch(r"[A-Za-z0-9_.-]+", self.context)
-                    or self.context.startswith("-") or timeout != DOCKER_TIMEOUT):
-                raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
-            args = [self.command, "context", "inspect", "--format",
-                    '{{(index .Endpoints "docker").Host}}', self.context]
+            args = self._context_args(cid, template, timeout)
         elif operation_id == "CONTAINER_INSPECT":
-            if (not isinstance(self.endpoint, str) or not LOCAL_PIPE.fullmatch(self.endpoint)
-                    or not isinstance(cid, str) or not re.fullmatch(r"[a-f0-9]{64}", cid)
-                    or not isinstance(template, str) or template not in {_IDENTITY, _SELECTED}
-                    or timeout != DOCKER_TIMEOUT):
-                raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
-            args = [self.command, "--host", self.endpoint, "container", "inspect",
-                    "--format", template, cid]
+            args = self._container_inspect_args(cid, template, timeout)
         else:
-            if (not isinstance(self.endpoint, str) or not LOCAL_PIPE.fullmatch(self.endpoint)
-                    or not isinstance(cid, str) or not re.fullmatch(r"[a-f0-9]{64}", cid)
-                    or template is not None or timeout != 8):
-                raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
-            args = [self.command, "--host", self.endpoint, "container", "stop",
-                    "--timeout", "5", cid]
+            args = self._container_stop_args(cid, template, timeout)
         try:
             out = subprocess.run(args, check=True, capture_output=True,
                                  timeout=timeout, shell=False)
@@ -135,7 +142,7 @@ class LocalDocker:
         return pipe
 
     def candidate(self, cid, *, identity_only=False):
-        if not re.fullmatch(r"[a-f0-9]{64}", cid):
+        if not isinstance(cid, str) or not CONTAINER_ID.fullmatch(cid):
             raise SafeAbort("FULL_CONTAINER_ID_REQUIRED")
         template = _IDENTITY if identity_only else _SELECTED
         data = self._capture("CONTAINER_INSPECT", cid=cid, template=template)
@@ -316,9 +323,9 @@ def watchdog_loop(next_signal, expired_action, *, clock=monotonic, pause=sleep,
         pause(POLL_SECONDS)
 
 
-def watchdog_process(docker_command, context, cid, nonce):
+def watchdog_process(_docker_command, context, cid, nonce):
     """Child entry point. The parent can disarm only after verifying termination."""
-    docker = LocalDocker(docker_command, context)
+    docker = LocalDocker(DOCKER_COMMAND, context)
     verify_abort_identity(docker.candidate(cid, identity_only=True), cid, nonce)
     signals = Queue(maxsize=64)
     lost = Event()
@@ -357,7 +364,7 @@ def supervise(docker: LocalDocker, candidate: Candidate, read_host: Callable[[],
                      args.fixture, args.scratch, docker.confirm_local())
     flags = (subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP) if os.name == "nt" else 0
     child = subprocess.Popen(
-        [sys.executable, str(Path(__file__).resolve()), "--watchdog", docker.command,
+        [sys.executable, str(Path(__file__).resolve()), "--watchdog", DOCKER_COMMAND,
          docker.context, args.cid, args.nonce],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         creationflags=flags,
