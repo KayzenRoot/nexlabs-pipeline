@@ -13,6 +13,8 @@ $script:FailCount = 0
 $script:MockBitLockerMode = 'EncryptedOn'
 $script:MockBitLockerMountPoint = $null
 $script:MockBitLockerCalls = 0
+$script:MockPaperclipDriveType = [System.IO.DriveType]::Fixed
+$script:PaperclipDriveTypeCalls = 0
 $script:ForbiddenCommandCalls = 0
 $script:UseSyntheticSafeAcl = $false
 $script:UnsafeAclPath = $null
@@ -23,6 +25,12 @@ $originalDockerEnvironment = @{}
 foreach ($name in $dockerEnvironmentNames) {
     $originalDockerEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
     [Environment]::SetEnvironmentVariable($name, $null, 'Process')
+}
+
+function Get-PaperclipDriveType {
+    param([string]$DriveRoot)
+    $script:PaperclipDriveTypeCalls++
+    return $script:MockPaperclipDriveType
 }
 
 function Get-BitLockerVolume {
@@ -250,17 +258,13 @@ try {
     Assert-PolicyError 'drive_relative_backup_data_root_rejected_before_normalization' 'BACKUP_DATA_LOCAL_PATH_REQUIRED' {
         Assert-PaperclipLocalAbsolutePath -Path 'C:relative-data-root' -ErrorCode 'BACKUP_DATA_LOCAL_PATH_REQUIRED'
     }
-    $originalDriveTypeResolver = (Get-Command Get-PaperclipDriveType -CommandType Function).ScriptBlock
-    Set-Item -Path Function:\Get-PaperclipDriveType -Value {
-        param([string]$DriveRoot)
-        return [System.IO.DriveType]::Network
-    }
+    $script:MockPaperclipDriveType = [System.IO.DriveType]::Network
     try {
         Assert-PolicyError 'mapped_network_drive_rejected_before_file_probe' 'BACKUP_DATA_LOCAL_PATH_REQUIRED' {
             Assert-PaperclipLocalAbsolutePath -Path 'Z:\synthetic\backup.zip' -ErrorCode 'BACKUP_DATA_LOCAL_PATH_REQUIRED'
         }
     } finally {
-        Set-Item -Path Function:\Get-PaperclipDriveType -Value $originalDriveTypeResolver
+        $script:MockPaperclipDriveType = [System.IO.DriveType]::Fixed
     }
     Assert-PolicyError 'relative_backup_destination_rejected_before_normalization' 'BACKUP_TARGET_LOCAL_DRIVE_REQUIRED' {
         Prepare-PaperclipEncryptedBackupTarget -BackupDir 'backups' -ExcludedPaths @()
@@ -400,6 +404,7 @@ try {
     $rootFunctionEnd = $commonScript.IndexOf('function Get-PaperclipPaths', $rootFunctionStart, [StringComparison]::Ordinal)
     $rootFunction = $commonScript.Substring($rootFunctionStart, $rootFunctionEnd - $rootFunctionStart)
     Assert-PolicyCheck 'default_root_uses_drive_metadata_without_probing_d' ($rootFunction.Contains("Get-PaperclipDriveType -DriveRoot 'D:\'") -and -not $rootFunction.Contains("Test-Path 'D:\'"))
+    Assert-PolicyCheck 'offline_drive_type_provider_is_synthetic' ($script:PaperclipDriveTypeCalls -gt 0 -and $policyTestScript.Contains('$script:MockPaperclipDriveType'))
     $backupScriptPath = Join-Path $PSScriptRoot 'Backup-Paperclip.ps1'
     $backupScript = Get-Content -LiteralPath $backupScriptPath -Raw -Encoding UTF8
     $prepareIndex = $backupScript.IndexOf('Prepare-PaperclipEncryptedBackupTarget', [StringComparison]::Ordinal)
