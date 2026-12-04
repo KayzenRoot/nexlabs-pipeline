@@ -19,7 +19,8 @@ class MeasureRecoveryTests(unittest.TestCase):
 
     def test_inclusive_limits_and_synthetic_provenance(self):
         self.assertEqual(measure_recovery(self.record), {
-            'kind': 'synthetic', 'status': 'WITHIN_TARGETS',
+            'kind': 'synthetic', 'status': 'SYNTHETIC_ONLY',
+            'evidence_status': 'NOT_VERIFIED', 'declared_target_comparison': 'WITHIN_TARGETS',
             'rpo_seconds': 86400, 'rto_seconds': 14400,
         })
 
@@ -30,20 +31,28 @@ class MeasureRecoveryTests(unittest.TestCase):
         ):
             with self.subTest(field=field):
                 result = measure_recovery(self.record | {field: value})
-                self.assertEqual(result['status'], 'TARGET_EXCEEDED')
+                self.assertEqual(result['declared_target_comparison'], 'TARGET_EXCEEDED')
 
     def test_failed_or_unrun_restore_checks_do_not_generate_metrics(self):
-        for verdict in ('FAIL', 'NOT_RUN'):
+        for verdict in ('FAIL', 'NOT_RUN', 'UNKNOWN'):
             with self.subTest(verdict=verdict):
                 self.record['restore_checks']['vault_integrity'] = verdict
                 self.assertEqual(measure_recovery(self.record), {
                     'kind': 'synthetic', 'status': 'NOT_MEASURED',
+                    'evidence_status': 'NOT_VERIFIED',
                 })
 
     def test_missing_check_is_rejected(self):
         del self.record['restore_checks']['isolated_target']
         with self.assertRaisesRegex(ValueError, 'INVALID_RESTORE_CHECKS'):
             measure_recovery(self.record)
+
+    def test_unsupported_or_malformed_check_is_rejected(self):
+        for verdict in ('UNKNOWNISH', [], None):
+            with self.subTest(verdict=verdict):
+                self.record['restore_checks']['vault_integrity'] = verdict
+                with self.assertRaisesRegex(ValueError, 'INVALID_RESTORE_CHECKS'):
+                    measure_recovery(self.record)
 
     def test_invalid_timestamp_order_and_missing_timezone_are_rejected(self):
         for field, value, reason in (
@@ -62,3 +71,24 @@ class MeasureRecoveryTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 2)
         self.assertEqual(json.loads(result.stdout)['kind'], 'synthetic')
+
+    def test_operational_claim_is_never_reported_as_verified_success(self):
+        result = measure_recovery(self.record | {'kind': 'operational'})
+        self.assertEqual(result, {
+            'kind': 'operational', 'status': 'UNVERIFIED_OPERATIONAL_CLAIM',
+            'evidence_status': 'NOT_VERIFIED', 'declared_target_comparison': 'WITHIN_TARGETS',
+            'rpo_seconds': 86400, 'rto_seconds': 14400,
+        })
+        self.assertNotEqual(result['status'], 'WITHIN_TARGETS')
+
+    def test_cli_keeps_operational_claim_unqualified_and_nonzero(self):
+        cli = Path(__file__).resolve().parents[1] / 'scripts/infra/measure_recovery.py'
+        result = subprocess.run(
+            [sys.executable, '-B', str(cli)],
+            input=json.dumps(self.record | {'kind': 'operational'}),
+            capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 2)
+        output = json.loads(result.stdout)
+        self.assertEqual(output['status'], 'UNVERIFIED_OPERATIONAL_CLAIM')
+        self.assertEqual(output['evidence_status'], 'NOT_VERIFIED')

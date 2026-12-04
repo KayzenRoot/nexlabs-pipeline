@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 
 
 CHECKS = {'isolated_target', 'database_integrity', 'vault_integrity', 'schema', 'health'}
+CHECK_RESULTS = {'PASS', 'FAIL', 'NOT_RUN', 'UNKNOWN'}
 RPO_LIMIT = timedelta(hours=24)
 RTO_LIMIT = timedelta(hours=4)
 UTC_TIMESTAMP = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)')
@@ -23,11 +24,15 @@ def measure_recovery(record):
         raise ValueError('INVALID_RECORD_KIND')
     checks = record.get('restore_checks')
     if not isinstance(checks, dict) or checks.keys() != CHECKS or any(
-        value not in ('PASS', 'FAIL', 'NOT_RUN') for value in checks.values()
+        not isinstance(value, str) or value not in CHECK_RESULTS for value in checks.values()
     ):
         raise ValueError('INVALID_RESTORE_CHECKS')
 
-    result = {'kind': record['kind'], 'status': 'NOT_MEASURED'}
+    result = {
+        'kind': record['kind'],
+        'status': 'NOT_MEASURED',
+        'evidence_status': 'NOT_VERIFIED',
+    }
     if any(value != 'PASS' for value in checks.values()):
         return result
 
@@ -40,7 +45,15 @@ def measure_recovery(record):
     rpo, rto = outage - recoverable, validated - outage
     return {
         'kind': record['kind'],
-        'status': 'WITHIN_TARGETS' if rpo <= RPO_LIMIT and rto <= RTO_LIMIT else 'TARGET_EXCEEDED',
+        'status': (
+            'SYNTHETIC_ONLY'
+            if record['kind'] == 'synthetic'
+            else 'UNVERIFIED_OPERATIONAL_CLAIM'
+        ),
+        'evidence_status': 'NOT_VERIFIED',
+        'declared_target_comparison': (
+            'WITHIN_TARGETS' if rpo <= RPO_LIMIT and rto <= RTO_LIMIT else 'TARGET_EXCEEDED'
+        ),
         'rpo_seconds': rpo.total_seconds(),
         'rto_seconds': rto.total_seconds(),
     }
@@ -60,7 +73,9 @@ def main():
         reason = str(error) if str(error) in known else 'INVALID_TIMESTAMP'
         result = {'status': 'INVALID_RECORD', 'reason': reason}
     print(json.dumps(result, sort_keys=True))
-    return 0 if result['status'] == 'WITHIN_TARGETS' and result['kind'] == 'operational' else 2
+    # Declared inputs are not independently verified evidence; this CLI never
+    # grants operational qualification or returns its success exit code.
+    return 2
 
 
 if __name__ == '__main__':
