@@ -68,3 +68,7 @@ Na revisão da integração, o verificador existente aceitava qualquer código a
 ## CI CORRECTION DELTA — 2026-12-04
 
 O SonarCloud da PR #32 identificou risco de injeção porque a origem do executável vinha do argumento do watchdog, além de apontar uma captura redundante de exceção. A correção usa o nome fixo `docker`, não encaminha mais um caminho de executável do processo pai, constrói os argumentos internamente por operação, valida contexto/endpoint/ID do candidato/modelo, mantém `shell=False` e remove apenas a captura redundante de `BrokenPipeError` (já coberta por `OSError`). Não altera timeouts, decisões, limites, abortos, identidade, parada ou limpeza; testes sintéticos cobrem a rejeição antes de iniciar processo.
+
+## INDEPENDENT REVIEW CORRECTION DELTA — 2026-12-04
+
+A auditoria independente identificou que o token relativo `docker` ainda permitia resolução pelo `PATH` (CWE-427). O executável agora é fixado no caminho absoluto padrão do Docker Desktop para Windows (`C:\Program Files\Docker\Docker\resources\bin\docker.exe`); o caminho recebido do chamador e o `PATH` não escolhem o binário. Uma regressão sintética coloca um `docker.exe` falso no `PATH` e confirma que o prefixo continua apontando ao caminho fixo, sem iniciar qualquer processo. Se a instalação não existir nesse caminho, a chamada falha fechada e sanitizada; não há fallback para resolução por `PATH`. Esta correção não altera limites, tempos, decisões ou limpeza.

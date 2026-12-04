@@ -11,9 +11,9 @@
   "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "source_pack_files": 364,
   "work_order_path": "work-orders/NLE-INFRA-WO-003-CAP-01-DIAG-01.md",
-  "work_order_sha256": "6e294fb6c9b3c9d89d586038000f73b49766a4d173b373a2b156af643e3aeb45",
+  "work_order_sha256": "497e72a362a302aebd6b3bfbf03004aec1ba25bdabbef73aa9f9ee9bc766082d",
   "repo_id": "122c638d67a162921723c043b5248671a3af367ca0e8b1caa3b44bc8e70f2bf1",
-  "observed_at_utc": "2026-12-04T22:00:18Z",
+  "observed_at_utc": "2026-12-04T22:40:44Z",
   "critical_source_fingerprints": {
     "docs/Architecture.md": {
       "sha256": "9fc38e604e1d837fa8649a0fafdcb677801d5336925111940c2dad29c140fa3c",
@@ -112,8 +112,8 @@
       "type": "blob"
     },
     "work-orders/NLE-INFRA-WO-003-CAP-01-DIAG-01.md": {
-      "sha256": "6e294fb6c9b3c9d89d586038000f73b49766a4d173b373a2b156af643e3aeb45",
-      "git_blob_id": "930ccc45e05037ac900daba9af365c783e353749",
+      "sha256": "497e72a362a302aebd6b3bfbf03004aec1ba25bdabbef73aa9f9ee9bc766082d",
+      "git_blob_id": "154fc06b49c033a1ee737faed7fe804467a34c99",
       "mode": "100644",
       "type": "blob"
     },

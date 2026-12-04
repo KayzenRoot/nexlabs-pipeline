@@ -30,7 +30,7 @@ BASELINE_SECONDS = 300
 _DOCKER_OPERATION_IDS = frozenset({
     "CONTEXT_INSPECT", "CONTAINER_INSPECT", "CONTAINER_STOP",
 })
-DOCKER_COMMAND = "docker"
+DOCKER_COMMAND = r"C:\Program Files\Docker\Docker\resources\bin\docker.exe"
 
 _SELECTED = (
     '{"Id":{{json .Id}},"Image":{{json .Image}},'

@@ -1,5 +1,8 @@
 import json
+import os
 import subprocess
+from pathlib import Path, PureWindowsPath
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -21,6 +24,20 @@ class DockerFailureDiagnosticsTests(unittest.TestCase):
         with patch.object(LocalDocker, "confirm_local", return_value=endpoint):
             docker = LocalDocker("C:\\private\\evil.exe", "desktop-linux")
         self.assertEqual(docker.prefix, [DOCKER_COMMAND, "--host", endpoint])
+
+    def test_path_shadowing_does_not_select_untrusted_executable(self):
+        endpoint = "npipe://./pipe/docker_engine"
+        with TemporaryDirectory() as directory:
+            fake = Path(directory) / "docker.exe"
+            fake.write_bytes(b"synthetic executable placeholder")
+            with patch.dict(os.environ, {"PATH": directory}), patch.object(
+                LocalDocker, "confirm_local", return_value=endpoint
+            ):
+                docker = LocalDocker(str(fake), "desktop-linux")
+
+        self.assertTrue(PureWindowsPath(DOCKER_COMMAND).is_absolute())
+        self.assertEqual(docker.prefix[0], DOCKER_COMMAND)
+        self.assertNotEqual(docker.prefix[0], str(fake))
 
     def capture(self, docker, operation_id):
         if operation_id == "CONTEXT_INSPECT":
