@@ -14,12 +14,78 @@ function Assert-PaperclipNoShortPathAlias {
     return $fullPath
 }
 
+function Get-PaperclipDriveType {
+    param([string]$DriveRoot)
+    try {
+        return ([System.IO.DriveInfo]::new($DriveRoot)).DriveType
+    } catch {
+        return [System.IO.DriveType]::Unknown
+    }
+}
+
 function Assert-PaperclipLocalAbsolutePath {
     param([string]$Path, [string]$ErrorCode = 'BACKUP_TARGET_LOCAL_DRIVE_REQUIRED')
     if ([string]::IsNullOrWhiteSpace($Path) -or $Path -notmatch '^[A-Za-z]:[\\/]') {
         throw $ErrorCode
     }
+    $driveRoot = [IO.Path]::GetPathRoot($Path)
+    $driveType = Get-PaperclipDriveType -DriveRoot $driveRoot
+    if ($driveType -notin @([System.IO.DriveType]::Fixed, [System.IO.DriveType]::Removable)) {
+        throw $ErrorCode
+    }
     return $Path
+}
+
+function Assert-PaperclipLocalPathNoReparse {
+    param(
+        [string]$Path,
+        [string]$ErrorCode = 'PAPERCLIP_PATH_REPARSE_POINT',
+        [switch]$AllowMissingPath
+    )
+    if ([string]::IsNullOrWhiteSpace($Path) -or $Path -notmatch '^[A-Za-z]:[\\/]') {
+        throw $ErrorCode
+    }
+    try {
+        $fullPath = [IO.Path]::GetFullPath($Path)
+        $volumeRoot = [IO.Path]::GetPathRoot($fullPath)
+    } catch {
+        throw $ErrorCode
+    }
+    if ($volumeRoot -notmatch '^[A-Za-z]:\\$') {
+        throw $ErrorCode
+    }
+    $currentPath = $volumeRoot
+    $segments = @($fullPath.Substring($volumeRoot.Length) -split '[\\/]' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    foreach ($segment in $segments) {
+        $currentPath = Join-Path -Path $currentPath -ChildPath $segment
+        try {
+            $attributes = [IO.File]::GetAttributes($currentPath)
+        } catch [IO.FileNotFoundException] {
+            if ($AllowMissingPath) { break }
+            throw $ErrorCode
+        } catch [IO.DirectoryNotFoundException] {
+            if ($AllowMissingPath) { break }
+            throw $ErrorCode
+        } catch {
+            throw $ErrorCode
+        }
+        if (($attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw $ErrorCode
+        }
+    }
+    return $fullPath
+}
+
+function Assert-PaperclipLocalSourcePath {
+    param(
+        [string]$Path,
+        [string]$ErrorCode = 'PAPERCLIP_SOURCE_LOCAL_PATH_REQUIRED',
+        [string]$ShortPathErrorCode = 'PAPERCLIP_SHORT_PATH_ALIAS_UNSUPPORTED',
+        [switch]$AllowMissingPath
+    )
+    $absolutePath = Assert-PaperclipLocalAbsolutePath -Path $Path -ErrorCode $ErrorCode
+    $fullPath = Assert-PaperclipNoShortPathAlias -Path $absolutePath -ErrorCode $ShortPathErrorCode
+    return Assert-PaperclipLocalPathNoReparse -Path $fullPath -ErrorCode $ErrorCode -AllowMissingPath:$AllowMissingPath
 }
 
 function ConvertTo-PaperclipComparableMountSource {
@@ -143,7 +209,7 @@ function Get-PaperclipRoot {
     param([string]$Root)
     if ($Root) { return [IO.Path]::GetFullPath($Root) }
     if ($env:NEXLABS_PAPERCLIP_ROOT) { return [IO.Path]::GetFullPath($env:NEXLABS_PAPERCLIP_ROOT) }
-    if (Test-Path 'D:\') { return 'D:\NexLabs\Paperclip' }
+    if ((Get-PaperclipDriveType -DriveRoot 'D:\') -eq [System.IO.DriveType]::Fixed) { return 'D:\NexLabs\Paperclip' }
     return (Join-Path $env:LOCALAPPDATA 'NexLabs\Paperclip')
 }
 
@@ -501,7 +567,9 @@ function Test-PaperclipBitLockerVolumeEncrypted {
 function Assert-PaperclipEncryptedVolumePath {
     param([string]$Path)
     if ($env:OS -ne 'Windows_NT') { throw 'RESTORE_ENCRYPTION_CHECK_UNSUPPORTED' }
-    $fullPath = Assert-PaperclipNoShortPathAlias -Path $Path -ErrorCode 'RESTORE_TARGET_SHORT_PATH_UNSUPPORTED'
+    $absolutePath = Assert-PaperclipLocalAbsolutePath -Path $Path -ErrorCode 'RESTORE_TARGET_LOCAL_PATH_REQUIRED'
+    $fullPath = Assert-PaperclipNoShortPathAlias -Path $absolutePath -ErrorCode 'RESTORE_TARGET_SHORT_PATH_UNSUPPORTED'
+    $fullPath = Assert-PaperclipLocalPathNoReparse -Path $fullPath -ErrorCode 'RESTORE_TARGET_REPARSE_POINT' -AllowMissingPath
     $volumeRoot = Get-PaperclipBackupVolumeRoot -BackupDir $fullPath
     $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
     $protectedRoots = @($env:SystemRoot, $env:ProgramFiles, $programFilesX86) |
@@ -604,6 +672,7 @@ function Prepare-PaperclipEncryptedBackupTarget {
     if ($env:OS -ne 'Windows_NT') { throw 'BACKUP_ENCRYPTION_CHECK_UNSUPPORTED' }
     $absolutePath = Assert-PaperclipLocalAbsolutePath -Path $BackupDir -ErrorCode 'BACKUP_TARGET_LOCAL_DRIVE_REQUIRED'
     $fullPath = Assert-PaperclipNoShortPathAlias -Path $absolutePath -ErrorCode 'BACKUP_TARGET_SHORT_PATH_UNSUPPORTED'
+    $fullPath = Assert-PaperclipLocalPathNoReparse -Path $fullPath -ErrorCode 'BACKUP_TARGET_REPARSE_POINT' -AllowMissingPath
     $volumeRoot = Get-PaperclipBackupVolumeRoot -BackupDir $fullPath
     if ($fullPath -eq [IO.Path]::GetPathRoot($fullPath)) {
         throw "BACKUP_TARGET_CANNOT_BE_VOLUME_ROOT"
@@ -728,13 +797,34 @@ function Assert-PaperclipFileHasSingleLink {
     }
 }
 
+function Get-PaperclipBackupSourceItems {
+    param([string]$DataDir)
+    $dataPath = Assert-PaperclipLocalSourcePath -Path $DataDir -ErrorCode 'BACKUP_SOURCE_REPARSE_POINT' -ShortPathErrorCode 'BACKUP_DATA_SHORT_PATH_UNSUPPORTED'
+    $pendingDirectories = New-Object 'System.Collections.Generic.Stack[string]'
+    $items = New-Object 'System.Collections.Generic.List[System.IO.FileSystemInfo]'
+    $pendingDirectories.Push($dataPath)
+    while ($pendingDirectories.Count -gt 0) {
+        $currentDirectory = $pendingDirectories.Pop()
+        foreach ($item in @(Get-ChildItem -LiteralPath $currentDirectory -Force -ErrorAction Stop)) {
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw 'BACKUP_SOURCE_REPARSE_POINT'
+            }
+            [void]$items.Add($item)
+            if ($item.PSIsContainer) {
+                $pendingDirectories.Push($item.FullName)
+            }
+        }
+    }
+    return $items.ToArray()
+}
+
 function New-PaperclipBackupArchive {
     param(
         [string]$DataDir,
         [string]$BackupDir,
         [string[]]$ExcludedPaths = @()
     )
-    $dataPath = Assert-PaperclipNoShortPathAlias -Path $DataDir -ErrorCode 'BACKUP_DATA_SHORT_PATH_UNSUPPORTED'
+    $dataPath = Assert-PaperclipLocalSourcePath -Path $DataDir -ErrorCode 'BACKUP_DATA_LOCAL_PATH_REQUIRED' -ShortPathErrorCode 'BACKUP_DATA_SHORT_PATH_UNSUPPORTED' -AllowMissingPath
     if (-not (Test-Path -LiteralPath $dataPath -PathType Container)) { throw 'DATA_DIR_MISSING' }
     foreach ($excludedPath in $ExcludedPaths) {
         if ([string]::IsNullOrWhiteSpace($excludedPath)) { continue }
@@ -745,7 +835,7 @@ function New-PaperclipBackupArchive {
     }
     $dataVolumeRoot = Get-PaperclipBackupVolumeRoot -BackupDir $dataPath
     Assert-PaperclipBackupTargetAncestors -BackupDir $dataPath -VolumeRoot $dataVolumeRoot -ErrorCode 'BACKUP_SOURCE_REPARSE_POINT' -AclErrorCode 'BACKUP_SOURCE_PARENT_ACL_UNSAFE'
-    $items = @(Get-ChildItem -LiteralPath $dataPath -Force -Recurse -ErrorAction Stop)
+    $items = @(Get-PaperclipBackupSourceItems -DataDir $dataPath)
     if ($items.Count -eq 0) { throw 'DATA_DIR_EMPTY' }
     $fileCount = 0
     foreach ($item in $items) {
@@ -817,8 +907,12 @@ function New-PaperclipBackupArchive {
 
 function Assert-PaperclipIsolatedRestoreTarget {
     param([string]$Root, [string]$TargetDir)
-    $rootPath = Assert-PaperclipNoShortPathAlias -Path $Root -ErrorCode 'RESTORE_ROOT_SHORT_PATH_UNSUPPORTED'
-    $targetPath = Assert-PaperclipNoShortPathAlias -Path (Assert-PaperclipLocalAbsolutePath -Path $TargetDir -ErrorCode 'RESTORE_TARGET_LOCAL_PATH_REQUIRED') -ErrorCode 'RESTORE_TARGET_SHORT_PATH_UNSUPPORTED'
+    $targetAbsolutePath = Assert-PaperclipLocalAbsolutePath -Path $TargetDir -ErrorCode 'RESTORE_TARGET_LOCAL_PATH_REQUIRED'
+    $targetPath = Assert-PaperclipNoShortPathAlias -Path $targetAbsolutePath -ErrorCode 'RESTORE_TARGET_SHORT_PATH_UNSUPPORTED'
+    $targetPath = Assert-PaperclipLocalPathNoReparse -Path $targetPath -ErrorCode 'RESTORE_TARGET_REPARSE_POINT' -AllowMissingPath
+    $rootAbsolutePath = Assert-PaperclipLocalAbsolutePath -Path $Root -ErrorCode 'RESTORE_ROOT_LOCAL_PATH_REQUIRED'
+    $rootPath = Assert-PaperclipNoShortPathAlias -Path $rootAbsolutePath -ErrorCode 'RESTORE_ROOT_SHORT_PATH_UNSUPPORTED'
+    $rootPath = Assert-PaperclipLocalPathNoReparse -Path $rootPath -ErrorCode 'RESTORE_ROOT_REPARSE_POINT'
     $parent = [IO.Path]::GetDirectoryName($targetPath)
     $trim = [char[]]@('\', '/')
     if (-not [string]::Equals($rootPath.TrimEnd($trim), $parent.TrimEnd($trim), [StringComparison]::OrdinalIgnoreCase)) {
@@ -844,12 +938,12 @@ function Expand-PaperclipBackupArchive {
         [switch]$Force
     )
     if ($Force) { throw 'RESTORE_FORCE_FORBIDDEN' }
-    $ArchivePath = Assert-PaperclipLocalAbsolutePath -Path $ArchivePath -ErrorCode 'RESTORE_BACKUP_LOCAL_PATH_REQUIRED'
-    $ArchivePath = Assert-PaperclipNoShortPathAlias -Path $ArchivePath -ErrorCode 'RESTORE_BACKUP_SHORT_PATH_UNSUPPORTED'
+    $ArchivePath = Assert-PaperclipLocalSourcePath -Path $ArchivePath -ErrorCode 'RESTORE_BACKUP_LOCAL_PATH_REQUIRED' -ShortPathErrorCode 'RESTORE_BACKUP_SHORT_PATH_UNSUPPORTED' -AllowMissingPath
     $TargetDir = Assert-PaperclipNoShortPathAlias -Path $TargetDir -ErrorCode 'RESTORE_TARGET_SHORT_PATH_UNSUPPORTED'
     Assert-PaperclipEncryptedVolumePath -Path $TargetDir | Out-Null
     if (-not (Test-Path $ArchivePath)) { throw "BACKUP_MISSING: $ArchivePath" }
     $sidecar = "$ArchivePath.sha256"
+    $sidecar = Assert-PaperclipLocalSourcePath -Path $sidecar -ErrorCode 'RESTORE_BACKUP_LOCAL_PATH_REQUIRED' -ShortPathErrorCode 'RESTORE_BACKUP_SHORT_PATH_UNSUPPORTED' -AllowMissingPath
     if (-not (Test-Path $sidecar)) { throw "BACKUP_SIDECAR_MISSING: $ArchivePath" }
     $expected = (Get-Content -LiteralPath $sidecar -TotalCount 1).Split(' ')[0].Trim().ToLowerInvariant()
     if ($expected -notmatch '^[0-9a-f]{64}$') { throw "BACKUP_SIDECAR_INVALID: $ArchivePath" }

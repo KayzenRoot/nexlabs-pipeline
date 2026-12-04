@@ -140,12 +140,12 @@ Estas correções fazem parte da mesma Work Order e complementam os critérios A
 | Exclusão por fronteira e ZIP vazio | `.codex/tmp` ausente, `.codex/tmp-extra` presente, nenhum ZIP criado quando todo conteúdo é excluído | PASS local — CI e auditoria pendentes |
 | Retorno e readback após falha | simulação de start com erro ainda chama wait e health/bootstrap readback; resultado não zero | PASS local — CI e auditoria pendentes |
 | Restore honesto | exceção de reparo resulta em extração-only e código não zero; revalidação antes/depois da extração | PASS local — CI e auditoria pendentes |
-| Origem e mount do backup | env Compose definido antes do lookup; metadata sintético confirma bind case-sensitive /paperclip igual a dataDir e rejeita destino/tipo/fonte divergentes | PASS local — CI e auditoria pendentes |
+| Origem e mount do backup | env Compose definido antes do lookup; rejeita volumes de rede/indisponíveis, antepassados reparse e itens reparse na enumeração; metadata sintético confirma bind case-sensitive /paperclip igual a dataDir | PASS local — CI e auditoria pendentes |
 | Segredo por hard link | hard link sintético de arquivo descartável é rejeitado antes da criação de qualquer ZIP | PASS local — CI e auditoria pendentes |
 | Paths e proprietário | ~10/~123, relativo, drive-relative e owner não confiável cobertos sinteticamente | PASS local — CI e auditoria pendentes |
 | Destination Linux case-sensitive | destino `/PAPERCLIP` é rejeitado e somente `/paperclip` exato é aceito | PASS local — CI e auditoria pendentes |
 | Target de restore absoluto | relativo e drive-relative rejeitados antes de normalização no script e helper | PASS local — CI e auditoria pendentes |
-| Arquivo fonte de restore local | UNC, relativo e drive-relative rejeitados antes de leitura, autenticação ou normalização | PASS local — CI e auditoria pendentes |
+| Arquivo fonte de restore local | UNC, unidades mapeadas, relativo, drive-relative e antepassados reparse do ZIP/sidecar rejeitados antes de leitura; alvo de restore também exige volume local | PASS local — CI e auditoria pendentes |
 | Cleanup do runner | cleanup usa o mesmo base selecionado; fixture valida `RUNNER_TEMP` diferente de `TEMP` | PASS local — CI pendente |
 | Corrida sob a mesma identidade | limitação explícita em README/evidência; sem alegar eliminação de TOCTOU | Limitação residual, requer controle operacional |
 
@@ -163,3 +163,12 @@ Estas correções fazem parte da mesma Work Order e complementam os critérios A
 
 - A revisão final apontou risco de acesso SMB implícito quando o arquivo de backup de restore era UNC. O script e helper agora exigem arquivo local absoluto antes de normalizar ou ler, com rejeições sintéticas de UNC, relativo e drive-relative.
 - Candidato local: teste PowerShell offline PASS com 99 casos; Python contract 14 PASS; Source Pack PASS (6 ZIPs / 364 fontes); parser de 10 scripts e git diff check PASS; zero chamadas Docker/WSL/rede. CI e revisão independente do novo SHA ainda pendentes.
+
+## CORRECTION DELTA — drive mappings e reparse points de origem
+
+- As revisões independentes do SHA ec07a256d00577dba541ad9a8a984cc9df124be0 demonstraram que a validação apenas sintática aceitava uma letra de unidade mapeada para rede e não bloqueava junctions no caminho do ZIP de restore.
+- A validação agora consulta apenas o tipo local da unidade e aceita Fixed ou Removable; Network, Unknown e estado indisponível falham fechados. O fallback padrão para D: consulta metadados da unidade antes de selecioná-la, sem sondar D:\ com Test-Path.
+- Antes de qualquer sondagem, os caminhos existentes são examinados do volume até o destino e antepassados reparse são rejeitados. A origem de dados do backup é percorrida uma pasta por vez; qualquer item reparse interrompe o backup antes da descida. Restore aplica o mesmo guard ao arquivo ZIP e ao sidecar antes de Test-Path, Get-Content, hash ou extração. Os caminhos de destino também recebem a validação top-down antes dos demais checks.
+- Fixtures offline cobrem volume Network simulado, arquivo de restore sob junction local e junction dentro da árvore de backup. Nenhuma unidade real, compartilhamento, rede, Docker, WSL ou Paperclip foi acessado.
+- Validação local candidata: powershell.exe -NoLogo -NoProfile -File scripts/windows/Test-PaperclipRecoveryPolicy.ps1 — PASS, 105 casos e marcador no_docker_wsl_or_network_calls; python -m unittest discover -s tests/deployment -p test_deploy_contract.py -v — PASS, 14 testes; python scripts/validate_sources.py — PASS, 6 ZIPs/364 fontes; parser AST dos 10 scripts PowerShell e git diff --check — PASS. A CI e a revisão independente devem ser confirmadas no novo SHA publicado.
+- A limitação TOCTOU sob a mesma identidade Windows permanece; nenhuma evidência nesta fase qualifica a Fase B. Issue #12 continua aberta e CAP-01/backup/restore/RPO/RTO continuam NOT_RUN ou UNKNOWN.

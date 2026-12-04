@@ -16,8 +16,8 @@ try {
         $Root = Assert-PaperclipLocalAbsolutePath -Path $env:NEXLABS_PAPERCLIP_ROOT -ErrorCode 'BACKUP_DATA_LOCAL_PATH_REQUIRED'
     }
     $paths = Get-PaperclipPaths -Root $Root
-    $dataDir = Assert-PaperclipLocalAbsolutePath -Path $paths.Data -ErrorCode 'BACKUP_DATA_LOCAL_PATH_REQUIRED'
-    $dataDir = Assert-PaperclipNoShortPathAlias -Path $dataDir -ErrorCode 'BACKUP_DATA_SHORT_PATH_UNSUPPORTED'
+    $dataDir = Assert-PaperclipLocalSourcePath -Path $paths.Data -ErrorCode 'BACKUP_DATA_LOCAL_PATH_REQUIRED' -ShortPathErrorCode 'BACKUP_DATA_SHORT_PATH_UNSUPPORTED' -AllowMissingPath
+    if (-not (Test-Path -LiteralPath $dataDir -PathType Container)) { throw 'DATA_DIR_MISSING' }
     $targetBackupDir = if ($BackupDir) { $BackupDir } else { $paths.Backups }
     $secretFile = $paths.SecretFile
 
