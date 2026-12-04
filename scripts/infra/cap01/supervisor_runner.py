@@ -72,6 +72,12 @@ class SafeAbort(RuntimeError):
     """Error reasons are fixed codes so raw Docker output is never recorded."""
 
 
+def _canonical_container_id(value, reason="FULL_CONTAINER_ID_REQUIRED"):
+    if not isinstance(value, str) or not CONTAINER_ID.fullmatch(value):
+        raise SafeAbort(reason)
+    return bytes.fromhex(value).hex()
+
+
 class LocalDocker:
     def __init__(self, _command: str, context: str):
         # Keep the prior call signature; caller input never selects the executable.
@@ -92,21 +98,21 @@ class LocalDocker:
                 '{{(index .Endpoints "docker").Host}}', self.context]
 
     def _container_inspect_args(self, cid, template, timeout):
+        canonical_cid = _canonical_container_id(cid, "DOCKER_ARGUMENTS_INVALID")
         if (not isinstance(self.endpoint, str) or not LOCAL_PIPE.fullmatch(self.endpoint)
-                or not isinstance(cid, str) or not CONTAINER_ID.fullmatch(cid)
                 or not isinstance(template, str) or template not in {_IDENTITY, _SELECTED}
                 or timeout != DOCKER_TIMEOUT):
             raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
         return [DOCKER_COMMAND, "--host", self.endpoint, "container", "inspect",
-                "--format", template, cid]
+                "--format", template, canonical_cid]
 
     def _container_stop_args(self, cid, template, timeout):
+        canonical_cid = _canonical_container_id(cid, "DOCKER_ARGUMENTS_INVALID")
         if (not isinstance(self.endpoint, str) or not LOCAL_PIPE.fullmatch(self.endpoint)
-                or not isinstance(cid, str) or not CONTAINER_ID.fullmatch(cid)
                 or template is not None or timeout != 8):
             raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
         return [DOCKER_COMMAND, "--host", self.endpoint, "container", "stop",
-                "--timeout", "5", cid]
+                "--timeout", "5", canonical_cid]
 
     def _capture(self, operation_id, *, cid=None, template=None, timeout=DOCKER_TIMEOUT):
         if not isinstance(operation_id, str) or operation_id not in _DOCKER_OPERATION_IDS:
@@ -142,8 +148,7 @@ class LocalDocker:
         return pipe
 
     def candidate(self, cid, *, identity_only=False):
-        if not isinstance(cid, str) or not CONTAINER_ID.fullmatch(cid):
-            raise SafeAbort("FULL_CONTAINER_ID_REQUIRED")
+        cid = _canonical_container_id(cid)
         template = _IDENTITY if identity_only else _SELECTED
         data = self._capture("CONTAINER_INSPECT", cid=cid, template=template)
         try:
