@@ -127,7 +127,10 @@ class DeployContractTests(unittest.TestCase):
 
     def test_backup_covers_hidden_and_excludes_codex_tmp(self):
         common = self.read("scripts/windows/Paperclip.Common.ps1")
-        self.assertIn("Get-ChildItem -LiteralPath $DataDir -Force -Recurse", common)
+        self.assertIn("function Get-PaperclipBackupSourceItems", common)
+        self.assertIn("Get-PaperclipBackupSourceItems -DataDir $dataPath", common)
+        self.assertNotIn("Get-ChildItem -LiteralPath $dataPath -Force -Recurse", common)
+        self.assertIn("BACKUP_SOURCE_REPARSE_POINT", common)
         self.assertIn(".codex/tmp", common)
         self.assertIn("CreateEntryFromFile", common)
         self.assertIn("RESTORE_PERMISSIONS_REPAIRED", self.read("scripts/windows/Restore-Paperclip.ps1"))
