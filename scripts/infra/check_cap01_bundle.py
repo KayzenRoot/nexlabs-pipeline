@@ -59,6 +59,8 @@ def read_artifact(path):
 
 def verify_bundle(directory, base, manifest_sha256, invoker_sha256):
     validate_directory(directory)
+    if {entry.name for entry in directory.iterdir()} != MEMBERS | {MANIFEST, INVOKER}:
+        raise ValueError('UNEXPECTED_BUNDLE_CONTENTS')
     manifest_bytes = read_artifact(directory / MANIFEST)
     if hashlib.sha256(manifest_bytes).hexdigest() != manifest_sha256:
         raise ValueError('MANIFEST_DIGEST_MISMATCH')

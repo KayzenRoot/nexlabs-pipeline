@@ -62,6 +62,11 @@ class Cap01BundleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'MANIFEST_DIGEST_MISMATCH'):
             self.verify()
 
+    def test_unlisted_file_in_bundle_fails(self):
+        (self.bundle / 'unlisted.py').touch()
+        with self.assertRaisesRegex(ValueError, 'UNEXPECTED_BUNDLE_CONTENTS'):
+            self.verify()
+
     def test_unc_and_drive_relative_never_query_drive_type(self):
         drive_type = Mock(return_value=3)
         for raw in (r'\\host\share\bundle', r'C:bundle', r'C:\parent\..\bundle'):
