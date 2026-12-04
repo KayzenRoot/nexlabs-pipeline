@@ -77,6 +77,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Test offline Paperclip recovery guardrails
+        shell: pwsh
+        run: ./scripts/windows/Test-PaperclipRecoveryPolicy.ps1
       - name: Select NLE-WF Context Lock gate
         id: workflow-context
         shell: pwsh

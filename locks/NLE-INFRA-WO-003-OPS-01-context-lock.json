@@ -1,0 +1,248 @@
+{
+  "schema": "nle-infra-work-order-context-lock.v1",
+  "work_order": "NLE-INFRA-WO-003",
+  "delta": "OPS-01",
+  "status": "PREPARATION_CANDIDATE",
+  "repository": "https://github.com/KayzenRoot/nexlabs-pipeline.git",
+  "base_sha": "b7fbfa31da6d92d19fcc6522582ae4f860821a8e",
+  "base_tree_sha": "5e2e667ca62931505cae14bcc8668cf221984ef0",
+  "head_at_context_capture": "b7fbfa31da6d92d19fcc6522582ae4f860821a8e",
+  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+  "source_pack_files": 364,
+  "work_order_path": "work-orders/NLE-INFRA-WO-003-OPS-01.md",
+  "work_order_sha256": "b580de820e3ec791b8a35f0800249fe14c76d69e111b90e990d31731453f3555",
+  "repo_id": "7ac0d5dbcdc1d759e9f4c24ff78c3338f33b4dc01c295168cf6fc9653bacaff1",
+  "critical_source_fingerprints": {
+    ".github/workflows/docs-validation.yml": {
+      "sha256": "a1c71dd854842c3f425ec44495103eab33c8e44afc68ee9837d5c4ec3fdb3c54",
+      "git_blob_id": "46ccb78f48a90dd054db232094812936ff5a1235",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "deploy/compose.yaml": {
+      "sha256": "a88ba00caa17915b96510c7a4ec33ee1fd33a8fd3db3d8291721b64514d5eb66",
+      "git_blob_id": "409f4684560ce8306781a984760cf7d78a80b193",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "deploy/image-lock.json": {
+      "sha256": "bb23e4c2d16baa100a94ad1e7bc73b2d25e7740625d7daeb55ba7669607f055d",
+      "git_blob_id": "80b935aaf033bb75b812d56f228084e6eec72770",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "deploy/local/compose.yaml": {
+      "sha256": "5656f89a67df28fc79268e3714d20c7fafe7a4f42019a7159ad2cf79f4952a54",
+      "git_blob_id": "009ee029a27523730a40770c72c922cfc5b3c77b",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Architecture.md": {
+      "sha256": "9fc38e604e1d837fa8649a0fafdcb677801d5336925111940c2dad29c140fa3c",
+      "git_blob_id": "6b22865933fa7a3c81ec913dacf96137237cae85",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Backlog.md": {
+      "sha256": "939534435581580988f5cebdb0bf0415ef22f0a84382f0da64a75a8b62361bae",
+      "git_blob_id": "f80b02aefaeee2c5e11a5be5acd3de278fec37f3",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Checkpoint.md": {
+      "sha256": "19e2d2fdd5649437bb0045fb89eeed3fc4583e7c396e4a5240d360899d1597ca",
+      "git_blob_id": "d8f6e916abf2f354d20fc02cdf186c6ca07f86d8",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Decisions-Ledger.md": {
+      "sha256": "b48376ca6f5b7f20263153d4d9af094010e589545ee32deda1037a755438f204",
+      "git_blob_id": "df7c47def352a4fd3151e156d43007325209817d",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Definition-of-Done.md": {
+      "sha256": "41e9951e58ae8e05e080deab23c5f93db4988b4e621557a95b4d562b3d940780",
+      "git_blob_id": "c3ee3206e1d456045202339616512a0386d00f33",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Deployment.md": {
+      "sha256": "510bd0ef2190f67dcde66eeb47512d4375359a8bcb3fc202a1ec72271b475e2f",
+      "git_blob_id": "f37196f80025e206a0bdbafb7fbfff7862b3d92e",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Governance.md": {
+      "sha256": "b412c18ad2a0f5018838bbc5bacf354c5121c81d338035a2d0d471699f23f58a",
+      "git_blob_id": "1c61428cae8c20fbb21776458418f79ef63a3c0b",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Requirements.md": {
+      "sha256": "8e4c5484e9b172fae22ea460af484fcb7fd1fab8f3b7e96779087361629fdcfb",
+      "git_blob_id": "ea8512ff62cbd0b849d3b19a15462f9f6f764901",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Scope.md": {
+      "sha256": "e3ac2829657b98802fd902e64ad5628fe4529eadaeda66673d956f472a7bb877",
+      "git_blob_id": "9dc00ca1509728f2d6812daeceaaee2d1db2a2a5",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Security.md": {
+      "sha256": "4143b8fc92d4dbe916cec2a1376a7be09f396c50fe582740674578c6c889bd94",
+      "git_blob_id": "c09eaab28274f32e1cf7b5ca30446b1aefd79466",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "docs/Test-Benchmark-Plan.md": {
+      "sha256": "9af7fb2d44ba4997eb5128190b64a52484ac111ea5666e15d856ed26813ae260",
+      "git_blob_id": "68c43dd71ef43f1d6f82040e155a1789432454e9",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "locks/NLE-INFRA-WO-003-PREP-01-context-lock.json": {
+      "sha256": "404a473bd2df966996861716943f3b45c827c586c36cc1f4ec46c6e2f55da0f6",
+      "git_blob_id": "63fb698bd5f521d5657ef7d1d04a5c90ed2342e7",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "locks/source-lock.json": {
+      "sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+      "git_blob_id": "86bff14a49f366b524874f9ff1915372fa743756",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "scripts/infra/collect_windows_inventory.ps1": {
+      "sha256": "22f8adf831214778e5d0ae02c4da5cf17bf26dcd77e56f8511ed5d8fd91ba97f",
+      "git_blob_id": "94cd9d8d3891f17f76eb377faeedf179fbcec694",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "scripts/windows/Backup-Paperclip.ps1": {
+      "sha256": "37a613df59bedb59f6e48a916efdf271413d73f315b3a8732e3eda0a8280adf3",
+      "git_blob_id": "bb439bb61303ae6cf2e67ca636d81ff262b86ce2",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "scripts/windows/Get-PaperclipStatus.ps1": {
+      "sha256": "965961d22ba04bd6fe9527f39b57c613a0a9e2b91e407eb284772995796544b6",
+      "git_blob_id": "48a4c70ae0083d07dfed495a923fdfba85084eea",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "scripts/windows/Paperclip.Common.ps1": {
+      "sha256": "f13b5972700c13a3fd17182888a05bc653a1083b7f0fac52b6d0c7856f26b778",
+      "git_blob_id": "4c60f08f7f31407fd21cf863caf48b2db447a316",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "scripts/windows/README.md": {
+      "sha256": "aee7a7c6458a165bde8c2e877379b1fe865c4e22e6b71d9c3ba70956c865d3a8",
+      "git_blob_id": "3d12861b20821311ffc5d864fba1e53e2c0e0616",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "scripts/windows/Restore-Paperclip.ps1": {
+      "sha256": "1a5a82da59c98acae58696dbc167bd123e5a6e5502f21cce878154ab21434763",
+      "git_blob_id": "53a9eb01d3dc506531c70c31f0dde6206334686f",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "scripts/windows/Start-Paperclip.ps1": {
+      "sha256": "1c0e4d577c64c5a63c5351625164acf2aadcc7877874db41ed753d524a5c21cc",
+      "git_blob_id": "358f9e2f3f4f31f7f0bdf51e3906574ff67f62ce",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "scripts/windows/Stop-Paperclip.ps1": {
+      "sha256": "c33f3b59883d517a6fbaf88b69d1f80b2b7f5cf0c4680de53c119111a2713d97",
+      "git_blob_id": "3c8a018c981422bcb57c01ae8a9390eac1698491",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "scripts/windows/Test-PaperclipDeployment.ps1": {
+      "sha256": "efd5c09d5112be46929f83a54e2d47a24717b530e0cd9a063c68755392c2db7d",
+      "git_blob_id": "ae46ee841e729336cb625915c0dd3ff87333217d",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "sources/NexLabs_Infrastructure_Plan/infra-qualification.json": {
+      "sha256": "d4715c29743e7dff06a3b66d640aa6440500eeaa1c8b1b5b82052548fabb8df3",
+      "git_blob_id": "b2d429bd1888a0d500f0737149db083161bf99e5",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "sources/NexLabs_Infrastructure_Plan/runtime-policy.json": {
+      "sha256": "b47c2b178a535a579fd17fba6fab96a6a9479dd82d0e8f01a566090d00f43f20",
+      "git_blob_id": "c15e761be210f126f3a9aa0de35504a388ab12d4",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "work-orders/NLE-INFRA-WO-003-PREP-01.md": {
+      "sha256": "e031617e26139e8f1a678c8085fae8571326697d5b6b1c74b72fd82a770e71cc",
+      "git_blob_id": "f3e565850f3ea3e4625bcef9a172ee546fc25917",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "tests/deployment/test_deploy_contract.py": {
+      "sha256": "30e79e6e108568e8ae78b07d0396a1fceb73f7bde0a03e82ed36e2d8ef9e1673",
+      "git_blob_id": "8d855450ba458a1792588c6bbcac7c30cd697752",
+      "mode": "100644",
+      "type": "blob"
+    }
+  },
+  "external_source": {
+    "issue": 12,
+    "title": "NLE-INFRA-WO-003 · Provar recuperação do Paperclip e capacidade do Windows",
+    "state": "OPEN",
+    "url": "https://github.com/KayzenRoot/nexlabs-pipeline/issues/12",
+    "body_sha256": "213b837ac948f6f3b9e38f83ddcabc41d19c0ffa89e56f735848bef70fe7ba1b",
+    "observed_at_utc": "2026-12-03T22:23:44Z"
+  },
+  "prior_evidence": {
+    "cap01_precheck_sha256": "20ba0a77f070b473e99d35ee7cb7f00b50f39e14b710a7ff21933f4619d1e7d9",
+    "cap01_precheck_review_sha256": "ba8ac66a60d471edbe34263183bb2b7fffa2a425976d3b74f300c38438ea153c",
+    "reviewed_unarmed_invoker_sha256": "62914c4c7e4c194e2c798dd916859c23891574502af512b514f85a6a3c562d94",
+    "offline_tests_sha256": "c1b27982649d9ae150ae9ba4b1155704047594a68774f1e57938dbba043a100b",
+    "offline_simulations_sha256": "8f6c077e32f5a348897df92f5813418c0c345f80644c5290726cee06ce85d40c",
+    "runtime_approved": false,
+    "workload_status": "NOT_RUN"
+  },
+  "scope_lock": {
+    "phase_a_offline_only": true,
+    "synthetic_data_only": true,
+    "docker_or_wsl_runtime_calls": false,
+    "host_or_paperclip_runtime_access": false,
+    "login_or_secret_access": false,
+    "backup_or_restore_execution": false,
+    "agent_or_workflow_activation": false,
+    "vps_ssh_or_deploy": false,
+    "external_network_or_effects": false,
+    "additional_spend_usd": 0
+  },
+  "stale_when": [
+    "origin/main, base SHA, or base tree changes",
+    "any critical source fingerprint changes",
+    "source-lock hash or source-pack count changes",
+    "issue #12 body or state changes",
+    "Work Order content changes after its recorded SHA-256",
+    "scope expands to host/runtime, credentials, backup/restore, load, network, activation, effects, or spend"
+  ],
+  "candidate_scope": {
+    "allowed_paths": [
+      ".github/workflows/docs-validation.yml",
+      "locks/NLE-INFRA-WO-003-OPS-01-context-lock.json",
+      "scripts/windows/Backup-Paperclip.ps1",
+      "scripts/windows/Paperclip.Common.ps1",
+      "scripts/windows/README.md",
+      "scripts/windows/Restore-Paperclip.ps1",
+      "scripts/windows/Test-PaperclipRecoveryPolicy.ps1",
+      "tests/deployment/test_deploy_contract.py",
+      "work-orders/NLE-INFRA-WO-003-OPS-01.md"
+    ],
+    "transition_artifacts": []
+  }
+}

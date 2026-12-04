@@ -3,13 +3,13 @@
   "work_order": "NLE-WF-WO-001/CI-01",
   "status": "CANDIDATE",
   "repository": "https://github.com/KayzenRoot/nexlabs-pipeline.git",
-  "base_sha": "d9c0bb814ac852d9f765d90496838ec9700a7e16",
-  "base_tree_sha": "179f28366133651f6fde4075c835243d8c6e1d36",
-  "head_at_context_capture": "d9c0bb814ac852d9f765d90496838ec9700a7e16",
+  "base_sha": "1f5507883e4303b0b8d8a6239d960fd810e4febe",
+  "base_tree_sha": "8acdbc7812d3dc243bd783940ab1739a818e9a90",
+  "head_at_context_capture": "1f5507883e4303b0b8d8a6239d960fd810e4febe",
   "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "source_pack_files": 364,
   "work_order_path": "work-orders/NLE-WF-WO-001-CI-01.md",
-  "work_order_sha256": "80a45834a3452e1566b82e16ad929603c68c6b6a52d35252bf28c1980c30803b",
+  "work_order_sha256": "4861e8da62066a1de3665ecc7aece611fd071090603677f8addc1828bbb6a213",
   "allowed_paths": [
     ".github/workflows/docs-validation.yml",
     "locks/NLE-WF-WO-001-CI-01-context-lock.json",
@@ -20,8 +20,8 @@
   ],
   "critical_source_fingerprints": {
     ".github/workflows/docs-validation.yml": {
-      "sha256": "d6db2a653c034dab265fb8ac797e1480a00e13baabb8b6a3a1e46294e4e57752",
-      "git_blob_id": "bf71752af3d9ba3dd86b7cd599cd639598751f1b",
+      "sha256": "6db231fe65e8a032bbbcdc985c91c8cac4053fff0d8e9ca52634209944b19d20",
+      "git_blob_id": "091b125c82b1ae6ee6b85f0d1cff687324180ca4",
       "mode": "100644",
       "type": "blob"
     },
@@ -86,8 +86,8 @@
       "type": "blob"
     },
     "tests/test_workflow_controls.py": {
-      "sha256": "28419863f7cf5dfd9de10212c38540b21c93b3a17d69d184d630c0919e73ecc9",
-      "git_blob_id": "2ae4a2e9ec43ea0bddf584333a354a67e1c020a9",
+      "sha256": "cd114ecebd3e436d8ba84f59ade17bfc690f2483553fb4eb0224f84d3ecbb9e3",
+      "git_blob_id": "931637e8f0ec7dc372c43e414b1b7903d563f8cc",
       "mode": "100644",
       "type": "blob"
     },
@@ -114,13 +114,23 @@
     "issue_18": "CLOSED",
     "issue_12": "OPEN",
     "pr_27": {
-      "state": "OPEN_DRAFT",
-      "base_sha": "d9c0bb814ac852d9f765d90496838ec9700a7e16",
-      "head_sha": "fa4169e674fce109ed6156216d414780c3fdbf63",
+      "state": "MERGED",
+      "initial_state": "OPEN_DRAFT",
+      "initial_base_sha": "d9c0bb814ac852d9f765d90496838ec9700a7e16",
+      "integration_base_sha": "b7fbfa31da6d92d19fcc6522582ae4f860821a8e",
+      "head_sha": "3e7056ded36876bd85e258fa7123ad489954b5b4",
+      "merge_sha": "2dcee4f673c6a1116baea38273f3aefe7cdf7c7a",
+      "merged_at_utc": "2026-12-04T03:04:45Z",
       "blocking_actions_run": 47179530153
     },
     "historical_nle_wf_lock_base_sha": "2953681b5d56a869f2703e45707d526b5ede0809",
-    "historical_nle_wf_lock_action": "PRESERVE_UNCHANGED"
+    "historical_nle_wf_lock_action": "PRESERVE_UNCHANGED",
+    "pr_29": {
+      "state": "MERGED",
+      "head_sha": "a1a704426f392ffb51fb6a5302ee96cfea86d865",
+      "merge_sha": "1f5507883e4303b0b8d8a6239d960fd810e4febe",
+      "merged_at_utc": "2026-12-04T11:30:14Z"
+    }
   },
   "initial_evidence": {
     "local_cli_smoke": {
