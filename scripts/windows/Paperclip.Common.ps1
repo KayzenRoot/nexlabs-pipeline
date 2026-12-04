@@ -45,7 +45,9 @@ function Assert-PaperclipDataMountIdentity {
     } catch {
         throw 'PAPERCLIP_DATA_MOUNT_UNVERIFIABLE'
     }
-    $dataMounts = @($mounts | Where-Object { $_ -and [string]$_.Destination -eq '/paperclip' })
+    $dataMounts = @($mounts | Where-Object {
+        $_ -and [string]::Equals([string]$_.Destination, '/paperclip', [StringComparison]::Ordinal)
+    })
     if ($dataMounts.Count -ne 1 -or [string]$dataMounts[0].Type -ne 'bind') {
         throw 'PAPERCLIP_DATA_MOUNT_MISMATCH'
     }
@@ -816,7 +818,7 @@ function New-PaperclipBackupArchive {
 function Assert-PaperclipIsolatedRestoreTarget {
     param([string]$Root, [string]$TargetDir)
     $rootPath = Assert-PaperclipNoShortPathAlias -Path $Root -ErrorCode 'RESTORE_ROOT_SHORT_PATH_UNSUPPORTED'
-    $targetPath = Assert-PaperclipNoShortPathAlias -Path $TargetDir -ErrorCode 'RESTORE_TARGET_SHORT_PATH_UNSUPPORTED'
+    $targetPath = Assert-PaperclipNoShortPathAlias -Path (Assert-PaperclipLocalAbsolutePath -Path $TargetDir -ErrorCode 'RESTORE_TARGET_LOCAL_PATH_REQUIRED') -ErrorCode 'RESTORE_TARGET_SHORT_PATH_UNSUPPORTED'
     $parent = [IO.Path]::GetDirectoryName($targetPath)
     $trim = [char[]]@('\', '/')
     if (-not [string]::Equals($rootPath.TrimEnd($trim), $parent.TrimEnd($trim), [StringComparison]::OrdinalIgnoreCase)) {

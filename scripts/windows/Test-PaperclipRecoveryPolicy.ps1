@@ -107,6 +107,29 @@ public static class PaperclipSyntheticHardLink
     return [PaperclipSyntheticHardLink]::Create($LinkPath, $TargetPath, [IntPtr]::Zero)
 }
 
+function Test-PaperclipSyntheticTempRootWithinBase {
+    param([string]$TempRoot, [string]$TempBase)
+    try {
+        $rootFull = [IO.Path]::GetFullPath($TempRoot).TrimEnd([char[]]@('\', '/'))
+        $baseFull = [IO.Path]::GetFullPath($TempBase).TrimEnd([char[]]@('\', '/'))
+        $basePrefix = $baseFull + [IO.Path]::DirectorySeparatorChar
+        return $rootFull.StartsWith($basePrefix, [StringComparison]::OrdinalIgnoreCase)
+    } catch {
+        return $false
+    }
+}
+
+function Remove-PaperclipSyntheticTempRoot {
+    param([string]$TempRoot, [string]$TempBase)
+    if (-not (Test-Path -LiteralPath $TempRoot)) { return $true }
+    if (-not (Test-PaperclipSyntheticTempRootWithinBase -TempRoot $TempRoot -TempBase $TempBase)) {
+        throw 'SYNTHETIC_TEMP_CLEANUP_PATH_INVALID'
+    }
+    $rootFull = [IO.Path]::GetFullPath($TempRoot)
+    Remove-Item -LiteralPath $rootFull -Recurse -Force -ErrorAction Stop
+    return -not (Test-Path -LiteralPath $rootFull)
+}
+
 $tempBase = if (-not [string]::IsNullOrWhiteSpace($env:RUNNER_TEMP)) {
     $env:RUNNER_TEMP
 } else {
@@ -125,6 +148,22 @@ try {
     $backupDir = Join-Path $tempRoot 'backups'
     $overlapDir = Join-Path $dataDir 'backups'
     $lockedImage = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\..\deploy\image-lock.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+
+    $runnerTempFixtureBase = Join-Path $tempRoot 'runner-temp-base'
+    $windowsTempFixtureBase = Join-Path $tempRoot 'windows-temp-base'
+    $runnerTempFixtureRoot = Join-Path $runnerTempFixtureBase 'cleanup-fixture'
+    New-Item -ItemType Directory -Path $runnerTempFixtureRoot -Force -ErrorAction Stop | Out-Null
+    $policyTestScript = Get-Content -LiteralPath $PSCommandPath -Raw -Encoding UTF8
+    $finallyIndex = $policyTestScript.LastIndexOf('} finally {', [StringComparison]::Ordinal)
+    $cleanupBlock = if ($finallyIndex -ge 0) { $policyTestScript.Substring($finallyIndex) } else { '' }
+    $runnerTempCleanupPassed = Remove-PaperclipSyntheticTempRoot -TempBase $runnerTempFixtureBase -TempRoot $runnerTempFixtureRoot
+    Assert-PolicyCheck 'runner_temp_cleanup_uses_selected_base_when_TEMP_differs' (
+        $runnerTempFixtureBase -ne $windowsTempFixtureBase -and
+        $runnerTempCleanupPassed -and
+        -not (Test-Path -LiteralPath $runnerTempFixtureRoot) -and
+        $cleanupBlock.Contains('Remove-PaperclipSyntheticTempRoot -TempRoot $tempRoot -TempBase $tempBase') -and
+        -not $cleanupBlock.Contains('[IO.Path]::GetFullPath($env:TEMP)')
+    )
 
     Assert-PolicyCheck 'local_drive_root_resolved' ($volumeRoot -match '^[A-Za-z]:$')
     $localDockerEndpoint = Assert-PaperclipLocalDockerEndpoint -Endpoint 'npipe:////./pipe/docker_engine'
@@ -146,6 +185,10 @@ try {
     $wrongMountJson = @([pscustomobject]@{ Type = 'bind'; Source = (Join-Path $tempRoot 'other-data'); Destination = '/paperclip' }) | ConvertTo-Json -Compress
     Assert-PolicyError 'mismatched_data_bind_mount_rejected' 'PAPERCLIP_DATA_MOUNT_MISMATCH' {
         Assert-PaperclipDataMountIdentity -MountsJson $wrongMountJson -DataDir $dataDir
+    }
+    $wrongCaseMountJson = @([pscustomobject]@{ Type = 'bind'; Source = $dataDir; Destination = '/PAPERCLIP' }) | ConvertTo-Json -Compress
+    Assert-PolicyError 'case_variant_data_mount_destination_rejected' 'PAPERCLIP_DATA_MOUNT_MISMATCH' {
+        Assert-PaperclipDataMountIdentity -MountsJson $wrongCaseMountJson -DataDir $dataDir
     }
     $wrongTypeMountJson = @([pscustomobject]@{ Type = 'volume'; Source = 'synthetic-volume'; Destination = '/paperclip' }) | ConvertTo-Json -Compress
     Assert-PolicyError 'non_bind_data_mount_rejected' 'PAPERCLIP_DATA_MOUNT_MISMATCH' {
@@ -360,6 +403,9 @@ try {
     Assert-PolicyCheck 'restore_reports_staged_validation_pending' ($restoreScript.Contains('$stage.Status') -and $commonScript.Contains('RESTORE_STAGED_VALIDATION_PENDING'))
     Assert-PolicyCheck 'restore_permission_failure_exits_nonzero' ($restoreScript.Contains('exit $stage.ExitCode') -and $commonScript.Contains('FailureCode = ''RESTORE_PERMISSION_REPAIR_FAILED'''))
     Assert-PolicyCheck 'restore_encryption_preflight_precedes_extraction' ($restoreScript.IndexOf('Assert-PaperclipEncryptedVolumePath', [StringComparison]::Ordinal) -lt $restoreScript.IndexOf('Expand-PaperclipBackupArchive', [StringComparison]::Ordinal))
+    $restoreTargetValidationIndex = $restoreScript.IndexOf('Assert-PaperclipLocalAbsolutePath -Path $TargetDataDir', [StringComparison]::Ordinal)
+    $restoreTargetNormalizationIndex = $restoreScript.IndexOf('Assert-PaperclipNoShortPathAlias -Path $TargetDataDir', [StringComparison]::Ordinal)
+    Assert-PolicyCheck 'restore_target_input_validated_before_normalization' ($restoreTargetValidationIndex -ge 0 -and $restoreTargetNormalizationIndex -gt $restoreTargetValidationIndex)
 
     $runtimeDockerLines = @($commonScript -split "`r?`n" | Where-Object { $_ -match '& docker ' -and $_ -notmatch 'docker context (show|inspect)' })
     Assert-PolicyCheck 'every_runtime_docker_call_is_pinned_to_explicit_host' ($runtimeDockerLines.Count -ge 6 -and @($runtimeDockerLines | Where-Object { $_ -notmatch '@dockerHostArguments' }).Count -eq 0)
@@ -374,6 +420,12 @@ try {
 
     $restoreTarget = Join-Path $tempRoot 'restore-test-candidate'
     $script:MockBitLockerMode = 'EncryptedOn'
+    Assert-PolicyError 'relative_restore_target_rejected_before_normalization' 'RESTORE_TARGET_LOCAL_PATH_REQUIRED' {
+        Assert-PaperclipIsolatedRestoreTarget -Root $dataDir -TargetDir 'relative\restore-test-candidate'
+    }
+    Assert-PolicyError 'drive_relative_restore_target_rejected_before_normalization' 'RESTORE_TARGET_LOCAL_PATH_REQUIRED' {
+        Assert-PaperclipIsolatedRestoreTarget -Root $dataDir -TargetDir 'C:restore-test-candidate'
+    }
     $restoreVolumeRoot = Assert-PaperclipEncryptedVolumePath -Path $restoreTarget
     Assert-PolicyCheck 'restore_target_requires_encrypted_volume' ($restoreVolumeRoot -eq $volumeRoot)
     $unencryptedRestoreTarget = Join-Path $tempRoot 'restore-test-unencrypted'
@@ -437,12 +489,7 @@ try {
         Remove-Item -LiteralPath $junctionPath -Force -ErrorAction SilentlyContinue
     }
     if (Test-Path -LiteralPath $tempRoot) {
-        $tempBase = [IO.Path]::GetFullPath($env:TEMP).TrimEnd([char[]]@('\', '/')) + [IO.Path]::DirectorySeparatorChar
-        $tempFull = [IO.Path]::GetFullPath($tempRoot)
-        if (-not $tempFull.StartsWith($tempBase, [StringComparison]::OrdinalIgnoreCase)) {
-            throw 'SYNTHETIC_TEMP_CLEANUP_PATH_INVALID'
-        }
-        Remove-Item -LiteralPath $tempFull -Recurse -Force
+        [void](Remove-PaperclipSyntheticTempRoot -TempRoot $tempRoot -TempBase $tempBase)
     }
     foreach ($name in $dockerEnvironmentNames) {
         [Environment]::SetEnvironmentVariable($name, $originalDockerEnvironment[$name], 'Process')

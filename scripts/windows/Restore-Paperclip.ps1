@@ -18,7 +18,8 @@ try {
         $suffix = [guid]::NewGuid().ToString("N")
         $TargetDataDir = Join-Path $paths.Root "restore-test-$stamp-$suffix"
     }
-    $target = [IO.Path]::GetFullPath($TargetDataDir)
+    $TargetDataDir = Assert-PaperclipLocalAbsolutePath -Path $TargetDataDir -ErrorCode 'RESTORE_TARGET_LOCAL_PATH_REQUIRED'
+    $target = Assert-PaperclipNoShortPathAlias -Path $TargetDataDir -ErrorCode 'RESTORE_TARGET_SHORT_PATH_UNSUPPORTED'
     Assert-PaperclipIsolatedRestoreTarget -Root $paths.Root -TargetDir $target
     Assert-PaperclipEncryptedVolumePath -Path $target | Out-Null
     Expand-PaperclipBackupArchive -ArchivePath $archive -TargetDir $target
