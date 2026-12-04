@@ -65,7 +65,7 @@ def main():
         if len(payload) > 16384:
             raise ValueError('RECORD_TOO_LARGE')
         result = measure_recovery(json.loads(payload))
-    except (UnicodeError, json.JSONDecodeError):
+    except (UnicodeError, json.JSONDecodeError, RecursionError):
         result = {'status': 'INVALID_RECORD', 'reason': 'INVALID_JSON'}
     except ValueError as error:
         known = {'TIMESTAMP_MUST_BE_UTC', 'INVALID_RECORD_KIND', 'INVALID_RESTORE_CHECKS',

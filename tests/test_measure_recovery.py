@@ -92,3 +92,17 @@ class MeasureRecoveryTests(unittest.TestCase):
         output = json.loads(result.stdout)
         self.assertEqual(output['status'], 'UNVERIFIED_OPERATIONAL_CLAIM')
         self.assertEqual(output['evidence_status'], 'NOT_VERIFIED')
+
+    def test_cli_rejects_deeply_nested_json_without_traceback(self):
+        cli = Path(__file__).resolve().parents[1] / 'scripts/infra/measure_recovery.py'
+        payload = '[' * 7000 + '0' + ']' * 7000
+        self.assertLess(len(payload.encode()), 16384)
+        result = subprocess.run(
+            [sys.executable, '-B', str(cli)], input=payload,
+            capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(json.loads(result.stdout), {
+            'status': 'INVALID_RECORD', 'reason': 'INVALID_JSON',
+        })
+        self.assertEqual(result.stderr, '')
