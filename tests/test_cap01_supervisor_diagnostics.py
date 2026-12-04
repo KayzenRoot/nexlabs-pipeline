@@ -1,29 +1,67 @@
 import json
 import subprocess
+import sys
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
-from scripts.infra.cap01.supervisor_runner import LocalDocker, SafeAbort
+from scripts.infra.cap01.supervisor_runner import LocalDocker, SafeAbort, _SELECTED
 
 
 class DockerFailureDiagnosticsTests(unittest.TestCase):
+    def make_docker(self):
+        docker = object.__new__(LocalDocker)
+        docker.command = str(Path(sys.executable).resolve())
+        docker.context = "desktop-linux"
+        docker.endpoint = "npipe://./pipe/docker_engine"
+        docker.prefix = [docker.command, "--host", docker.endpoint]
+        return docker
+
+    def capture(self, docker, operation_id):
+        if operation_id == "CONTEXT_INSPECT":
+            return docker._capture(operation_id)
+        if operation_id == "CONTAINER_INSPECT":
+            return docker._capture(operation_id, cid="a" * 64, template=_SELECTED)
+        return docker._capture(operation_id, cid="a" * 64, timeout=8)
+
     def assert_safe_failure(self, error, operation_id, category):
-        args = ["docker", "--password", "private-sentinel"]
         with patch(
             "scripts.infra.cap01.supervisor_runner.subprocess.run",
             side_effect=error,
         ) as run:
             with self.assertRaises(SafeAbort) as raised:
-                LocalDocker._capture(args, operation_id=operation_id)
+                self.capture(self.make_docker(), operation_id)
 
         reason = str(raised.exception)
         self.assertEqual(reason, f"DOCKER_{operation_id}_{category}")
         self.assertNotIn("private-sentinel", reason)
         self.assertNotIn("secret-stdout", reason)
         self.assertNotIn("secret-stderr", reason)
-        run.assert_called_once_with(
-            args, check=True, capture_output=True, timeout=4
-        )
+        args = run.call_args.args[0]
+        self.assertEqual(args[0], str(Path(sys.executable).resolve()))
+        if operation_id == "CONTEXT_INSPECT":
+            expected_tail = [
+                "context", "inspect", "--format",
+                '{{(index .Endpoints "docker").Host}}', "desktop-linux",
+            ]
+            expected_timeout = 4
+        elif operation_id == "CONTAINER_INSPECT":
+            expected_tail = [
+                "--host", "npipe://./pipe/docker_engine", "container", "inspect",
+                "--format", _SELECTED, "a" * 64,
+            ]
+            expected_timeout = 4
+        else:
+            expected_tail = [
+                "--host", "npipe://./pipe/docker_engine", "container", "stop",
+                "--timeout", "5", "a" * 64,
+            ]
+            expected_timeout = 8
+        self.assertEqual(args[1:], expected_tail)
+        self.assertEqual(run.call_args.kwargs["timeout"], expected_timeout)
+        self.assertIs(run.call_args.kwargs["shell"], False)
+        self.assertIs(run.call_args.kwargs["check"], True)
+        self.assertIs(run.call_args.kwargs["capture_output"], True)
 
     def test_timeout_has_fixed_operation_and_category(self):
         error = subprocess.TimeoutExpired(
@@ -46,19 +84,19 @@ class DockerFailureDiagnosticsTests(unittest.TestCase):
         )
 
     def test_output_decode_error_is_classified_without_bytes(self):
-        args = ["docker", "context", "inspect"]
         with patch(
             "scripts.infra.cap01.supervisor_runner.subprocess.run",
-            return_value=subprocess.CompletedProcess(args, 0, stdout=b"\xffsecret"),
+            return_value=subprocess.CompletedProcess(
+                ["docker"], 0, stdout=b"\xffsecret"
+            ),
         ) as run:
             with self.assertRaises(SafeAbort) as raised:
-                LocalDocker._capture(args, operation_id="CONTEXT_INSPECT")
+                self.capture(self.make_docker(), "CONTEXT_INSPECT")
 
         self.assertEqual(str(raised.exception), "DOCKER_CONTEXT_INSPECT_OUTPUT_ENCODING_ERROR")
         self.assertNotIn("secret", str(raised.exception))
-        run.assert_called_once_with(
-            args, check=True, capture_output=True, timeout=4
-        )
+        run.assert_called_once()
+        self.assertIs(run.call_args.kwargs["shell"], False)
 
     def test_other_subprocess_error_uses_fixed_category(self):
         self.assert_safe_failure(
@@ -67,50 +105,78 @@ class DockerFailureDiagnosticsTests(unittest.TestCase):
         )
 
     def test_invalid_operation_id_fails_before_subprocess(self):
+        docker = self.make_docker()
         with patch("scripts.infra.cap01.supervisor_runner.subprocess.run") as run:
             for operation_id in ("PRIVATE_SENTINEL", "bad;secret", ["CONTEXT_INSPECT"]):
                 with self.subTest(operation_id=type(operation_id).__name__):
                     with self.assertRaisesRegex(SafeAbort, "DOCKER_OPERATION_ID_INVALID"):
-                        LocalDocker._capture(["docker"], operation_id=operation_id)
+                        docker._capture(operation_id)
+        run.assert_not_called()
+
+    def test_malformed_context_is_rejected_before_subprocess(self):
+        docker = self.make_docker()
+        docker.context = "--help"
+        with patch("scripts.infra.cap01.supervisor_runner.subprocess.run") as run:
+            with self.assertRaisesRegex(SafeAbort, "DOCKER_ARGUMENTS_INVALID"):
+                docker._capture("CONTEXT_INSPECT")
+        run.assert_not_called()
+
+    def test_malformed_container_arguments_are_rejected_before_subprocess(self):
+        docker = self.make_docker()
+        with patch("scripts.infra.cap01.supervisor_runner.subprocess.run") as run:
+            with self.assertRaisesRegex(SafeAbort, "DOCKER_ARGUMENTS_INVALID"):
+                docker._capture("CONTAINER_INSPECT", cid="--rm", template=_SELECTED)
+            with self.assertRaisesRegex(SafeAbort, "DOCKER_ARGUMENTS_INVALID"):
+                docker._capture("CONTAINER_INSPECT", cid="a" * 64, template=[])
+        run.assert_not_called()
+
+    def test_nonlocal_endpoint_is_rejected_before_subprocess(self):
+        docker = self.make_docker()
+        docker.endpoint = "tcp://remote.example:2375"
+        with patch("scripts.infra.cap01.supervisor_runner.subprocess.run") as run:
+            with self.assertRaisesRegex(SafeAbort, "DOCKER_ARGUMENTS_INVALID"):
+                docker._capture("CONTAINER_INSPECT", cid="a" * 64, template=_SELECTED)
         run.assert_not_called()
 
     def test_successful_output_is_unchanged(self):
-        args = ["docker", "context", "inspect"]
+        docker = self.make_docker()
         with patch(
             "scripts.infra.cap01.supervisor_runner.subprocess.run",
             return_value=subprocess.CompletedProcess(
-                args, 0, stdout=b" npipe://./pipe/docker_engine \n"
+                ["docker"], 0, stdout=b" npipe://./pipe/docker_engine \n"
             ),
         ) as run:
-            value = LocalDocker._capture(args, operation_id="CONTEXT_INSPECT")
+            value = docker._capture("CONTEXT_INSPECT")
         self.assertEqual(value, "npipe://./pipe/docker_engine")
-        run.assert_called_once_with(
-            args, check=True, capture_output=True, timeout=4
-        )
+        args = run.call_args.args[0]
+        self.assertEqual(args[1:], [
+            "context", "inspect", "--format",
+            '{{(index .Endpoints "docker").Host}}', "desktop-linux",
+        ])
+        self.assertEqual(run.call_args.kwargs["timeout"], 4)
+        self.assertIs(run.call_args.kwargs["shell"], False)
 
     def test_context_inspection_uses_fixed_operation_id(self):
-        docker = object.__new__(LocalDocker)
-        docker.command = "docker"
-        docker.context = "desktop-linux"
+        docker = self.make_docker()
         with patch.object(
             LocalDocker, "_capture", return_value="npipe://./pipe/docker_engine"
         ) as capture:
             docker.confirm_local()
-        self.assertEqual(capture.call_args.kwargs["operation_id"], "CONTEXT_INSPECT")
+        capture.assert_called_once_with("CONTEXT_INSPECT")
 
     def test_container_inspection_uses_fixed_operation_id(self):
-        docker = object.__new__(LocalDocker)
-        docker.prefix = ["docker", "--host", "npipe://./pipe/docker_engine"]
+        docker = self.make_docker()
         cid = "a" * 64
         with patch.object(
             LocalDocker, "_capture", return_value=json.dumps({"Id": cid})
         ) as capture:
             docker.candidate(cid)
-        self.assertEqual(capture.call_args.kwargs["operation_id"], "CONTAINER_INSPECT")
+        capture.assert_called_once_with(
+            "CONTAINER_INSPECT", cid=cid, template=_SELECTED
+        )
 
     def test_candidate_stop_keeps_timeout_and_fixed_operation_id(self):
-        docker = object.__new__(LocalDocker)
-        docker.prefix = ["docker", "--host", "npipe://./pipe/docker_engine"]
+        docker = self.make_docker()
         cid = "a" * 64
         nonce = "b" * 32
         before = {
@@ -128,8 +194,7 @@ class DockerFailureDiagnosticsTests(unittest.TestCase):
         ), patch.object(LocalDocker, "_capture", return_value="") as capture:
             result = docker.terminate_exact(cid, nonce)
         self.assertEqual(result, after["State"])
-        self.assertEqual(capture.call_args.kwargs["operation_id"], "CONTAINER_STOP")
-        self.assertEqual(capture.call_args.kwargs["timeout"], 8)
+        capture.assert_called_once_with("CONTAINER_STOP", cid=cid, timeout=8)
 
 
 if __name__ == "__main__":

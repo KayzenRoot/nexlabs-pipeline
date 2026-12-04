@@ -82,12 +82,37 @@ class LocalDocker:
         self.endpoint = self.confirm_local()
         self.prefix = [command, "--host", self.endpoint]
 
-    @staticmethod
-    def _capture(args, operation_id, timeout=DOCKER_TIMEOUT):
+    def _capture(self, operation_id, *, cid=None, template=None, timeout=DOCKER_TIMEOUT):
         if not isinstance(operation_id, str) or operation_id not in _DOCKER_OPERATION_IDS:
             raise SafeAbort("DOCKER_OPERATION_ID_INVALID")
+        if (not isinstance(self.command, str) or not Path(self.command).is_absolute()
+                or "\x00" in self.command):
+            raise SafeAbort("INVALID_DOCKER_BINDING")
+        if operation_id == "CONTEXT_INSPECT":
+            if (cid is not None or template is not None or not isinstance(self.context, str)
+                    or not re.fullmatch(r"[A-Za-z0-9_.-]+", self.context)
+                    or self.context.startswith("-") or timeout != DOCKER_TIMEOUT):
+                raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+            args = [self.command, "context", "inspect", "--format",
+                    '{{(index .Endpoints "docker").Host}}', self.context]
+        elif operation_id == "CONTAINER_INSPECT":
+            if (not isinstance(self.endpoint, str) or not LOCAL_PIPE.fullmatch(self.endpoint)
+                    or not isinstance(cid, str) or not re.fullmatch(r"[a-f0-9]{64}", cid)
+                    or not isinstance(template, str) or template not in {_IDENTITY, _SELECTED}
+                    or timeout != DOCKER_TIMEOUT):
+                raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+            args = [self.command, "--host", self.endpoint, "container", "inspect",
+                    "--format", template, cid]
+        else:
+            if (not isinstance(self.endpoint, str) or not LOCAL_PIPE.fullmatch(self.endpoint)
+                    or not isinstance(cid, str) or not re.fullmatch(r"[a-f0-9]{64}", cid)
+                    or template is not None or timeout != 8):
+                raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+            args = [self.command, "--host", self.endpoint, "container", "stop",
+                    "--timeout", "5", cid]
         try:
-            out = subprocess.run(args, check=True, capture_output=True, timeout=timeout)
+            out = subprocess.run(args, check=True, capture_output=True,
+                                 timeout=timeout, shell=False)
             return out.stdout.decode("utf-8", errors="strict").strip()
         except subprocess.TimeoutExpired:
             category = "TIMEOUT"
@@ -102,9 +127,7 @@ class LocalDocker:
         raise SafeAbort(f"DOCKER_{operation_id}_{category}") from None
 
     def confirm_local(self):
-        pipe = self._capture([self.command, "context", "inspect", "--format",
-                              '{{(index .Endpoints "docker").Host}}', self.context],
-                             operation_id="CONTEXT_INSPECT")
+        pipe = self._capture("CONTEXT_INSPECT")
         if not LOCAL_PIPE.fullmatch(pipe):
             raise SafeAbort("DOCKER_CONTEXT_NOT_LOCAL")
         if hasattr(self, "endpoint") and self.endpoint != pipe:
@@ -115,8 +138,7 @@ class LocalDocker:
         if not re.fullmatch(r"[a-f0-9]{64}", cid):
             raise SafeAbort("FULL_CONTAINER_ID_REQUIRED")
         template = _IDENTITY if identity_only else _SELECTED
-        data = self._capture([*self.prefix, "container", "inspect", "--format", template, cid],
-                             operation_id="CONTAINER_INSPECT")
+        data = self._capture("CONTAINER_INSPECT", cid=cid, template=template)
         try:
             return json.loads(data)
         except ValueError:
@@ -127,8 +149,7 @@ class LocalDocker:
         before = self.candidate(cid, identity_only=True)
         verify_abort_identity(before, cid, nonce)
         if before["State"]["Running"]:
-            self._capture([*self.prefix, "container", "stop", "--timeout", "5", cid],
-                          operation_id="CONTAINER_STOP", timeout=8)
+            self._capture("CONTAINER_STOP", cid=cid, timeout=8)
         after = self.candidate(cid, identity_only=True)
         verify_abort_identity(after, cid, nonce)
         if after["State"]["Running"] or after["State"]["Status"] not in {"created", "exited", "dead"}:
@@ -269,7 +290,7 @@ def heartbeat_line(pipe, message=b".\n"):
     try:
         pipe.write(message)
         pipe.flush()
-    except (OSError, BrokenPipeError, ValueError):
+    except (OSError, ValueError):
         raise SafeAbort("WATCHDOG_CHANNEL_UNAVAILABLE") from None
 
 
