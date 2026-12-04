@@ -20,25 +20,25 @@ def timestamp(value):
     return datetime.fromisoformat(value.removesuffix('Z') + ('+00:00' if value.endswith('Z') else ''))
 
 
-def exceeds_json_depth(payload):
+def exceeds_json_depth(text):
     depth = 0
     in_string = False
     escaped = False
-    for byte in payload:
+    for character in text:
         if in_string:
             if escaped:
                 escaped = False
-            elif byte == ord('\\'):
+            elif character == '\\':
                 escaped = True
-            elif byte == ord('"'):
+            elif character == '"':
                 in_string = False
-        elif byte == ord('"'):
+        elif character == '"':
             in_string = True
-        elif byte in (ord('['), ord('{')):
+        elif character in ('[', '{'):
             depth += 1
             if depth > MAX_JSON_DEPTH:
                 return True
-        elif byte in (ord(']'), ord('}')) and depth:
+        elif character in (']', '}') and depth:
             depth -= 1
     return False
 
@@ -88,9 +88,10 @@ def main():
         payload = sys.stdin.buffer.read(16385)
         if len(payload) > 16384:
             raise ValueError('RECORD_TOO_LARGE')
-        if exceeds_json_depth(payload):
+        text = payload.decode('utf-8-sig')
+        if exceeds_json_depth(text):
             raise ValueError('JSON_TOO_DEEP')
-        result = measure_recovery(json.loads(payload))
+        result = measure_recovery(json.loads(text))
     except (UnicodeError, json.JSONDecodeError, RecursionError):
         result = {'status': 'INVALID_RECORD', 'reason': 'INVALID_JSON'}
     except ValueError as error:

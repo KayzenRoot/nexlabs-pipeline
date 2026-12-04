@@ -124,3 +124,27 @@ class MeasureRecoveryTests(unittest.TestCase):
             'evidence_status': 'NOT_VERIFIED',
         })
         self.assertEqual(result.stderr, '')
+
+    def test_cli_rejects_valid_utf16_json_before_depth_scan(self):
+        cli = Path(__file__).resolve().parents[1] / 'scripts/infra/measure_recovery.py'
+        nested = 0
+        for _ in range(129):
+            nested = [nested]
+        record = {
+            'kind': 'synthetic',
+            'restore_checks': dict.fromkeys(CHECKS, 'UNKNOWN'),
+            'note': 'escaped " quote before nested data',
+            'nested': nested,
+        }
+        payload = json.dumps(record).encode('utf-16')
+        self.assertEqual(json.loads(payload), record)
+        self.assertLess(len(payload), 16384)
+        result = subprocess.run(
+            [sys.executable, '-B', str(cli)], input=payload,
+            capture_output=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(json.loads(result.stdout.decode('utf-8')), {
+            'status': 'INVALID_RECORD', 'reason': 'INVALID_JSON',
+        })
+        self.assertEqual(result.stderr, b'')
