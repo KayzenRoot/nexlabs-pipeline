@@ -90,7 +90,30 @@ function Assert-PolicyError {
     Assert-PolicyCheck -Name $Name -Condition $caught
 }
 
-$tempRoot = Join-Path $env:TEMP ("nle-paperclip-recovery-policy-" + [guid]::NewGuid().ToString('N'))
+function New-PaperclipSyntheticHardLink {
+    param([string]$LinkPath, [string]$TargetPath)
+    if (-not ('PaperclipSyntheticHardLink' -as [type])) {
+        Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+
+public static class PaperclipSyntheticHardLink
+{
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "CreateHardLinkW")]
+    public static extern bool Create(string newFileName, string existingFileName, IntPtr securityAttributes);
+}
+"@
+    }
+    return [PaperclipSyntheticHardLink]::Create($LinkPath, $TargetPath, [IntPtr]::Zero)
+}
+
+$tempBase = if (-not [string]::IsNullOrWhiteSpace($env:RUNNER_TEMP)) {
+    $env:RUNNER_TEMP
+} else {
+    [IO.Path]::GetTempPath()
+}
+$tempBase = Assert-PaperclipNoShortPathAlias -Path $tempBase -ErrorCode 'TEST_TEMP_SHORT_PATH_UNSUPPORTED'
+$tempRoot = Join-Path $tempBase ("nle-paperclip-recovery-policy-" + [guid]::NewGuid().ToString('N'))
 $originalOs = $env:OS
 $junctionPath = Join-Path $tempRoot 'redirect'
 
@@ -106,6 +129,32 @@ try {
     Assert-PolicyCheck 'local_drive_root_resolved' ($volumeRoot -match '^[A-Za-z]:$')
     $localDockerEndpoint = Assert-PaperclipLocalDockerEndpoint -Endpoint 'npipe:////./pipe/docker_engine'
     Assert-PolicyCheck 'local_docker_named_pipe_allowed' ($localDockerEndpoint -eq 'npipe:////./pipe/docker_engine')
+    Assert-PolicyError 'multi_digit_short_path_alias_rejected' 'PAPERCLIP_SHORT_PATH_ALIAS_UNSUPPORTED' {
+        Assert-PaperclipNoShortPathAlias -Path 'C:\PROGRA~10\NexLabs\Paperclip'
+    }
+    Assert-PolicyError 'multi_digit_long_short_path_alias_rejected' 'PAPERCLIP_SHORT_PATH_ALIAS_UNSUPPORTED' {
+        Assert-PaperclipNoShortPathAlias -Path 'C:\LONGFI~123\NexLabs\Paperclip'
+    }
+    $mountJson = @([pscustomobject]@{ Type = 'bind'; Source = $dataDir; Destination = '/paperclip' }) | ConvertTo-Json -Compress
+    $verifiedMount = Assert-PaperclipDataMountIdentity -MountsJson $mountJson -DataDir $dataDir
+    Assert-PolicyCheck 'bind_mount_matches_expected_data_directory' ($verifiedMount.SourceMatchesDataDir)
+    $mountPathParts = $dataDir.Substring(0, 1).ToLowerInvariant(), $dataDir.Substring(3).Replace('\', '/')
+    $desktopMountSource = '/run/desktop/mnt/host/' + $mountPathParts[0] + '/' + $mountPathParts[1]
+    $desktopMountJson = @([pscustomobject]@{ Type = 'bind'; Source = $desktopMountSource; Destination = '/paperclip' }) | ConvertTo-Json -Compress
+    $verifiedDesktopMount = Assert-PaperclipDataMountIdentity -MountsJson $desktopMountJson -DataDir $dataDir
+    Assert-PolicyCheck 'docker_desktop_wsl_bind_mount_matches_expected_data_directory' ($verifiedDesktopMount.SourceMatchesDataDir)
+    $wrongMountJson = @([pscustomobject]@{ Type = 'bind'; Source = (Join-Path $tempRoot 'other-data'); Destination = '/paperclip' }) | ConvertTo-Json -Compress
+    Assert-PolicyError 'mismatched_data_bind_mount_rejected' 'PAPERCLIP_DATA_MOUNT_MISMATCH' {
+        Assert-PaperclipDataMountIdentity -MountsJson $wrongMountJson -DataDir $dataDir
+    }
+    $wrongTypeMountJson = @([pscustomobject]@{ Type = 'volume'; Source = 'synthetic-volume'; Destination = '/paperclip' }) | ConvertTo-Json -Compress
+    Assert-PolicyError 'non_bind_data_mount_rejected' 'PAPERCLIP_DATA_MOUNT_MISMATCH' {
+        Assert-PaperclipDataMountIdentity -MountsJson $wrongTypeMountJson -DataDir $dataDir
+    }
+    $unknownMountJson = @([pscustomobject]@{ Type = 'bind'; Source = '/var/lib/docker/volumes/synthetic'; Destination = '/paperclip' }) | ConvertTo-Json -Compress
+    Assert-PolicyError 'unmapped_data_mount_source_rejected' 'PAPERCLIP_DATA_MOUNT_MISMATCH' {
+        Assert-PaperclipDataMountIdentity -MountsJson $unknownMountJson -DataDir $dataDir
+    }
     Assert-PolicyError 'remote_docker_endpoint_rejected' 'DOCKER_ENDPOINT_NOT_LOCAL_NAMED_PIPE' {
         Assert-PaperclipLocalDockerEndpoint -Endpoint 'tcp://synthetic.invalid:2376'
     }
@@ -145,17 +194,24 @@ try {
     $unsafeAcl = [Security.AccessControl.DirectorySecurity]::new()
     [void]$unsafeAcl.AddAccessRule($modifyRule)
     $readOnlyAcl = [Security.AccessControl.DirectorySecurity]::new()
+    $readOnlyAcl.SetOwner([Security.Principal.WindowsIdentity]::GetCurrent().User)
     [void]$readOnlyAcl.AddAccessRule($readRule)
     Assert-PolicyCheck 'untrusted_write_acl_rejected' (Test-PaperclipAclAllowsUntrustedWrite -Acl $unsafeAcl)
     Assert-PolicyCheck 'untrusted_read_only_acl_allowed' (-not (Test-PaperclipAclAllowsUntrustedWrite -Acl $readOnlyAcl))
     Assert-PolicyError 'unc_backup_destination_rejected' 'BACKUP_TARGET_LOCAL_DRIVE_REQUIRED' {
         Get-PaperclipBackupVolumeRoot -BackupDir '\\synthetic.invalid\share\backups'
     }
-    Assert-PolicyError 'relative_backup_destination_rejected' 'BACKUP_TARGET_LOCAL_DRIVE_REQUIRED' {
-        Get-PaperclipBackupVolumeRoot -BackupDir 'backups'
+    Assert-PolicyError 'relative_backup_data_root_rejected_before_normalization' 'BACKUP_DATA_LOCAL_PATH_REQUIRED' {
+        Assert-PaperclipLocalAbsolutePath -Path 'relative-data-root' -ErrorCode 'BACKUP_DATA_LOCAL_PATH_REQUIRED'
     }
-    Assert-PolicyError 'drive_relative_backup_destination_rejected' 'BACKUP_TARGET_LOCAL_DRIVE_REQUIRED' {
-        Get-PaperclipBackupVolumeRoot -BackupDir 'C:relative-backups'
+    Assert-PolicyError 'drive_relative_backup_data_root_rejected_before_normalization' 'BACKUP_DATA_LOCAL_PATH_REQUIRED' {
+        Assert-PaperclipLocalAbsolutePath -Path 'C:relative-data-root' -ErrorCode 'BACKUP_DATA_LOCAL_PATH_REQUIRED'
+    }
+    Assert-PolicyError 'relative_backup_destination_rejected_before_normalization' 'BACKUP_TARGET_LOCAL_DRIVE_REQUIRED' {
+        Prepare-PaperclipEncryptedBackupTarget -BackupDir 'backups' -ExcludedPaths @()
+    }
+    Assert-PolicyError 'drive_relative_backup_destination_rejected_before_normalization' 'BACKUP_TARGET_LOCAL_DRIVE_REQUIRED' {
+        Prepare-PaperclipEncryptedBackupTarget -BackupDir 'C:relative-backups' -ExcludedPaths @()
     }
     Assert-PolicyError 'volume_root_destination_rejected' 'BACKUP_TARGET_CANNOT_BE_VOLUME_ROOT' {
         Prepare-PaperclipEncryptedBackupTarget -BackupDir ($volumeRoot + '\') -ExcludedPaths @()
@@ -183,6 +239,15 @@ try {
     $safeSyntheticAcl.SetAccessRuleProtection($true, $false)
     $script:SafeSyntheticAclBytes = $safeSyntheticAcl.GetSecurityDescriptorBinaryForm()
     $script:UseSyntheticSafeAcl = $true
+    $foreignOwnerAcl = [Security.AccessControl.DirectorySecurity]::new()
+    $foreignOwnerSid = [Security.Principal.SecurityIdentifier]::new('S-1-5-21-12345-12345-12345-1001')
+    $foreignOwnerAcl.SetOwner($foreignOwnerSid)
+    [void]$foreignOwnerAcl.AddAccessRule($ownerFullControl)
+    $foreignOwnerAcl.SetAccessRuleProtection($true, $false)
+    $script:ReadOnlyUnprotectedAcl = $foreignOwnerAcl
+    Assert-PolicyCheck 'untrusted_acl_owner_rejected' (Test-PaperclipAclAllowsUntrustedWrite -Acl $foreignOwnerAcl)
+    Assert-PolicyCheck 'backup_target_owner_must_match_current_user' (-not (Test-PaperclipBackupTargetOwnerOnlyAcl -Path $unsafeExisting))
+    $script:ReadOnlyUnprotectedAcl = $readOnlyAcl
     $prepared = Prepare-PaperclipEncryptedBackupTarget -BackupDir $backupDir -ExcludedPaths @($dataDir, $secretsDir)
     Assert-PolicyCheck 'encrypted_target_prepared_in_synthetic_temp' ($prepared -eq [IO.Path]::GetFullPath($backupDir))
     Assert-PolicyCheck 'bitlocker_checked_using_only_volume_root' ($script:MockBitLockerMountPoint -eq $volumeRoot)
@@ -208,6 +273,19 @@ try {
     Assert-PolicyCheck 'archive_excludes_only_codex_tmp_subtree' (-not ($archiveEntries | Where-Object { $_ -match '^\.codex/tmp(?:/|$)' }))
     Assert-PolicyCheck 'archive_retains_codex_tmp_extra' ($archiveEntries -contains '.codex/tmp-extra/retained.txt')
     Assert-PolicyCheck 'archive_does_not_include_paperclip_env' (-not ($archiveEntries | Where-Object { $_ -match '(^|/)paperclip\.env$' }))
+    Assert-PolicyCheck 'synthetic_single_link_file_count_is_one' ((Get-PaperclipFileLinkCount -Path $secretFixture) -eq 1)
+    Assert-PolicyError 'unavailable_file_link_metadata_fails_closed' 'BACKUP_SOURCE_LINK_COUNT_UNAVAILABLE' {
+        Assert-PaperclipFileHasSingleLink -Path (Join-Path $tempRoot 'missing-link-metadata')
+    }
+    $hardLinkFixture = Join-Path $archiveDataDir 'synthetic-secret-link.bin'
+    if (-not (New-PaperclipSyntheticHardLink -LinkPath $hardLinkFixture -TargetPath $secretFixture)) {
+        throw 'SYNTHETIC_HARDLINK_FIXTURE_UNAVAILABLE'
+    }
+    $hardLinkOutput = Join-Path $tempRoot 'hardlink-output'
+    Assert-PolicyError 'hardlinked_secret_fixture_rejected_before_archive_creation' 'BACKUP_SOURCE_HARDLINK_UNSUPPORTED' {
+        New-PaperclipBackupArchive -DataDir $archiveDataDir -BackupDir $hardLinkOutput -ExcludedPaths @($secretsDir)
+    }
+    Assert-PolicyCheck 'hardlink_rejection_creates_no_archive_target' (-not (Test-Path -LiteralPath $hardLinkOutput))
     $onlyExcludedDataDir = Join-Path $tempRoot 'only-excluded-data'
     $onlyExcludedTmpDir = Join-Path $onlyExcludedDataDir '.codex\tmp'
     New-Item -ItemType Directory -Path $onlyExcludedTmpDir -Force -ErrorAction Stop | Out-Null
@@ -252,6 +330,7 @@ try {
         Assert-PaperclipBackupTargetAncestors -BackupDir (Join-Path $junctionPath 'backups') -VolumeRoot $volumeRoot
     }
 
+    $commonScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Paperclip.Common.ps1') -Raw -Encoding UTF8
     $backupScriptPath = Join-Path $PSScriptRoot 'Backup-Paperclip.ps1'
     $backupScript = Get-Content -LiteralPath $backupScriptPath -Raw -Encoding UTF8
     $prepareIndex = $backupScript.IndexOf('Prepare-PaperclipEncryptedBackupTarget', [StringComparison]::Ordinal)
@@ -263,11 +342,19 @@ try {
     Assert-PolicyCheck 'backup_attempts_start_after_any_stop_attempt' ($backupScript.Contains('$stopAttempted = $true') -and $backupScript.Contains('if ($stopAttempted)'))
     $secretConfirmationIndex = $backupScript.IndexOf('Assert-PaperclipSecretRecoveryConfirmed', [StringComparison]::Ordinal)
     Assert-PolicyCheck 'secret_recovery_confirmation_precedes_path_and_runtime_access' ($secretConfirmationIndex -ge 0 -and $secretConfirmationIndex -lt $backupScript.IndexOf('Get-PaperclipRepositoryRoot', [StringComparison]::Ordinal) -and $secretConfirmationIndex -lt $backupScript.IndexOf('Get-PaperclipLocalDockerHost', [StringComparison]::Ordinal))
-    Assert-PolicyCheck 'container_identity_checked_before_service_stop' ($backupScript.IndexOf('Assert-PaperclipContainerIdentity', [StringComparison]::Ordinal) -lt $stopIndex)
+    $rootValidationIndex = $backupScript.IndexOf('Assert-PaperclipLocalAbsolutePath -Path $Root', [StringComparison]::Ordinal)
+    $dataPathResolutionIndex = $backupScript.IndexOf('Get-PaperclipPaths -Root $Root', [StringComparison]::Ordinal)
+    $dataPathValidationIndex = $backupScript.IndexOf('Assert-PaperclipLocalAbsolutePath -Path $paths.Data', [StringComparison]::Ordinal)
+    $localEnvironmentIndex = $backupScript.IndexOf('Set-PaperclipLocalEnvironment', [StringComparison]::Ordinal)
+    Assert-PolicyCheck 'backup_root_input_validated_before_path_resolution' ($rootValidationIndex -ge 0 -and $dataPathResolutionIndex -gt $rootValidationIndex)
+    $identityIndex = $backupScript.IndexOf('Assert-PaperclipContainerIdentity', [StringComparison]::Ordinal)
+    Assert-PolicyCheck 'backup_data_path_validated_before_runtime_and_stop' ($dataPathValidationIndex -ge 0 -and $stopIndex -gt $dataPathValidationIndex)
+    Assert-PolicyCheck 'compose_data_environment_precedes_container_lookup' ($identityIndex -gt $localEnvironmentIndex -and $localEnvironmentIndex -gt $dataPathValidationIndex)
+    Assert-PolicyCheck 'container_identity_and_data_bind_checked_before_service_stop' ($identityIndex -lt $stopIndex -and $backupScript.Contains('-DataDir $dataDir'))
+    Assert-PolicyCheck 'backup_identity_helper_checks_live_mount_metadata' ($commonScript.Contains('if (-not [string]::IsNullOrWhiteSpace($DataDir))') -and $commonScript.Contains('inspect $id --format ''{{json .Mounts}}''') -and $commonScript.Contains('Assert-PaperclipDataMountIdentity'))
     Assert-PolicyCheck 'failed_start_still_runs_wait_and_readback' ($backupScript.Contains('Invoke-PaperclipBackupRestartValidation') -and $backupScript.Contains('ReadbackAction'))
 
     $restoreScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Restore-Paperclip.ps1') -Raw -Encoding UTF8
-    $commonScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Paperclip.Common.ps1') -Raw -Encoding UTF8
     Assert-PolicyCheck 'restore_never_claims_complete_recovery' ($restoreScript -notmatch 'RESTORE_OK')
     Assert-PolicyCheck 'restore_reports_extraction_only_on_helper_failure' ($restoreScript.Contains('Invoke-PaperclipRestorePermissionsStage') -and $commonScript.Contains('RESTORE_EXTRACTED_ONLY_VALIDATION_REQUIRED'))
     Assert-PolicyCheck 'restore_reports_staged_validation_pending' ($restoreScript.Contains('$stage.Status') -and $commonScript.Contains('RESTORE_STAGED_VALIDATION_PENDING'))

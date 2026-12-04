@@ -10,7 +10,7 @@
   "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "source_pack_files": 364,
   "work_order_path": "work-orders/NLE-INFRA-WO-003-OPS-01.md",
-  "work_order_sha256": "9e23bb133bc09a502db0eab7dcf06a889873781018291640abce8a7fc2922efe",
+  "work_order_sha256": "b492997042bc363a73c9ea5cac3e38e045a2c15e2f8c361bde5fcf34b35e3eaa",
   "repo_id": "7ac0d5dbcdc1d759e9f4c24ff78c3338f33b4dc01c295168cf6fc9653bacaff1",
   "critical_source_fingerprints": {
     ".github/workflows/docs-validation.yml": {

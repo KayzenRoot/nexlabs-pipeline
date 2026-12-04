@@ -39,3 +39,12 @@ Override the root with `-Root` or `NEXLABS_PAPERCLIP_ROOT`.
 - Backup and restore reject short 8.3 path aliases before Windows normalizes them, so an alternate spelling cannot bypass the protected-location checks.
 - The archive contains data only. The Paperclip environment file is a separate dependency and its recovery remains unqualified; do not describe this archive alone as a complete recovery point.
 - Restore rechecks encrypted-volume, ancestor ACL and reparse-point policy before creating the target, after setting its ACL, and after extraction. Permission-helper errors report `RESTORE_EXTRACTED_ONLY_VALIDATION_REQUIRED` and exit nonzero. A successful stage means extraction and permission repair only. Database, vault, schema, credentials, service health, RPO, and RTO validation require a separately authorized recovery window.
+
+
+## Additional offline recovery guards
+
+Before a cold stop, the backup validates absolute local source and destination paths before Windows normalization, rejects every numeric 8.3 alias suffix, configures PAPERCLIP_DATA_DIR before the Compose lookup, and verifies the live container has one bind at /paperclip whose source equals the data directory to be archived. It accepts a Windows absolute source or the canonical Docker Desktop mapping under /run/desktop/mnt/host/<drive>/; unknown source forms fail closed.
+
+Every eligible file must report exactly one NTFS hard link using local handle metadata. Multiple links or unavailable metadata abort before ZIP creation, preventing a secret file linked into data under another name from entering the archive. Existing backup targets must be owned by the operator; untrusted owners on protected ancestors are rejected.
+
+The offline recovery test prefers RUNNER_TEMP when available, falls back to the system temp path, and validates that path with the same 8.3 alias guard. All mount and hard-link regressions use synthetic metadata and fixtures; they do not call Docker, WSL, Paperclip, or the network.

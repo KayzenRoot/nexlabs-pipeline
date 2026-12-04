@@ -74,10 +74,10 @@ Cada fase operacional requer autorização nova e delimitada, com operador, iní
 ### Fase A — critérios desta PR
 
 - **AC-A1 — Source Check e Context Lock:** origin, base/head/tree, issue #12 e fingerprints correspondem aos valores declarados; Work Order e lock limitam os caminhos alterados.
-- **AC-A2 — Backup fail-closed:** criptografia e ACL privada do destino são validadas antes da parada; caminhos relativos, raiz, local protegido, reparse point, sobreposição e ACL insegura são rejeitados sem mutação da ACL existente; a origem deve estar saudável antes da parada; o backup frio não aceita `-SkipServiceStop`; qualquer tentativa de parada aciona retorno e readback de health/bootstrap. Isso não comprova persistência de dados da aplicação.
+- **AC-A2 — Backup fail-closed:** rejeitar caminhos relativos/drive-relative e aliases 8.3 com qualquer quantidade de dígitos antes da normalização/parada; verificar criptografia, proprietário confiável e ACL privada do destino; definir PAPERCLIP_DATA_DIR antes do lookup Compose e comprovar imagem/health e um bind ativo em /paperclip correspondente à pasta de dados que será arquivada; bloquear hard links ou metadado indisponível antes do ZIP. Preservar retorno e readback de health/bootstrap após qualquer tentativa de parada. Isso não comprova persistência de dados da aplicação.
 - **AC-A3 — Restore isolado:** destino BitLocker e antepassados sem reparse validados antes da extração; argumentos do helper provam `--pull=never`, `--network none`, `--read-only`, limites de CPU/memória/processos, capabilities mínimas e somente o bind do destino. Imagem ausente falha sem pull.
 - **AC-A4 — Estado honesto:** saída de restore não declara conclusão integral; banco/vault/schema/health continuam explicitamente pendentes.
-- **AC-A5 — Teste offline:** `pwsh -NoProfile -File scripts/windows/Test-PaperclipRecoveryPolicy.ps1` passa com casos positivo, negativo e fronteira para BitLocker simulado, ACL sintética, caminho, estado do restore e argumentos do helper, com zero chamadas Docker/WSL/rede.
+- **AC-A5 — Teste offline:** o teste PowerShell passa com fixtures de BitLocker/ACL, proprietário, caminhos absolutos/alias, mounts Windows/Docker Desktop, hard links sintéticos, estado do restore e argumentos do helper; comprova zero chamadas Docker/WSL/rede.
 - **AC-A6 — CI e auditoria:** CI Linux/Windows e scanners obrigatórios passam no SHA exato; revisão independente APPROVED sem defeito HIGH/CRITICAL no escopo da Fase A.
 - **AC-A7 — Limites:** issue #12 continua OPEN; inventário/carga/backup/restore/RPO/RTO não são promovidos a PASS por esta PR. Worktree sem segredos e sem alterações de runtime.
 
@@ -93,7 +93,7 @@ Cada fase operacional requer autorização nova e delimitada, com operador, iní
 ## TESTS / EVIDENCE
 
 - Teste local determinístico da política PowerShell conforme AC-A5; deve registrar zero uso de Docker/WSL/rede e remover apenas arquivos sintéticos que ele próprio criar.
-- Execução desta correção: `pwsh -NoProfile -File scripts/windows/Test-PaperclipRecoveryPolicy.ps1` — PASS, exit 0, 70 casos sintéticos; `git diff --check` — PASS, exit 0. CI e auditoria independente do SHA publicado continuam pendentes.
+- Execução local no SHA de trabalho: teste PowerShell offline — PASS, exit 0, 89 casos sintéticos; zero chamadas Docker/WSL/rede. CI e auditoria independente do SHA publicado continuam pendentes.
 - CI existente: `docs-validation` (validação do Source Pack, testes Python, registry, security, workflow e scan) e `security-windows`; incluir a execução do teste PowerShell offline no job Windows.
 - Não executar `Backup-Paperclip.ps1`, `Restore-Paperclip.ps1`, scripts Docker/WSL, `docker stats`, invoker CAP-01 ou comandos de health durante esta Fase A.
 - Evidence Bundle: base/head/tree; Context Lock e SHA-256; diff; comandos/exit codes; CI/scanners; matriz AC-A1–A7; veredito independente; limites, correções e riscos; hashes das evidências locais sem seus caminhos/conteúdos.
@@ -120,6 +120,10 @@ Estas correções fazem parte da mesma Work Order e complementam os critérios A
 - Antes de qualquer resolução de caminho ou acesso ao runtime, o backup exige confirmação explícita do operador (`-SecretRecoveryConfirmed`) de que existe um método protegido separado para recuperar a configuração de segredos. O arquivo `paperclip.env` nunca entra no ZIP; a existência e suficiência do método separado continuam `UNKNOWN` até confirmação operacional independente.
 - Antes da parada, rejeitar overrides Docker (`DOCKER_HOST`, `DOCKER_CONTEXT`, TLS/certificados), aceitar somente endpoint local `npipe://`, fixar esse endpoint em cada chamada ao engine e conferir a identidade, referência de imagem pinada por digest e estado `running|healthy` do container.
 - Rejeitar aliases curtos 8.3 (`~N`) antes da normalização do Windows. Excluir somente `.codex/tmp` e seus descendentes, manter `.codex/tmp-extra` e demais caminhos limítrofes, rejeitar reparse points e falhar antes da criação do ZIP se não houver arquivo elegível. Revalidar destino criptografado, ACL dos antepassados e reparse points imediatamente antes de criar o arquivo.
+- A origem do backup deve ser um caminho local absoluto sem alias 8.3; configurar PAPERCLIP_DATA_DIR antes do lookup Compose e comparar o bind ativo /paperclip com a pasta data que será arquivada. Aceitar somente fonte Windows absoluta ou a forma Docker Desktop /run/desktop/mnt/host/<drive>/...; fonte/tipo/formato desconhecido aborta antes da parada.
+- Rejeitar caminhos relativos e drive-relative antes de GetFullPath. Exigir que o destino e todos os antepassados relevantes tenham proprietário confiável; o diretório final existente deve pertencer ao usuário operador.
+- Antes de criar o ZIP, consultar o número de links do arquivo por handle local. Exigir exatamente um; contagem múltipla ou indisponível aborta. Uma fixture sintética de link físico para conteúdo de segredo deve falhar sem criar alvo de backup.
+- O teste hospedado usa RUNNER_TEMP se definido e GetTempPath como fallback, validando esse caminho com o mesmo detector de alias. A falha de CI por alias no diretório temporário não permite relaxar o guard de produção.
 - Depois de qualquer tentativa de parada, executar tentativa de start, espera por health e leitura posterior de health/bootstrap mesmo que o start lance erro. Acumular as falhas e retornar código diferente de zero; não afirmar recuperação saudável quando algum passo falhar.
 - No restore, revalidar BitLocker, ACL de antepassados e reparse points antes da criação do destino, após a aplicação da ACL e depois da extração. Exceção ou indisponibilidade no reparo de permissões deve produzir `RESTORE_EXTRACTED_ONLY_VALIDATION_REQUIRED`, código de saída não zero e nenhuma alegação de `RESTORE_OK`.
 - O teste offline deve cobrir esses casos com fixtures sintéticas, verificar a ordem de preflight/parada e revalidação, provar zero chamadas Docker/WSL/rede e restaurar todas as variáveis Docker do processo ao estado original.
@@ -134,11 +138,15 @@ Estas correções fazem parte da mesma Work Order e complementam os critérios A
 | Exclusão por fronteira e ZIP vazio | `.codex/tmp` ausente, `.codex/tmp-extra` presente, nenhum ZIP criado quando todo conteúdo é excluído | PASS local — CI e auditoria pendentes |
 | Retorno e readback após falha | simulação de start com erro ainda chama wait e health/bootstrap readback; resultado não zero | PASS local — CI e auditoria pendentes |
 | Restore honesto | exceção de reparo resulta em extração-only e código não zero; revalidação antes/depois da extração | PASS local — CI e auditoria pendentes |
+| Origem e mount do backup | env Compose definido antes do lookup; metadata sintético confirma bind /paperclip igual a dataDir e rejeita tipo/fonte divergentes | PASS local — CI e auditoria pendentes |
+| Segredo por hard link | hard link sintético de arquivo descartável é rejeitado antes da criação de qualquer ZIP | PASS local — CI e auditoria pendentes |
+| Paths e proprietário | ~10/~123, relativo, drive-relative e owner não confiável cobertos sinteticamente | PASS local — CI e auditoria pendentes |
 | Corrida sob a mesma identidade | limitação explícita em README/evidência; sem alegar eliminação de TOCTOU | Limitação residual, requer controle operacional |
 
-## CORRECTION DELTA — CI run 47224724733
+## CORRECTION DELTA — CI runs 47224724733 e 47227823303
 
-- A allowlist inclui tests/deployment/test_deploy_contract.py exclusivamente para atualizar a expectativa estática que verificava o identificador antigo DataDir; a implementação percorre dataPath após normalização segura.
-- O helper do teste PowerShell emite expected e somente um código sintético canônico actual; mensagens inesperadas são reduzidas a NON_CANONICAL_ERROR para não publicar caminhos locais.
-- A causa do resultado inesperado em live_data_overlap_rejected permanece UNKNOWN até a nova execução hospedada. Nenhuma lógica de backup/runtime foi alterada com base em conjectura.
-- Requisitos desta correção: teste Python do contrato passa; suíte PowerShell mantém 70 casos PASS e zero chamadas de runtime; CI completo passa no SHA exato; revisão independente nova aprova o mesmo SHA.
+- A allowlist inclui tests/deployment/test_deploy_contract.py somente para atualizar a expectativa estática do identificador DataDir para dataPath normalizado.
+- O helper do teste PowerShell publica somente códigos sintéticos; mensagens inesperadas são reduzidas a NON_CANONICAL_ERROR, sem caminhos locais.
+- No run 47227823303, o job Windows falhou em live_data_overlap_rejected: esperava BACKUP_TARGET_OVERLAPS_LIVE_DATA, mas o guard correto rejeitou primeiro o alias 8.3 do caminho temporário do runner com BACKUP_TARGET_SHORT_PATH_UNSUPPORTED. A fixture passou a preferir RUNNER_TEMP, com fallback para GetTempPath e o mesmo guard; nenhuma proteção de produção foi relaxada.
+- A revisão independente encontrou e este delta corrige: sufixos 8.3 com múltiplos dígitos; normalização de caminho relativo antes da rejeição; PAPERCLIP_DATA_DIR ausente antes de compose ps; falta de prova do bind ativo /paperclip contra a pasta arquivada; inclusão potencial de conteúdo secreto por hard link; e falta de validação do proprietário das ACLs.
+- Evidência local: teste PowerShell com 89 casos sintéticos PASS e zero chamadas Docker/WSL/rede. Restam contrato Python, CI completo e revisão independente no mesmo SHA publicado.

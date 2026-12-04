@@ -6,12 +6,64 @@ $ErrorActionPreference = 'Stop'
 function Assert-PaperclipNoShortPathAlias {
     param([string]$Path, [string]$ErrorCode = 'PAPERCLIP_SHORT_PATH_ALIAS_UNSUPPORTED')
     foreach ($segment in ($Path -split '[\\/]')) {
-        if ($segment -match '^[^\\/.]{1,6}~[0-9](?:\.[^\\/.]{0,3})?$') {
+        if ($segment -match '^[^\\/.]{1,6}~[0-9]+(?:\.[^\\/.]{0,3})?$') {
             throw $ErrorCode
         }
     }
     $fullPath = [IO.Path]::GetFullPath($Path)
     return $fullPath
+}
+
+function Assert-PaperclipLocalAbsolutePath {
+    param([string]$Path, [string]$ErrorCode = 'BACKUP_TARGET_LOCAL_DRIVE_REQUIRED')
+    if ([string]::IsNullOrWhiteSpace($Path) -or $Path -notmatch '^[A-Za-z]:[\\/]') {
+        throw $ErrorCode
+    }
+    return $Path
+}
+
+function ConvertTo-PaperclipComparableMountSource {
+    param([string]$Source)
+    if ([string]::IsNullOrWhiteSpace($Source)) { return $null }
+    if ($Source -match '^([A-Za-z]):[\\/]') {
+        $windowsPath = $Source
+    } elseif ($Source -match '^/run/desktop/mnt/host/([A-Za-z])/(.+)$') {
+        $windowsPath = ('{0}:\{1}' -f $Matches[1], $Matches[2].Replace('/', '\'))
+    } else {
+        return $null
+    }
+    return [IO.Path]::GetFullPath($windowsPath).TrimEnd([char[]]@('\', '/'))
+}
+
+function Assert-PaperclipDataMountIdentity {
+    param(
+        [string]$MountsJson,
+        [string]$DataDir
+    )
+    try {
+        $mounts = @(ConvertFrom-Json -InputObject $MountsJson -ErrorAction Stop)
+    } catch {
+        throw 'PAPERCLIP_DATA_MOUNT_UNVERIFIABLE'
+    }
+    $dataMounts = @($mounts | Where-Object { $_ -and [string]$_.Destination -eq '/paperclip' })
+    if ($dataMounts.Count -ne 1 -or [string]$dataMounts[0].Type -ne 'bind') {
+        throw 'PAPERCLIP_DATA_MOUNT_MISMATCH'
+    }
+    try {
+        $expectedSource = Assert-PaperclipNoShortPathAlias -Path (Assert-PaperclipLocalAbsolutePath -Path $DataDir -ErrorCode 'PAPERCLIP_DATA_PATH_UNSUPPORTED') -ErrorCode 'PAPERCLIP_DATA_SHORT_PATH_UNSUPPORTED'
+        $actualSource = ConvertTo-PaperclipComparableMountSource -Source ([string]$dataMounts[0].Source)
+    } catch {
+        throw 'PAPERCLIP_DATA_MOUNT_UNVERIFIABLE'
+    }
+    if ([string]::IsNullOrWhiteSpace($actualSource) -or
+        -not [string]::Equals(
+            $actualSource,
+            $expectedSource.TrimEnd([char[]]@('\', '/')),
+            [StringComparison]::OrdinalIgnoreCase
+        )) {
+        throw 'PAPERCLIP_DATA_MOUNT_MISMATCH'
+    }
+    return [pscustomobject]@{ Type = 'bind'; Destination = '/paperclip'; SourceMatchesDataDir = $true }
 }
 
 function Assert-PaperclipDockerEnvironment {
@@ -57,7 +109,9 @@ function Test-PaperclipAclAllowsUntrustedWrite {
     try {
         $ownerSid = [Security.Principal.WindowsIdentity]::GetCurrent().User
         if ($null -eq $ownerSid) { return $true }
-        $trusted = @($ownerSid.Value, 'S-1-5-18', 'S-1-5-32-544')
+        $trusted = @($ownerSid.Value, 'S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+        $aclOwner = $Acl.GetOwner([Security.Principal.SecurityIdentifier])
+        if ($null -eq $aclOwner -or $trusted -notcontains $aclOwner.Value) { return $true }
         $unsafe = [Security.AccessControl.FileSystemRights]::Write -bor
             [Security.AccessControl.FileSystemRights]::Delete -bor
             [Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor
@@ -288,7 +342,8 @@ function Assert-PaperclipContainerIdentity {
     param(
         [string]$RepositoryRoot,
         [string]$SecretFile,
-        [string]$DockerHost
+        [string]$DockerHost,
+        [string]$DataDir
     )
     if ([string]::IsNullOrWhiteSpace($DockerHost)) {
         $DockerHost = Get-PaperclipLocalDockerHost
@@ -298,10 +353,20 @@ function Assert-PaperclipContainerIdentity {
     if (-not $id) { throw 'PAPERCLIP_CONTAINER_NOT_FOUND' }
     $image = ((& docker @dockerHostArguments inspect $id --format '{{.Config.Image}}') -join '').Trim()
     $state = ((& docker @dockerHostArguments inspect $id --format '{{.State.Status}}|{{.State.Health.Status}}') -join '').Trim()
+    if ($LASTEXITCODE -ne 0) { throw 'PAPERCLIP_CONTAINER_INSPECT_FAILED' }
     $expected = Get-PaperclipImageReference -RepositoryRoot $RepositoryRoot
     if ($image -ne $expected) { throw "PAPERCLIP_IMAGE_MISMATCH: $image" }
     if ($state -notmatch '^running\|healthy$') { throw "PAPERCLIP_CONTAINER_NOT_HEALTHY: $state" }
-    return [pscustomobject]@{ Id = $id; Image = $image; State = $state }
+    $dataMountVerified = $false
+    if (-not [string]::IsNullOrWhiteSpace($DataDir)) {
+        $mountsJson = ((& docker @dockerHostArguments inspect $id --format '{{json .Mounts}}') -join '').Trim()
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($mountsJson)) {
+            throw 'PAPERCLIP_DATA_MOUNT_UNAVAILABLE'
+        }
+        $mount = Assert-PaperclipDataMountIdentity -MountsJson $mountsJson -DataDir $DataDir
+        $dataMountVerified = $mount.SourceMatchesDataDir
+    }
+    return [pscustomobject]@{ Id = $id; Image = $image; State = $state; DataMountVerified = $dataMountVerified }
 }
 
 function Invoke-PaperclipCompose {
@@ -500,6 +565,8 @@ function Test-PaperclipBackupTargetOwnerOnlyAcl {
         if (-not $acl.AreAccessRulesProtected) { return $false }
         $ownerSid = [Security.Principal.WindowsIdentity]::GetCurrent().User
         if ($null -eq $ownerSid) { return $false }
+        $aclOwner = $acl.GetOwner([Security.Principal.SecurityIdentifier])
+        if ($null -eq $aclOwner -or $aclOwner.Value -ne $ownerSid.Value) { return $false }
         $rules = @($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
         if ($rules.Count -ne 1) { return $false }
         $rule = $rules[0]
@@ -533,7 +600,8 @@ function Prepare-PaperclipEncryptedBackupTarget {
         [string[]]$ExcludedPaths = @()
     )
     if ($env:OS -ne 'Windows_NT') { throw 'BACKUP_ENCRYPTION_CHECK_UNSUPPORTED' }
-    $fullPath = Assert-PaperclipNoShortPathAlias -Path $BackupDir -ErrorCode 'BACKUP_TARGET_SHORT_PATH_UNSUPPORTED'
+    $absolutePath = Assert-PaperclipLocalAbsolutePath -Path $BackupDir -ErrorCode 'BACKUP_TARGET_LOCAL_DRIVE_REQUIRED'
+    $fullPath = Assert-PaperclipNoShortPathAlias -Path $absolutePath -ErrorCode 'BACKUP_TARGET_SHORT_PATH_UNSUPPORTED'
     $volumeRoot = Get-PaperclipBackupVolumeRoot -BackupDir $fullPath
     if ($fullPath -eq [IO.Path]::GetPathRoot($fullPath)) {
         throw "BACKUP_TARGET_CANNOT_BE_VOLUME_ROOT"
@@ -599,6 +667,65 @@ function Test-PaperclipExcludedArchivePath {
         $normalized.StartsWith('.codex/tmp/', [StringComparison]::OrdinalIgnoreCase))
 }
 
+function Get-PaperclipFileLinkCount {
+    param([string]$Path)
+    if ($env:OS -ne 'Windows_NT') { throw 'BACKUP_SOURCE_LINK_COUNT_UNAVAILABLE' }
+    $stream = $null
+    try {
+        if (-not ('PaperclipNativeFileIdentity' -as [type])) {
+            Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+
+[StructLayout(LayoutKind.Sequential)]
+public struct PaperclipByHandleFileInformation
+{
+    public UInt32 FileAttributes;
+    public System.Runtime.InteropServices.ComTypes.FILETIME CreationTime;
+    public System.Runtime.InteropServices.ComTypes.FILETIME LastAccessTime;
+    public System.Runtime.InteropServices.ComTypes.FILETIME LastWriteTime;
+    public UInt32 VolumeSerialNumber;
+    public UInt32 FileSizeHigh;
+    public UInt32 FileSizeLow;
+    public UInt32 NumberOfLinks;
+    public UInt32 FileIndexHigh;
+    public UInt32 FileIndexLow;
+}
+
+public static class PaperclipNativeFileIdentity
+{
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool GetFileInformationByHandle(SafeFileHandle handle, out PaperclipByHandleFileInformation info);
+
+}
+"@
+        }
+        $stream = [IO.File]::Open(
+            $Path,
+            [IO.FileMode]::Open,
+            [IO.FileAccess]::Read,
+            ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
+        )
+        $information = New-Object PaperclipByHandleFileInformation
+        if (-not [PaperclipNativeFileIdentity]::GetFileInformationByHandle($stream.SafeFileHandle, [ref]$information)) {
+            throw 'BACKUP_SOURCE_LINK_COUNT_UNAVAILABLE'
+        }
+        return [uint32]$information.NumberOfLinks
+    } catch {
+        throw 'BACKUP_SOURCE_LINK_COUNT_UNAVAILABLE'
+    } finally {
+        if ($null -ne $stream) { $stream.Dispose() }
+    }
+}
+
+function Assert-PaperclipFileHasSingleLink {
+    param([string]$Path)
+    if ((Get-PaperclipFileLinkCount -Path $Path) -ne 1) {
+        throw 'BACKUP_SOURCE_HARDLINK_UNSUPPORTED'
+    }
+}
+
 function New-PaperclipBackupArchive {
     param(
         [string]$DataDir,
@@ -625,7 +752,10 @@ function New-PaperclipBackupArchive {
         }
         $relative = Get-PaperclipRelativeArchivePath -DataDir $dataPath -ItemPath $item.FullName
         if (Test-PaperclipExcludedArchivePath -RelativePath $relative) { continue }
-        if (-not $item.PSIsContainer) { $fileCount++ }
+        if (-not $item.PSIsContainer) {
+            Assert-PaperclipFileHasSingleLink -Path $item.FullName
+            $fileCount++
+        }
     }
     if ($fileCount -eq 0) { throw 'BACKUP_ARCHIVE_NO_DATA_FILES' }
     $allExcludedPaths = @($dataPath) + @($ExcludedPaths)
@@ -658,6 +788,7 @@ function New-PaperclipBackupArchive {
             if ($item.PSIsContainer) {
                 [void]$zip.CreateEntry($relative + '/')
             } else {
+                Assert-PaperclipFileHasSingleLink -Path $item.FullName
                 [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
                     $zip,
                     $item.FullName,

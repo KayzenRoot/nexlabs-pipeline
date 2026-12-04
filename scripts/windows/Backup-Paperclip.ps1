@@ -10,35 +10,42 @@ param(
 try {
     Assert-PaperclipSecretRecoveryConfirmed -Confirmed $SecretRecoveryConfirmed | Out-Null
     $repositoryRoot = Get-PaperclipRepositoryRoot
+    if (-not [string]::IsNullOrWhiteSpace($Root)) {
+        $Root = Assert-PaperclipLocalAbsolutePath -Path $Root -ErrorCode 'BACKUP_DATA_LOCAL_PATH_REQUIRED'
+    } elseif (-not [string]::IsNullOrWhiteSpace($env:NEXLABS_PAPERCLIP_ROOT)) {
+        $Root = Assert-PaperclipLocalAbsolutePath -Path $env:NEXLABS_PAPERCLIP_ROOT -ErrorCode 'BACKUP_DATA_LOCAL_PATH_REQUIRED'
+    }
     $paths = Get-PaperclipPaths -Root $Root
+    $dataDir = Assert-PaperclipLocalAbsolutePath -Path $paths.Data -ErrorCode 'BACKUP_DATA_LOCAL_PATH_REQUIRED'
+    $dataDir = Assert-PaperclipNoShortPathAlias -Path $dataDir -ErrorCode 'BACKUP_DATA_SHORT_PATH_UNSUPPORTED'
     $targetBackupDir = if ($BackupDir) { $BackupDir } else { $paths.Backups }
     $secretFile = $paths.SecretFile
 
-    $targetBackupDir = Prepare-PaperclipEncryptedBackupTarget -BackupDir $targetBackupDir -ExcludedPaths @($paths.Data, $paths.Secrets)
+    $targetBackupDir = Prepare-PaperclipEncryptedBackupTarget -BackupDir $targetBackupDir -ExcludedPaths @($dataDir, $paths.Secrets)
+    Set-PaperclipLocalEnvironment -RepositoryRoot $repositoryRoot -DataDir $dataDir
     $dockerHost = Get-PaperclipLocalDockerHost
     Assert-PaperclipDocker -DockerHost $dockerHost
     if (-not (Test-Path $secretFile)) { throw 'SECRETS_FILE_MISSING: cannot stop the service safely' }
     $secrets = Read-PaperclipEnvFile -Path $secretFile
     Assert-PaperclipSecrets -Values $secrets
-    $container = Assert-PaperclipContainerIdentity -RepositoryRoot $repositoryRoot -SecretFile $secretFile -DockerHost $dockerHost
+    $container = Assert-PaperclipContainerIdentity -RepositoryRoot $repositoryRoot -SecretFile $secretFile -DockerHost $dockerHost -DataDir $dataDir
     $beforeHealth = Get-PaperclipHealth -Port 3100
     if (-not $beforeHealth.Ok -or $beforeHealth.BootstrapStatus -ne 'ready') {
         throw 'PAPERCLIP_NOT_HEALTHY_BEFORE_BACKUP'
     }
-    Set-PaperclipLocalEnvironment -RepositoryRoot $repositoryRoot -DataDir $paths.Data
     $stopAttempted = $false
     $operationFailure = $null
     $restart = $null
     try {
         $stopAttempted = $true
         Invoke-PaperclipCompose -RepositoryRoot $repositoryRoot -SecretFile $secretFile -ComposeCommand @('stop') -DockerHost $dockerHost
-        $backup = New-PaperclipBackupArchive -DataDir $paths.Data -BackupDir $targetBackupDir -ExcludedPaths @($paths.Secrets)
+        $backup = New-PaperclipBackupArchive -DataDir $dataDir -BackupDir $targetBackupDir -ExcludedPaths @($paths.Secrets)
     } catch {
         $operationFailure = $_.Exception.Message
     } finally {
         if ($stopAttempted) {
             $restart = Invoke-PaperclipBackupRestartValidation -StartAction {
-                Set-PaperclipLocalEnvironment -RepositoryRoot $repositoryRoot -DataDir $paths.Data
+                Set-PaperclipLocalEnvironment -RepositoryRoot $repositoryRoot -DataDir $dataDir
                 Invoke-PaperclipCompose -RepositoryRoot $repositoryRoot -SecretFile $secretFile -ComposeCommand @('start') -DockerHost $dockerHost
             } -WaitAction {
                 Wait-PaperclipHealth -Port 3100 -TimeoutSeconds 120
