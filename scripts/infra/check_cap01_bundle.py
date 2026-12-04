@@ -3,7 +3,8 @@
 import argparse
 import hashlib
 import json
-from pathlib import Path
+import os
+from pathlib import Path, PureWindowsPath
 import re
 import stat
 
@@ -17,10 +18,37 @@ MEMBERS = frozenset({
 })
 
 
+def is_local_windows_path(path, drive_type):
+    if (not path.is_absolute() or not re.fullmatch(r'[a-zA-Z]:', path.drive) or
+            any(part in {'.', '..'} or ':' in part or part.endswith((' ', '.')) for part in path.parts[1:])):
+        return False
+    return drive_type(path.anchor) in {2, 3}  # Removable or fixed.
+
+
+def validate_directory(directory):
+    if os.name == 'nt':
+        import ctypes
+
+        drive_type = ctypes.WinDLL('kernel32').GetDriveTypeW
+        drive_type.argtypes = [ctypes.c_wchar_p]
+        drive_type.restype = ctypes.c_uint
+        if not is_local_windows_path(PureWindowsPath(directory), drive_type):
+            raise ValueError('LOCAL_BUNDLE_DIRECTORY_REQUIRED')
+    if not directory.is_absolute() or '..' in directory.parts:
+        raise ValueError('LOCAL_BUNDLE_DIRECTORY_REQUIRED')
+    for parent in [*reversed(directory.parents), directory]:
+        metadata = parent.lstat()
+        if not stat.S_ISDIR(metadata.st_mode) or is_reparse(metadata):
+            raise ValueError('INVALID_BUNDLE_DIRECTORY')
+
+
+def is_reparse(metadata):
+    return bool(getattr(metadata, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
 def read_artifact(path):
     metadata = path.lstat()
-    reparse = getattr(metadata, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
-    if not stat.S_ISREG(metadata.st_mode) or reparse or metadata.st_size > 1024 * 1024:
+    if not stat.S_ISREG(metadata.st_mode) or is_reparse(metadata) or metadata.st_size > 1024 * 1024:
         raise ValueError('INVALID_ARTIFACT')
     with path.open('rb') as stream:
         data = stream.read(1024 * 1024 + 1)
@@ -30,6 +58,7 @@ def read_artifact(path):
 
 
 def verify_bundle(directory, base, manifest_sha256, invoker_sha256):
+    validate_directory(directory)
     manifest_bytes = read_artifact(directory / MANIFEST)
     if hashlib.sha256(manifest_bytes).hexdigest() != manifest_sha256:
         raise ValueError('MANIFEST_DIGEST_MISMATCH')
@@ -59,6 +88,8 @@ def main():
     parser.add_argument('--manifest-sha256', required=True)
     parser.add_argument('--invoker-sha256', required=True)
     args = parser.parse_args()
+    if os.name != 'nt':
+        parser.error('CAP-01 local drive verification requires Windows')
     if not re.fullmatch(r'[a-f0-9]{40}', args.base) or not all(
         re.fullmatch(r'[a-f0-9]{64}', value) for value in (args.manifest_sha256, args.invoker_sha256)
     ):

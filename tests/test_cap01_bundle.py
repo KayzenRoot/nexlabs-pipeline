@@ -1,10 +1,13 @@
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import Mock, patch
 
-from scripts.infra.check_cap01_bundle import INVOKER, MANIFEST, MEMBERS, verify_bundle
+from scripts.infra.check_cap01_bundle import (
+    INVOKER, MANIFEST, MEMBERS, is_local_windows_path, verify_bundle,
+)
 
 
 def digest(data):
@@ -58,3 +61,21 @@ class Cap01BundleTests(unittest.TestCase):
         (self.bundle / MANIFEST).write_text('{}', encoding='utf-8')
         with self.assertRaisesRegex(ValueError, 'MANIFEST_DIGEST_MISMATCH'):
             self.verify()
+
+    def test_unc_and_drive_relative_never_query_drive_type(self):
+        drive_type = Mock(return_value=3)
+        for raw in (r'\\host\share\bundle', r'C:bundle', r'C:\parent\..\bundle'):
+            with self.subTest(raw=raw):
+                self.assertFalse(is_local_windows_path(PureWindowsPath(raw), drive_type))
+        drive_type.assert_not_called()
+
+    def test_mapped_drive_is_rejected(self):
+        drive_type = Mock(return_value=4)
+        self.assertFalse(is_local_windows_path(PureWindowsPath(r'Z:\bundle'), drive_type))
+        drive_type.assert_called_once_with('Z:\\')
+
+    def test_rejected_directory_never_reads_manifest(self):
+        with patch('scripts.infra.check_cap01_bundle.read_artifact') as read:
+            with self.assertRaisesRegex(ValueError, 'LOCAL_BUNDLE_DIRECTORY_REQUIRED'):
+                verify_bundle(Path('relative'), self.base, self.manifest_hash, digest(INVOKER.encode()))
+        read.assert_not_called()
