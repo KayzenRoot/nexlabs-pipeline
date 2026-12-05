@@ -14,11 +14,18 @@ INVOKER = 'invoke-cap01-next-window.ps1'
 MEMBERS = frozenset({
     'launch-authorized-window.py', 'fixture.cjs', 'supervisor_runner.py',
     'supervisor_guards.py', 'supervisor_policy.py', 'windows_telemetry.py',
-    'operational_admission.py', 'test_supervisor_offline.py', 'validacao-watchdog.txt',
+    'operational_admission.py', 'test_supervisor_offline.py',
+    'test_cap01_launcher_operations.py', 'validacao-watchdog.txt',
 })
-SUPERVISOR_SOURCE_MEMBERS = frozenset({
-    'supervisor_runner.py', 'supervisor_guards.py', 'supervisor_policy.py',
-})
+SOURCE_BOUND_PATHS = {
+    'launch-authorized-window.py': 'scripts/infra/cap01/launch-authorized-window.py',
+    'supervisor_runner.py': 'scripts/infra/cap01/supervisor_runner.py',
+    'supervisor_guards.py': 'scripts/infra/cap01/supervisor_guards.py',
+    'supervisor_policy.py': 'scripts/infra/cap01/supervisor_policy.py',
+    'windows_telemetry.py': 'scripts/infra/cap01/windows_telemetry.py',
+    'test_cap01_launcher_operations.py': 'tests/test_cap01_launcher_operations.py',
+}
+SOURCE_BOUND_MEMBERS = frozenset(SOURCE_BOUND_PATHS)
 
 
 def is_local_windows_path(path, drive_type):
@@ -81,11 +88,11 @@ def verify_bundle(directory, base, manifest_sha256, invoker_sha256, source_root)
     for name, expected in sorted({**files, INVOKER: invoker_sha256}.items()):
         if hashlib.sha256(read_artifact(directory / name)).hexdigest() != expected:
             raise ValueError('ARTIFACT_DIGEST_MISMATCH:' + name)
-    for name in sorted(SUPERVISOR_SOURCE_MEMBERS):
+    for name in sorted(SOURCE_BOUND_MEMBERS):
         bundled = read_artifact(directory / name)
-        source = read_artifact(source_root / 'scripts' / 'infra' / 'cap01' / name)
+        source = read_artifact(source_root / SOURCE_BOUND_PATHS[name])
         if bundled != source:
-            raise ValueError('SUPERVISOR_SOURCE_MISMATCH:' + name)
+            raise ValueError('PACKAGE_SOURCE_MISMATCH:' + name)
     return {
         'integrity': 'PASS', 'artifacts_checked': len(files) + 1,
         'source_binding': 'PASS', 'base': embedded_base, 'expected_base': base,

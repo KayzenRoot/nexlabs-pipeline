@@ -222,6 +222,9 @@ class DockerFailureDiagnosticsTests(unittest.TestCase):
         ), patch.object(LocalDocker, "_capture", return_value="") as capture:
             result = docker.terminate_exact(cid, nonce)
         self.assertEqual(result, after["State"])
+        self.assertEqual(result["Status"], "exited")
+        self.assertIs(result["Running"], False)
+        self.assertEqual(capture.call_args.args, ("CONTAINER_STOP",))
         capture.assert_called_once_with("CONTAINER_STOP", cid=cid, timeout=8)
 
 

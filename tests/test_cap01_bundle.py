@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from scripts.infra.check_cap01_bundle import (
-    INVOKER, MANIFEST, MEMBERS, SUPERVISOR_SOURCE_MEMBERS,
+    INVOKER, MANIFEST, MEMBERS, SOURCE_BOUND_MEMBERS,
     is_local_windows_path, verify_bundle,
 )
 
@@ -25,6 +25,8 @@ class Cap01BundleTests(unittest.TestCase):
         self.source_root = root / 'repo'
         source_dir = self.source_root / 'scripts' / 'infra' / 'cap01'
         source_dir.mkdir(parents=True)
+        test_source_dir = self.source_root / 'tests'
+        test_source_dir.mkdir(parents=True)
         self.base = 'a' * 40
         self.manifest = {'task': 'NLE-INFRA-WO-003/CAP-01', 'head': self.base, 'files': {}}
         for name in MEMBERS | {INVOKER}:
@@ -32,8 +34,13 @@ class Cap01BundleTests(unittest.TestCase):
             (self.bundle / name).write_bytes(payload)
             if name in MEMBERS:
                 self.manifest['files'][name] = digest(payload)
-            if name in SUPERVISOR_SOURCE_MEMBERS:
-                (source_dir / name).write_bytes(payload)
+            if name in SOURCE_BOUND_MEMBERS:
+                source_path = (
+                    test_source_dir / name
+                    if name == 'test_cap01_launcher_operations.py'
+                    else source_dir / name
+                )
+                source_path.write_bytes(payload)
         self.seal_manifest()
 
     def seal_manifest(self):
@@ -50,7 +57,7 @@ class Cap01BundleTests(unittest.TestCase):
     def test_exact_base_and_artifacts_match(self):
         self.assertEqual(self.verify()['status'], 'MATCH')
         self.assertEqual(self.verify()['source_binding'], 'PASS')
-        self.assertEqual(self.verify()['artifacts_checked'], 10)
+        self.assertEqual(self.verify()['artifacts_checked'], 11)
         self.assertEqual(self.verify()['load'], 'NOT_RUN')
 
     def test_self_consistent_manifest_cannot_pin_divergent_supervisor(self):
@@ -59,8 +66,26 @@ class Cap01BundleTests(unittest.TestCase):
         (self.bundle / name).write_bytes(payload)
         self.manifest['files'][name] = digest(payload)
         self.seal_manifest()
-        with self.assertRaisesRegex(ValueError, 'SUPERVISOR_SOURCE_MISMATCH:supervisor_runner.py'):
+        with self.assertRaisesRegex(ValueError, 'PACKAGE_SOURCE_MISMATCH:supervisor_runner.py'):
             self.verify()
+
+    def test_self_consistent_manifest_cannot_pin_divergent_launcher_or_telemetry(self):
+        for name in (
+            'launch-authorized-window.py',
+            'windows_telemetry.py',
+            'test_cap01_launcher_operations.py',
+        ):
+            with self.subTest(source=name):
+                payload = b'different package source'
+                (self.bundle / name).write_bytes(payload)
+                self.manifest['files'][name] = digest(payload)
+                self.seal_manifest()
+                with self.assertRaisesRegex(ValueError, 'PACKAGE_SOURCE_MISMATCH:' + name):
+                    self.verify()
+                original = name.encode()
+                (self.bundle / name).write_bytes(original)
+                self.manifest['files'][name] = digest(original)
+                self.seal_manifest()
 
     def test_old_base_is_distinct_from_corrupt_artifacts(self):
         result = self.verify('b' * 40)

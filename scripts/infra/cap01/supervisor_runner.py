@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from queue import Empty, Full, Queue
 import re
 import subprocess
@@ -29,6 +29,9 @@ MONITOR_LIMIT = 930
 BASELINE_SECONDS = 300
 _DOCKER_OPERATION_IDS = frozenset({
     "CONTEXT_INSPECT", "CONTAINER_INSPECT", "CONTAINER_STOP",
+    "PAPERCLIP_LIST", "PAPERCLIP_HEALTH_INSPECT", "IMAGE_INSPECT",
+    "PAPERCLIP_BIND_INSPECT", "CANDIDATE_CREATE", "CANDIDATE_FIND_BY_NAME",
+    "CANDIDATE_REMOVE", "CANDIDATE_FIND_BY_ID", "PAPERCLIP_TELEMETRY_INSPECT",
 })
 DOCKER_COMMAND = r"C:\Program Files\Docker\Docker\resources\bin\docker.exe"
 
@@ -66,6 +69,24 @@ _IDENTITY = (
     '"State":{"Running":{{json .State.Running}},"Status":{{json .State.Status}},'
     '"OOMKilled":{{json .State.OOMKilled}},"ExitCode":{{json .State.ExitCode}}}}'
 )
+_PAPERCLIP_HEALTH = (
+    '{{.Image}}|{{.State.Status}}|'
+    '{{if .State.Health}}{{.State.Health.Status}}{{else}}unknown{{end}}'
+)
+_IMAGE_INSPECT = (
+    '{{json .RepoDigests}}|{{json .Config.Volumes}}|{{.Os}}|{{.Architecture}}'
+)
+_PAPERCLIP_BIND = (
+    '{{range .Mounts}}{{if and (eq .Destination "/paperclip") (eq .Type "bind")}}'
+    '{{json .Source}}{{println}}{{end}}{{end}}'
+)
+_PAPERCLIP_TELEMETRY = (
+    '{"id":{{json .Id}},"name":{{json .Name}},'
+    '"project":{{json (index .Config.Labels "com.docker.compose.project")}},'
+    '"service":{{json (index .Config.Labels "com.docker.compose.service")}},'
+    '"health":{{if .State.Health}}{{json .State.Health.Status}}{{else}}"unknown"{{end}},'
+    '"running":{{json .State.Running}}}'
+)
 
 
 class SafeAbort(RuntimeError):
@@ -97,6 +118,147 @@ class LocalDocker:
         return [DOCKER_COMMAND, "context", "inspect", "--format",
                 '{{(index .Endpoints "docker").Host}}', self.context]
 
+    def _local_prefix(self):
+        if not isinstance(self.endpoint, str) or not LOCAL_PIPE.fullmatch(self.endpoint):
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return [DOCKER_COMMAND, "--host", self.endpoint]
+
+    @staticmethod
+    def _no_extra_args(template, nonce, image, fixture, scratch):
+        if any(value is not None for value in (template, nonce, image, fixture, scratch)):
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+
+    @staticmethod
+    def _candidate_nonce(nonce):
+        if not isinstance(nonce, str) or not re.fullmatch(r"[a-f0-9]{32}", nonce):
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return nonce
+
+    @staticmethod
+    def _image_id(image):
+        if not isinstance(image, str) or not re.fullmatch(r"sha256:[a-f0-9]{64}", image):
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return image
+
+    @staticmethod
+    def _mount_sources(fixture, scratch):
+        def checked(value, name):
+            if (not isinstance(value, str) or any(ch in value for ch in ",\x00\r\n")
+                    or any(ch in value for ch in "*?\"<>|")):
+                raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+            path = PureWindowsPath(value)
+            if (not path.is_absolute() or not re.fullmatch(r"[A-Za-z]:", path.drive)
+                    or path.root != "\\" or ".." in path.parts or path.name.lower() != name
+                    or str(path).casefold() != value.casefold()
+                    or any(":" in part or part.endswith((" ", ".")) for part in path.parts[1:])):
+                raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+            return path
+
+        fixture_path = checked(fixture, "fixture.cjs")
+        scratch_path = checked(scratch, "scratch")
+        if fixture_path.parent != scratch_path.parent:
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return str(fixture_path), str(scratch_path)
+
+    def _paperclip_list_args(self, cid, template, timeout, nonce, image, fixture, scratch):
+        self._no_extra_args(template, nonce, image, fixture, scratch)
+        if cid is not None or timeout != DOCKER_TIMEOUT:
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return self._local_prefix() + [
+            "container", "ls", "--quiet", "--no-trunc",
+            "--filter", "name=^/nexlabs-paperclip-paperclip-1$",
+            "--filter", "label=com.docker.compose.project=nexlabs-paperclip",
+            "--filter", "label=com.docker.compose.service=paperclip",
+        ]
+
+    def _paperclip_health_args(self, cid, template, timeout, nonce, image, fixture, scratch):
+        self._no_extra_args(template, nonce, image, fixture, scratch)
+        canonical_cid = _canonical_container_id(cid, "DOCKER_ARGUMENTS_INVALID")
+        if timeout != DOCKER_TIMEOUT:
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return self._local_prefix() + [
+            "container", "inspect", "--format", _PAPERCLIP_HEALTH, canonical_cid,
+        ]
+
+    def _image_inspect_args(self, cid, template, timeout, nonce, image, fixture, scratch):
+        self._no_extra_args(template, nonce, None, fixture, scratch)
+        self._image_id(image)
+        if cid is not None or timeout != DOCKER_TIMEOUT:
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return self._local_prefix() + [
+            "image", "inspect", "--format", _IMAGE_INSPECT, image,
+        ]
+
+    def _paperclip_bind_args(self, cid, template, timeout, nonce, image, fixture, scratch):
+        self._no_extra_args(template, nonce, image, fixture, scratch)
+        canonical_cid = _canonical_container_id(cid, "DOCKER_ARGUMENTS_INVALID")
+        if timeout != DOCKER_TIMEOUT:
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return self._local_prefix() + [
+            "container", "inspect", "--format", _PAPERCLIP_BIND, canonical_cid,
+        ]
+
+    def _candidate_create_args(self, cid, template, timeout, nonce, image, fixture, scratch):
+        self._no_extra_args(template, None, None, None, None)
+        self._candidate_nonce(nonce)
+        self._image_id(image)
+        fixture_source, scratch_source = self._mount_sources(fixture, scratch)
+        if cid is not None or timeout != 12:
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        name = "nexlabs-cap01-" + nonce
+        return self._local_prefix() + [
+            "container", "create", "--name", name, "--label", "nex.cap01=" + nonce,
+            "--pull", "never", "--network", "none", "--read-only", "--user", "65532:65532",
+            "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--cpus", "1",
+            "--cgroupns", "private", "--memory", "512m", "--memory-swap", "512m",
+            "--pids-limit", "64", "--restart", "no", "--no-healthcheck",
+            "--log-driver", "none", "--stop-timeout", "5",
+            "--mount", "type=bind,source=" + fixture_source + ",target=/fixture.cjs,readonly",
+            "--mount", "type=bind,source=" + scratch_source + ",target=/scratch",
+            "--interactive", "--entrypoint", "node", image, "/fixture.cjs",
+        ]
+
+    def _candidate_find_by_name_args(self, cid, template, timeout, nonce, image, fixture, scratch):
+        self._no_extra_args(template, None, image, fixture, scratch)
+        nonce = self._candidate_nonce(nonce)
+        if cid is not None or timeout != DOCKER_TIMEOUT:
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        name = "nexlabs-cap01-" + nonce
+        return self._local_prefix() + [
+            "container", "ls", "--all", "--quiet", "--no-trunc",
+            "--filter", "name=^/" + name + "$",
+            "--filter", "label=nex.cap01=" + nonce,
+        ]
+
+    def _candidate_remove_args(self, cid, template, timeout, nonce, image, fixture, scratch):
+        self._no_extra_args(template, None, image, fixture, scratch)
+        canonical_cid = _canonical_container_id(cid, "DOCKER_ARGUMENTS_INVALID")
+        self._candidate_nonce(nonce)
+        if timeout != 12:
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return self._local_prefix() + ["container", "rm", canonical_cid]
+
+    def _candidate_find_by_id_args(self, cid, template, timeout, nonce, image, fixture, scratch):
+        self._no_extra_args(template, None, image, fixture, scratch)
+        canonical_cid = _canonical_container_id(cid, "DOCKER_ARGUMENTS_INVALID")
+        nonce = self._candidate_nonce(nonce)
+        if timeout != DOCKER_TIMEOUT:
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return self._local_prefix() + [
+            "container", "ls", "--all", "--quiet", "--no-trunc",
+            "--filter", "id=" + canonical_cid,
+            "--filter", "label=nex.cap01=" + nonce,
+        ]
+
+    def _paperclip_telemetry_args(self, cid, template, timeout, nonce, image, fixture, scratch):
+        self._no_extra_args(template, nonce, image, fixture, scratch)
+        canonical_cid = _canonical_container_id(cid, "DOCKER_ARGUMENTS_INVALID")
+        if timeout != DOCKER_TIMEOUT:
+            raise SafeAbort("DOCKER_ARGUMENTS_INVALID")
+        return self._local_prefix() + [
+            "container", "inspect", "--format", _PAPERCLIP_TELEMETRY, canonical_cid,
+        ]
+
     def _container_inspect_args(self, cid, template, timeout):
         canonical_cid = _canonical_container_id(cid, "DOCKER_ARGUMENTS_INVALID")
         if (not isinstance(self.endpoint, str) or not LOCAL_PIPE.fullmatch(self.endpoint)
@@ -114,15 +276,34 @@ class LocalDocker:
         return [DOCKER_COMMAND, "--host", self.endpoint, "container", "stop",
                 "--timeout", "5", canonical_cid]
 
-    def _capture(self, operation_id, *, cid=None, template=None, timeout=DOCKER_TIMEOUT):
+    def _capture(self, operation_id, *, cid=None, template=None, timeout=DOCKER_TIMEOUT,
+                 nonce=None, image=None, fixture=None, scratch=None):
         if not isinstance(operation_id, str) or operation_id not in _DOCKER_OPERATION_IDS:
             raise SafeAbort("DOCKER_OPERATION_ID_INVALID")
         if operation_id == "CONTEXT_INSPECT":
+            self._no_extra_args(template, nonce, image, fixture, scratch)
             args = self._context_args(cid, template, timeout)
         elif operation_id == "CONTAINER_INSPECT":
+            self._no_extra_args(None, nonce, image, fixture, scratch)
             args = self._container_inspect_args(cid, template, timeout)
-        else:
+        elif operation_id == "CONTAINER_STOP":
+            self._no_extra_args(template, nonce, image, fixture, scratch)
             args = self._container_stop_args(cid, template, timeout)
+        else:
+            builders = {
+                "PAPERCLIP_LIST": self._paperclip_list_args,
+                "PAPERCLIP_HEALTH_INSPECT": self._paperclip_health_args,
+                "IMAGE_INSPECT": self._image_inspect_args,
+                "PAPERCLIP_BIND_INSPECT": self._paperclip_bind_args,
+                "CANDIDATE_CREATE": self._candidate_create_args,
+                "CANDIDATE_FIND_BY_NAME": self._candidate_find_by_name_args,
+                "CANDIDATE_REMOVE": self._candidate_remove_args,
+                "CANDIDATE_FIND_BY_ID": self._candidate_find_by_id_args,
+                "PAPERCLIP_TELEMETRY_INSPECT": self._paperclip_telemetry_args,
+            }
+            args = builders[operation_id](
+                cid, template, timeout, nonce, image, fixture, scratch,
+            )
         try:
             out = subprocess.run(args, check=True, capture_output=True,
                                  timeout=timeout, shell=False)

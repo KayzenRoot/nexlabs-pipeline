@@ -1,0 +1,99 @@
+{
+  "schema": "nle-infra-work-order-context-lock.v1",
+  "work_order": "NLE-INFRA-WO-003-CAP-01-LAUNCHER-INT-01",
+  "status": "CANDIDATE_OFFLINE_ONLY",
+  "repository": "https://github.com/KayzenRoot/nexlabs-pipeline.git",
+  "base_sha": "00128af4eb8a70ee11814d2a4bb0e1f55b73e81e",
+  "base_tree_sha": "82ed3f897f4170be63e8729f3a62bf85f1134777",
+  "head_at_context_capture": "00128af4eb8a70ee11814d2a4bb0e1f55b73e81e",
+  "repo_id": "122c638d67a162921723c043b5248671a3af367ca0e8b1caa3b44bc8e70f2bf1",
+  "issue": {
+    "number": 12,
+    "state": "OPEN",
+    "body_sha256": "213b837ac948f6f3b9e38f83ddcabc41d19c0ffa89e56f735848bef70fe7ba1b"
+  },
+  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+  "source_pack_files": 364,
+  "work_order_path": "work-orders/NLE-INFRA-WO-003-CAP-01-LAUNCHER-INT-01.md",
+  "work_order_sha256": "5cce2402c0a7418e71a50270e65cd7af0ced2f5fc6405cebe10598596cc0c381",
+  "critical_source_fingerprints": {
+    "docs/Architecture.md": "9fc38e604e1d837fa8649a0fafdcb677801d5336925111940c2dad29c140fa3c",
+    "docs/Backlog.md": "939534435581580988f5cebdb0bf0415ef22f0a84382f0da64a75a8b62361bae",
+    "docs/Checkpoint.md": "19e2d2fdd5649437bb0045fb89eeed3fc4583e7c396e4a5240d360899d1597ca",
+    "docs/Decisions-Ledger.md": "b48376ca6f5b7f20263153d4d9af094010e589545ee32deda1037a755438f204",
+    "docs/Definition-of-Done.md": "41e9951e58ae8e05e080deab23c5f93db4988b4e621557a95b4d562b3d940780",
+    "docs/Requirements.md": "8e4c5484e9b172fae22ea460af484fcb7fd1fab8f3b7e96779087361629fdcfb",
+    "docs/Scope.md": "e3ac2829657b98802fd902e64ad5628fe4529eadaeda66673d956f472a7bb877",
+    "docs/Security.md": "4143b8fc92d4dbe916cec2a1376a7be09f396c50fe582740674578c6c889bd94",
+    "locks/NLE-INFRA-WO-003-CAP-01-DIAG-01-context-lock.json": "1b7609b947e88328357d872da78eeba869e97a3f597866ad84dc930d67de3ef5",
+    "locks/NLE-INFRA-WO-003-OPS-01-context-lock.json": "c15b526d487bd23a344f9408fea4d048aab29ad9c8b047e3138797c5616d847c",
+    "locks/source-lock.json": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+    "scripts/infra/cap01/supervisor_guards.py": "b19419ab5e80f80be39377a5829542ffe5f193cd1853b1ac202f43bbe6a1168c",
+    "scripts/infra/cap01/supervisor_policy.py": "165b638a244825c411cacbe00ed0eb98f6532b3fccf3abbdf007f01ca0557bc4",
+    "scripts/infra/cap01/supervisor_runner.py": "b8ff8ef60d2376bd587549d61bd41ec0cfd649c7345c776ab07befdd9ecebb40",
+    "scripts/infra/check_cap01_bundle.py": "bdae71ed71ce8b9fdb3cc0230f92733b4c5736b9f08179e25321a4843c8170cb",
+    "tests/test_cap01_bundle.py": "ac44c829e3ce34e39477f377f715d56a87b46423be4a5230fc7a4d0995f143fd",
+    "tests/test_cap01_supervisor_diagnostics.py": "06138d6ff378d3749bbdc360661960b6f63b59abb3b993a0a3635dd017dec435",
+    "work-orders/NLE-INFRA-WO-003-CAP-01-DIAG-01.md": "497e72a362a302aebd6b3bfbf03004aec1ba25bdabbef73aa9f9ee9bc766082d",
+    "work-orders/NLE-INFRA-WO-003-OPS-01.md": "b580de820e3ec791b8a35f0800249fe14c76d69e111b90e990d31731453f3555"
+  },
+  "untracked_candidate_inputs": {
+    "launch-authorized-window.py": {
+      "sha256_before_integration": "4785b630bea40b8b26adc48c6ad4248482f8268a8a8746e884ffe3a654282e4c",
+      "tracked_at_base": false
+    },
+    "windows_telemetry.py": {
+      "sha256_before_integration": "88dec58c2e80993d9cac798e25523bbe26e78e99dace7fa466f68ae8db958b4f",
+      "tracked_at_base": false
+    }
+  },
+  "prior_lock_divergence": {
+    "DIAG-01": {
+      "lock_sha256": "1b7609b947e88328357d872da78eeba869e97a3f597866ad84dc930d67de3ef5",
+      "base_sha": "1b643d032bb72b5377d19ac41ce70d8f3e7d320a",
+      "matches_current_base": false
+    },
+    "OPS-01": {
+      "lock_sha256": "c15b526d487bd23a344f9408fea4d048aab29ad9c8b047e3138797c5616d847c",
+      "base_sha": "b7fbfa31da6d92d19fcc6522582ae4f860821a8e",
+      "matches_current_base": false
+    },
+    "current_origin_main": "00128af4eb8a70ee11814d2a4bb0e1f55b73e81e",
+    "revalidation_proposal": "Recompile each future Work Order from a fresh main read, recapture the issue and critical fingerprints, retain prior locks as historical, and obtain new operational approval separately before Fase B."
+  },
+  "scope_lock": {
+    "offline_only": true,
+    "synthetic_fixtures_only": true,
+    "docker_or_wsl_calls": false,
+    "host_or_paperclip_runtime_access": false,
+    "login_secret_or_real_data_access": false,
+    "backup_or_restore_execution": false,
+    "capacity_load_execution": false,
+    "external_network_or_effects": false,
+    "deploy_or_vps": false,
+    "additional_spend_usd": 0,
+    "invoker_armed": false,
+    "operational_authorization_renewed": false
+  },
+  "candidate_scope": {
+    "allowed_paths": [
+      "locks/NLE-INFRA-WO-003-CAP-01-LAUNCHER-INT-01-context-lock.json",
+      "scripts/infra/cap01/launch-authorized-window.py",
+      "scripts/infra/cap01/supervisor_runner.py",
+      "scripts/infra/cap01/windows_telemetry.py",
+      "scripts/infra/check_cap01_bundle.py",
+      "tests/test_cap01_bundle.py",
+      "tests/test_cap01_launcher_operations.py",
+      "tests/test_cap01_supervisor_diagnostics.py",
+      "work-orders/NLE-INFRA-WO-003-CAP-01-LAUNCHER-INT-01.md"
+    ]
+  },
+  "stale_when": [
+    "origin/main, base SHA or base tree changes",
+    "issue #12 body or state changes",
+    "any critical source fingerprint changes",
+    "Work Order content changes after its recorded SHA-256",
+    "scope expands beyond offline launcher/telemetry operation integration",
+    "a candidate bundle, invoker or policy differs from the reviewed hashes"
+  ]
+}
