@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nexlabs:paperclip-provision-candidate:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "mode",
+    "registry_sha256",
+    "selection",
+    "candidate_count",
+    "native_api_payloads_emitted",
+    "runtime_calls",
+    "apply_allowed",
+    "blocking_gates",
+    "agent_candidates"
+  ],
+  "properties": {
+    "schema": {"const": "nexlabs.paperclip-provision-candidate.v1"},
+    "mode": {"const": "OFFLINE_CANDIDATE_ONLY"},
+    "registry_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapter_id", "model_id"],
+      "properties": {
+        "adapter_id": {"type": "string", "minLength": 1, "maxLength": 256},
+        "model_id": {"type": "string", "minLength": 1, "maxLength": 256}
+      }
+    },
+    "candidate_count": {"const": 105},
+    "native_api_payloads_emitted": {"const": 0},
+    "runtime_calls": {"const": 0},
+    "apply_allowed": {"const": false},
+    "blocking_gates": {"type": "array", "minItems": 1, "uniqueItems": true},
+    "agent_candidates": {
+      "type": "array",
+      "minItems": 105,
+      "maxItems": 105,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "canonical_id",
+          "operation",
+          "source_lock_sha256",
+          "runtime_id",
+          "runtime_match_verified",
+          "desired_state"
+        ],
+        "properties": {
+          "canonical_id": {"type": "string", "minLength": 1},
+          "operation": {"enum": ["RECONCILE_EXISTING", "CREATE_IF_ABSENT"]},
+          "source_lock_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "runtime_id": {"type": "null"},
+          "runtime_match_verified": {"const": false},
+          "desired_state": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "enabled",
+              "heartbeat_enabled",
+              "skills",
+              "tool_grants",
+              "credential_grants",
+              "workflows_enabled",
+              "external_effects",
+              "max_additional_spend_usd"
+            ],
+            "properties": {
+              "status": {"const": "paused"},
+              "enabled": {"const": false},
+              "heartbeat_enabled": {"const": false},
+              "skills": {"type": "array", "maxItems": 0},
+              "tool_grants": {"type": "array", "maxItems": 0},
+              "credential_grants": {"type": "array", "maxItems": 0},
+              "workflows_enabled": {"const": false},
+              "external_effects": {"const": "DENY"},
+              "max_additional_spend_usd": {"const": 0}
+            }
+          }
+        }
+      }
+    }
+  }
+}
