@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from .core import ROOT, build, canonical_bytes, provision_plan, read_json, safe_path, verify_document
+from .paperclip_provision import compile_candidates, validate_candidate
 
 
 def main():
@@ -12,6 +13,12 @@ def main():
     commands.add_parser("verify", help="validate source pack and compile both documents")
     commands.add_parser("build", help="emit candidate registry and agent locks")
     commands.add_parser("plan", help="emit disabled, offline provision intentions")
+    candidates = commands.add_parser(
+        "candidates", help="emit paused offline candidates using explicit model selection")
+    candidates.add_argument("--adapter", required=True,
+                            help="owner-selected runtime adapter ID; no default")
+    candidates.add_argument("--model", required=True,
+                            help="owner-selected model ID; no default")
     validate = commands.add_parser("validate", help="verify a previously emitted JSON")
     validate.add_argument("document", type=Path,
                           help="repository-relative path to a JSON artifact")
@@ -27,6 +34,10 @@ def main():
             document_path = safe_path(ROOT, args.document.as_posix())
             verify_document(read_json(document_path, ROOT))
             print("REGISTRY_DOCUMENT_OK")
+        elif args.command == "candidates":
+            document = compile_candidates(args.adapter, args.model)
+            validate_candidate(document, args.adapter, args.model)
+            sys.stdout.buffer.write(canonical_bytes(document))
         else:
             document = build() if args.command == "build" else provision_plan()
             sys.stdout.buffer.write(canonical_bytes(document))

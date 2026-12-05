@@ -1,0 +1,108 @@
+{
+  "schema": "nle-infra-work-order-context-lock.v1",
+  "work_order": "NLE-INFRA-WO-004-AGENT-PROVISIONER-01",
+  "status": "CANDIDATE_OFFLINE_ONLY",
+  "repository": "https://github.com/KayzenRoot/nexlabs-pipeline.git",
+  "repo_id": "89c966837e8edee8080db7e42995e98627eac020e676da78634241d9d97e3de5",
+  "base_sha": "2379ca7eddd7b25d59c644ec46e63b1c6193e2c0",
+  "base_tree_sha": "60c58e66065436dc9e23349c161692cb3a7c6cca",
+  "head_at_context_capture": "2379ca7eddd7b25d59c644ec46e63b1c6193e2c0",
+  "branch": "codex/nle-infra-wo-004-agent-provisioner-01",
+  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+  "source_pack_files": 364,
+  "work_order_path": "work-orders/NLE-INFRA-WO-004-AGENT-PROVISIONER-01.md",
+  "work_order_sha256": "5870f604705d3809d0bb65c3ce7499be3b9cc044998c8cf0341a567678922a31",
+  "issue_context": {
+    "12": {
+      "state": "OPEN",
+      "updated_at": "2026-12-04T20:43:38Z",
+      "acceptance": "four operational criteria remain unchecked; no status change authorized"
+    },
+    "13": {
+      "state": "OPEN",
+      "updated_at": "2026-12-02T11:44:18Z",
+      "entry_gate": "live work follows recovery acceptance in issue 12"
+    }
+  },
+  "critical_source_fingerprints": {
+    "docs/Architecture.md": "9fc38e604e1d837fa8649a0fafdcb677801d5336925111940c2dad29c140fa3c",
+    "docs/Backlog.md": "939534435581580988f5cebdb0bf0415ef22f0a84382f0da64a75a8b62361bae",
+    "docs/Checkpoint.md": "19e2d2fdd5649437bb0045fb89eeed3fc4583e7c396e4a5240d360899d1597ca",
+    "docs/Decisions-Ledger.md": "b48376ca6f5b7f20263153d4d9af094010e589545ee32deda1037a755438f204",
+    "docs/Definition-of-Done.md": "41e9951e58ae8e05e080deab23c5f93db4988b4e621557a95b4d562b3d940780",
+    "docs/Requirements.md": "8e4c5484e9b172fae22ea460af484fcb7fd1fab8f3b7e96779087361629fdcfb",
+    "docs/Scope.md": "e3ac2829657b98802fd902e64ad5628fe4529eadaeda66673d956f472a7bb877",
+    "docs/Security.md": "4143b8fc92d4dbe916cec2a1376a7be09f396c50fe582740674578c6c889bd94",
+    "locks/source-lock.json": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+    "registry/core.py": "3c3e61544d95c299c35653dc791fd4b1f4177e583d9cb87b070a657d8d75e181",
+    "registry/policy.json": "e19682df6cc9f84d8e935bb829f29bbff10d6ea8f0a80ae80b30dfcead0cfd7f",
+    "registry/schemas/provision-plan-v1.json": "969c0b934e0b9d0496b212aa83cb730480bd61db3572105c1b6a02f60da5ba54",
+    "registry/__main__.py": "5a5815f1e871dda9c76265a95637d9dea4c1f0c51287301aadc9a49fc3739229",
+    "registry/README.md": "b333c726b0458549ab829543dd83722bb34d3c774eaf6f4bde82ac75c1d5eba5",
+    "deploy/local/agents/README.md": "2d0a67f1b92a1c6bd90c349eef41dd2d70926ba4a3aae46300798db1482c9419",
+    "work-orders/NLE-SR-WO-001.md": "b4114f41acfdd421ec0158f458443e08b7c41f03fc6699e84ba8c202f412cb73",
+    "work-orders/NLE-INFRA-WO-003-OPS-01.md": "b580de820e3ec791b8a35f0800249fe14c76d69e111b90e990d31731453f3555",
+    "tests/test_registry.py": "795d0bf14efffc9c83d35fb0e16e03cba4d6a39277b06b69e1c5f8952706c827"
+  },
+  "canonical_git_blob_fingerprints": {
+    "docs/Architecture.md": "6b22865933fa7a3c81ec913dacf96137237cae85",
+    "docs/Backlog.md": "f80b02aefaeee2c5e11a5be5acd3de278fec37f3",
+    "docs/Checkpoint.md": "d8f6e916abf2f354d20fc02cdf186c6ca07f86d8",
+    "docs/Decisions-Ledger.md": "df7c47def352a4fd3151e156d43007325209817d",
+    "docs/Definition-of-Done.md": "c3ee3206e1d456045202339616512a0386d00f33",
+    "docs/Requirements.md": "ea8512ff62cbd0b849d3b19a15462f9f6f764901",
+    "docs/Scope.md": "9dc00ca1509728f2d6812daeceaaee2d1db2a2a5",
+    "docs/Security.md": "c09eaab28274f32e1cf7b5ca30446b1aefd79466",
+    "locks/source-lock.json": "86bff14a49f366b524874f9ff1915372fa743756",
+    "registry/core.py": "6f0c13e6f96e7ccd2b26ddbaba5efe31c3321219",
+    "registry/policy.json": "857ef7804612c9c2d6ffbc0c320460aff63c1cd8",
+    "registry/schemas/provision-plan-v1.json": "f83ab123b813e4585785bafa87a8eea0cd732b36",
+    "registry/__main__.py": "cd67efc0e2aaa4b861c5e5cd82e66c61d9617d72",
+    "registry/README.md": "d3b51c7124cafa9b2bb9f89ecf3b6480ce954495",
+    "deploy/local/agents/README.md": "51a91511324d92625778c8643d68039de3d81f85",
+    "work-orders/NLE-SR-WO-001.md": "3122732f971691df47ffcecf125028c6b2249bb3",
+    "work-orders/NLE-INFRA-WO-003-OPS-01.md": "0107c7fa3c59554494306df313d38dd4a57bca61",
+    "tests/test_registry.py": "55d904a8ea5f940b873c246300aa6abb19baca97"
+  },
+  "scope_lock": {
+    "offline_only": true,
+    "synthetic_fixtures_only": true,
+    "paperclip_api_access": false,
+    "runtime_calls": false,
+    "network": false,
+    "docker_or_wsl": false,
+    "issue_12_mutation": false,
+    "backup_or_restore": false,
+    "secrets_or_real_data": false,
+    "agent_creation_or_activation": false,
+    "model_calls": false,
+    "additional_spend_usd": 0,
+    "candidate_apply_allowed": false,
+    "issue_13_live_gate_bypassed": false
+  },
+  "candidate_scope": {
+    "allowed_paths": [
+      "locks/NLE-INFRA-WO-004-AGENT-PROVISIONER-01-context-lock.json",
+      "registry/paperclip_provision.py",
+      "registry/schemas/paperclip-provision-candidate-v1.json",
+      "registry/__main__.py",
+      "registry/README.md",
+      "tests/test_registry_paperclip_provision.py",
+      "work-orders/NLE-INFRA-WO-004-AGENT-PROVISIONER-01.md"
+    ],
+    "forbidden": [
+      "Paperclip API/database writes",
+      "Docker or WSL calls",
+      "activation, heartbeat, task or workflow execution",
+      "credential or skill grants",
+      "issue #12 or #13 mutation",
+      "backup, restore, deploy, VPS, secrets, real data, or spend"
+    ]
+  },
+  "verification": {
+    "status": "PENDING_FINAL_REVIEW_AND_CI",
+    "independent_review": "PENDING",
+    "checkpoint_promotion": false,
+    "issue_closure": false
+  }
+}
