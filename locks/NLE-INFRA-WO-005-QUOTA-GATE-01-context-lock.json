@@ -1,0 +1,106 @@
+{
+  "schema": "nle-infra-work-order-context-lock.v1",
+  "work_order": "NLE-INFRA-WO-005-QUOTA-GATE-01",
+  "status": "CANDIDATE_OFFLINE_ONLY",
+  "repository": "https://github.com/KayzenRoot/nexlabs-pipeline.git",
+  "repo_id": "575fed71545be06cb51bee55dd03734cc52eecfa1fd53cd6a33e2f2bd809c8f9",
+  "base_sha": "21574f99ae5729c67c40c2df461563759ff48dd2",
+  "base_tree_sha": "96d3230aef4c073b02a78c6a316d6c9a961bb9f2",
+  "head_at_context_capture": "21574f99ae5729c67c40c2df461563759ff48dd2",
+  "branch": "codex/nle-infra-wo-005-quota-gate-01",
+  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+  "source_pack_files": 364,
+  "work_order_path": "work-orders/NLE-INFRA-WO-005-QUOTA-GATE-01.md",
+  "work_order_sha256": "a0a9eabc28b8a8c133f383b8d389ce0e4efb0836c30c78ada9c3fffb1f20f010",
+  "issue_context": {
+    "12": {
+      "state": "OPEN",
+      "updated_at": "2026-12-05T15:04:06Z",
+      "acceptance": "operational criteria NOT_RUN; unchanged"
+    },
+    "13": {
+      "state": "OPEN",
+      "updated_at": "2026-12-02T11:44:18Z",
+      "entry_gate": "live execution follows recovery acceptance in issue 12"
+    }
+  },
+  "critical_source_fingerprints": {
+    "docs/Architecture.md": "9fc38e604e1d837fa8649a0fafdcb677801d5336925111940c2dad29c140fa3c",
+    "docs/Backlog.md": "550f41eac57867cbffff9a1477f39bab870406b4d95029a77b1bf1c754eec521",
+    "docs/Checkpoint.md": "38dc3e6de728465725142624ec239bfc976f08d0d7324e2352ad0650970aeb79",
+    "docs/Decisions-Ledger.md": "b48376ca6f5b7f20263153d4d9af094010e589545ee32deda1037a755438f204",
+    "docs/Definition-of-Done.md": "41e9951e58ae8e05e080deab23c5f93db4988b4e621557a95b4d562b3d940780",
+    "docs/Requirements.md": "8e4c5484e9b172fae22ea460af484fcb7fd1fab8f3b7e96779087361629fdcfb",
+    "docs/Scope.md": "e3ac2829657b98802fd902e64ad5628fe4529eadaeda66673d956f472a7bb877",
+    "docs/Security.md": "4143b8fc92d4dbe916cec2a1376a7be09f396c50fe582740674578c6c889bd94",
+    "locks/source-lock.json": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+    "tests/test_workflow_adversarial.py": "4a40f51fc6f97662a76322a5f5854b75c666a720c9e6e34ae492e94ecbb7c694",
+    "tests/test_workflow_controls.py": "cd114ecebd3e436d8ba84f59ade17bfc690f2483553fb4eb0224f84d3ecbb9e3",
+    "work-orders/NLE-INFRA-WO-004-AGENT-PROVISIONER-01.md": "5870f604705d3809d0bb65c3ce7499be3b9cc044998c8cf0341a567678922a31",
+    "work-orders/NLE-INFRA-WO-005-QUOTA-GATE-01.md": "a0a9eabc28b8a8c133f383b8d389ce0e4efb0836c30c78ada9c3fffb1f20f010",
+    "workflow/README.md": "9d58c90a92768d90c467a16feca3451f1332747d8ba59e74888a293db62d835c",
+    "workflow/__main__.py": "4841be0a98878e1b690ced0fd49ab6f5ead38dd990a605942dd86750d6c718ab",
+    "workflow/commands.py": "f9232c05399c31df1af69a5599b2514af4523f1dee7895af6475ac9f8ab5108e",
+    "workflow/context_lock.py": "2431651dfa378b2341e682bc25b144ecde375387e39a6ff3b49f9018b78a315a",
+    "workflow/contracts.py": "fe2f660f1c1842b47dae86c13158b2b2e381f783cb7b2f627e653ec633fe12e9",
+    "workflow/ledger.py": "b15aaacaa60c10c45793f5f821eb66bb99bf0d359e25b46e25e4d1d1d020b670",
+    "workflow/migrations.py": "859aa05f3dd13677c5cbb4eb5e1923982c9ba673b7de5e01c101a4337481ed57",
+    "workflow/schema_validation.py": "4696501471740b6cb7521a080ca568504c0fe66bbbe5448323f2a63c0f2641be",
+    "workflow/schemas/run-v1.json": "18d1899b36ff3803b4e72f6c12fa66a2987fe0b888a2fec96f3aa6b06e836d15"
+  },
+  "canonical_git_blob_fingerprints": {
+    "docs/Architecture.md": "6b22865933fa7a3c81ec913dacf96137237cae85",
+    "docs/Backlog.md": "21d82be267de04b695c806ea6602430ba0f59cbe",
+    "docs/Checkpoint.md": "3e7582dd41fcaad388d47a17fd1b2c4c90c78e2f",
+    "docs/Decisions-Ledger.md": "df7c47def352a4fd3151e156d43007325209817d",
+    "docs/Definition-of-Done.md": "c3ee3206e1d456045202339616512a0386d00f33",
+    "docs/Requirements.md": "ea8512ff62cbd0b849d3b19a15462f9f6f764901",
+    "docs/Scope.md": "9dc00ca1509728f2d6812daeceaaee2d1db2a2a5",
+    "docs/Security.md": "c09eaab28274f32e1cf7b5ca30446b1aefd79466",
+    "locks/source-lock.json": "86bff14a49f366b524874f9ff1915372fa743756"
+  },
+  "scope_lock": {
+    "offline_only": true,
+    "synthetic_fixtures_only": true,
+    "paperclip_api_access": false,
+    "runtime_calls": false,
+    "network": false,
+    "docker_or_wsl": false,
+    "issue_12_mutation": false,
+    "backup_or_restore": false,
+    "secrets_or_real_data": false,
+    "agent_creation_or_activation": false,
+    "model_calls": false,
+    "additional_spend_usd": 0,
+    "candidate_apply_allowed": false,
+    "issue_13_live_gate_bypassed": false,
+    "source_authentication_proven": false,
+    "live_readiness_claim_allowed": false
+  },
+  "candidate_scope": {
+    "allowed_paths": [
+      "work-orders/NLE-INFRA-WO-005-QUOTA-GATE-01.md",
+      "locks/NLE-INFRA-WO-005-QUOTA-GATE-01-context-lock.json",
+      "workflow/quota.py",
+      "workflow/schemas/quota-evidence-v1.json",
+      "workflow/__main__.py",
+      "workflow/README.md",
+      "tests/test_workflow_quota.py"
+    ],
+    "forbidden": [
+      "Paperclip API/database/runtime",
+      "provider authentication or live quota reads",
+      "Docker, WSL, VPS, network or credentials",
+      "queue, ledger, migrations or workflow-run schema changes",
+      "agent/workflow creation or activation",
+      "issue #12/#13 mutation, backup, restore, deploy or checkpoint promotion",
+      "paid fallback, external effects or spend"
+    ]
+  },
+  "verification": {
+    "status": "PENDING_IMPLEMENTATION",
+    "independent_review": "PENDING",
+    "checkpoint_promotion": false,
+    "issue_closure": false
+  }
+}
