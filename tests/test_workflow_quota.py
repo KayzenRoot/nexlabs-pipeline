@@ -43,7 +43,26 @@ def evaluate(document: dict, *, now: datetime = NOW, max_age: int = 120) -> dict
     return evaluate_quota_policy(document, now=now, max_age_seconds=max_age)
 
 
+def unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
 class QuotaPolicyTests(unittest.TestCase):
+    def test_quota_context_lock_has_unique_source_fingerprint_paths(self):
+        lock = json.loads(
+            Path("locks/NLE-INFRA-WO-005-QUOTA-GATE-01-context-lock.json").read_text(
+                encoding="utf-8"),
+            object_pairs_hook=unique_json_object,
+        )
+        fingerprints = lock["critical_source_fingerprints"]
+        self.assertIn("tests/test_workflow_controls.py", fingerprints)
+        self.assertIn("tests/test_workflow_adversarial.py", fingerprints)
+
     def test_below_pause_threshold_is_conditional_only(self):
         result = evaluate(evidence(used=69))
         self.assertEqual(result["decision"], "CONDITIONAL_ONLY")
