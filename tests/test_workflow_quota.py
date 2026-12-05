@@ -198,6 +198,40 @@ class QuotaPolicyTests(unittest.TestCase):
                             load_quota_evidence(path)
                         self.assertEqual(str(error.exception), "QUOTA_INPUT_INVALID")
 
+    def test_deeply_nested_json_fails_closed_with_sanitized_input_error(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "deep.json"
+            path.write_text("[" * 100_000 + "0" + "]" * 100_000, encoding="utf-8")
+            with patch("workflow.quota.Path.cwd", return_value=Path(temp)):
+                with self.assertRaises(QuotaInputError) as error:
+                    load_quota_evidence(path.name)
+            self.assertEqual(str(error.exception), "QUOTA_INPUT_INVALID")
+
+    def test_path_change_after_open_is_rejected_before_reading(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "synthetic.json"
+            path.write_text(json.dumps(evidence()), encoding="utf-8")
+            outside = Path(temp).parent / "outside.json"
+            original_resolve = Path.resolve
+            resolves = 0
+
+            def resolve_with_path_swap(candidate: Path, *args, **kwargs):
+                nonlocal resolves
+                if candidate.name == path.name:
+                    resolves += 1
+                    if resolves == 2:
+                        return outside
+                return original_resolve(candidate, *args, **kwargs)
+
+            with (
+                patch("workflow.quota.Path.cwd", return_value=Path(temp)),
+                patch.object(Path, "resolve", new=resolve_with_path_swap),
+                patch("workflow.quota.os.fdopen", side_effect=AssertionError("read attempted")),
+            ):
+                with self.assertRaises(QuotaInputError) as error:
+                    load_quota_evidence(path.name)
+            self.assertEqual(str(error.exception), "QUOTA_INPUT_INVALID")
+
     @staticmethod
     def assert_non_authorizing(result: dict):
         assert result["source_authenticated"] is False

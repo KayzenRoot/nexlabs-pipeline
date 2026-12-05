@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
+import stat
 import sys
 from typing import Any
 
@@ -60,26 +62,41 @@ def parse_utc_timestamp(value: Any) -> datetime | None:
 
 def load_quota_evidence(path: str | Path) -> Any:
     """Read a bounded evidence file confined to the current working directory."""
+    descriptor: int | None = None
     try:
         candidate = Path(path)
-        if candidate.is_absolute() or ".." in candidate.parts:
+        if candidate.is_absolute() or candidate.anchor or ".." in candidate.parts:
             raise ValueError("QUOTA_INPUT_PATH_INVALID")
         root = Path.cwd().resolve(strict=True)
         resolved = (root / candidate).resolve(strict=True)
-        if not resolved.is_relative_to(root) or not resolved.is_file():
+        if not resolved.is_relative_to(root):
             raise ValueError("QUOTA_INPUT_PATH_INVALID")
-        if resolved.stat().st_size > MAX_INPUT_BYTES:
+        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+        flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        descriptor = os.open(resolved, flags)
+        opened = os.fstat(descriptor)
+        current = (root / candidate).resolve(strict=True)
+        if not current.is_relative_to(root) or not stat.S_ISREG(opened.st_mode):
+            raise ValueError("QUOTA_INPUT_PATH_INVALID")
+        current_stat = current.stat()
+        if (not opened.st_ino or not current_stat.st_ino
+                or (opened.st_dev, opened.st_ino) != (current_stat.st_dev, current_stat.st_ino)):
+            raise ValueError("QUOTA_INPUT_PATH_CHANGED")
+        if opened.st_size > MAX_INPUT_BYTES:
             raise ValueError("QUOTA_INPUT_TOO_LARGE")
+        with os.fdopen(descriptor, "rb") as stream:
+            descriptor = None
+            raw = stream.read(MAX_INPUT_BYTES + 1)
+        if len(raw) > MAX_INPUT_BYTES:
+            raise ValueError("QUOTA_INPUT_TOO_LARGE")
+        document = json.loads(raw.decode("utf-8"))
     except OSError as exc:
         raise QuotaInputError("QUOTA_INPUT_UNAVAILABLE") from exc
-    except (RuntimeError, TypeError, ValueError) as exc:
+    except (RecursionError, RuntimeError, TypeError, ValueError) as exc:
         raise QuotaInputError("QUOTA_INPUT_INVALID") from exc
-    try:
-        document = json.loads(resolved.read_text(encoding="utf-8"))
-    except OSError as exc:
-        raise QuotaInputError("QUOTA_INPUT_UNAVAILABLE") from exc
-    except ValueError as exc:
-        raise QuotaInputError("QUOTA_INPUT_INVALID") from exc
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
     return document
 
 
@@ -97,7 +114,7 @@ def _document_reason(document: Any) -> str | None:
         return "QUOTA_DOCUMENT_INVALID"
     try:
         validate_document(document, QUOTA_EVIDENCE_SCHEMA)
-    except (OSError, ValueError, TypeError, KeyError):
+    except (OSError, RecursionError, ValueError, TypeError, KeyError):
         return "QUOTA_SCHEMA_INVALID"
     return None
 
