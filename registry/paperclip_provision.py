@@ -85,13 +85,18 @@ def compile_candidates(adapter_id, model_id):
     }
 
 
-def validate_candidate(document):
-    """Recompile and compare the exact document; reject changed candidates."""
+def validate_candidate(document, expected_adapter_id, expected_model_id):
+    """Recompile against explicit owner choices outside the candidate file."""
+    expected_adapter_id = _selection(expected_adapter_id,
+                                     "ADAPTER_SELECTION_REQUIRED")
+    expected_model_id = _selection(expected_model_id, "MODEL_SELECTION_REQUIRED")
     require(isinstance(document, dict) and document.get("schema") == SCHEMA,
             "CANDIDATE_SCHEMA_INVALID")
     selection = document.get("selection")
     require(isinstance(selection, dict), "CANDIDATE_SELECTION_INVALID")
-    expected = compile_candidates(selection.get("adapter_id"),
-                                   selection.get("model_id"))
+    require(selection == {"adapter_id": expected_adapter_id,
+                          "model_id": expected_model_id},
+            "CANDIDATE_SELECTION_MISMATCH")
+    expected = compile_candidates(expected_adapter_id, expected_model_id)
     require(document == expected, "CANDIDATE_CONTENT_MISMATCH")
     return True

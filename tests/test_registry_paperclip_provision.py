@@ -3,13 +3,14 @@ import contextlib
 import copy
 import io
 import json
+import re
 import sys
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from registry.__main__ import main
-from registry.core import CEO, RegistryError, provision_plan
+from registry.core import CEO, ROOT, RegistryError, provision_plan
 from registry.paperclip_provision import (
     BLOCKING_GATES,
     compile_candidates,
@@ -72,19 +73,33 @@ class PaperclipProvisionCandidateTests(unittest.TestCase):
                 with self.assertRaisesRegex(RegistryError, code):
                     compile_candidates(adapter, model)
 
+    def test_schema_selection_patterns_reject_control_characters(self):
+        schema_path = ROOT / "registry/schemas/paperclip-provision-candidate-v1.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        properties = schema["properties"]["selection"]["properties"]
+        for field in ("adapter_id", "model_id"):
+            pattern = re.compile(properties[field]["pattern"])
+            self.assertIsNotNone(pattern.fullmatch("provider/model-v1"))
+            self.assertIsNone(pattern.fullmatch("model\ninvalid"))
+            self.assertIsNone(pattern.fullmatch("bad\x01value"))
+
     def test_tampered_candidate_fails_closed(self):
         document = copy.deepcopy(self.candidate)
         document["agent_candidates"][0]["desired_state"]["enabled"] = True
         with self.assertRaisesRegex(RegistryError, "CANDIDATE_CONTENT_MISMATCH"):
-            validate_candidate(document)
+            validate_candidate(document, "fixture-adapter", "fixture-model")
         document = copy.deepcopy(self.candidate)
         document["unrecognized"] = True
         with self.assertRaisesRegex(RegistryError, "CANDIDATE_CONTENT_MISMATCH"):
-            validate_candidate(document)
+            validate_candidate(document, "fixture-adapter", "fixture-model")
+        document = copy.deepcopy(self.candidate)
+        document["selection"]["model_id"] = "different-model"
+        with self.assertRaisesRegex(RegistryError, "CANDIDATE_SELECTION_MISMATCH"):
+            validate_candidate(document, "fixture-adapter", "fixture-model")
 
     def test_candidate_validation_is_deterministic(self):
         candidate = copy.deepcopy(self.candidate)
-        self.assertTrue(validate_candidate(candidate))
+        self.assertTrue(validate_candidate(candidate, "fixture-adapter", "fixture-model"))
         self.assertEqual(candidate, self.candidate)
 
     def test_compiler_uses_no_network_or_process_calls(self):

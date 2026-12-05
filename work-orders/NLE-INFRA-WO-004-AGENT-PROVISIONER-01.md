@@ -54,8 +54,8 @@ Offline and synthetic only; USD 0. Do not access Paperclip runtime, Docker, WSL,
 - **AC01:** CLI requires `--adapter` and `--model`; empty, missing, malformed or control-character values fail closed.
 - **AC02:** output covers all 105 canonical identities, preserves the owner selection and is byte-deterministic.
 - **AC03:** Zeus is reconcile-only; all desired states are paused with no capabilities and USD 0.
-- **AC04:** candidate schema and exact recompilation reject unknown or tampered content; output states zero API payloads, zero runtime calls and `apply_allowed=false`.
-- **AC05:** synthetic regressions cover selection, determinism, identity, state, tampering and absence of network/process calls.
+- **AC04:** candidate schema and exact recompilation reject unknown or tampered content; validation requires adapter/model choices supplied separately from the artifact and rejects a model-only substitution; output states zero API payloads, zero runtime calls and `apply_allowed=false`.
+- **AC05:** synthetic regressions cover selection, control-character rejection in code/schema, determinism, identity, state, tampering and absence of network/process calls.
 - **AC06:** no runtime or issue #12 status changes; source validation, registry validation, tests, CI and independent review pass on the exact candidate SHA.
 
 ## TESTS AND DELIVERABLES

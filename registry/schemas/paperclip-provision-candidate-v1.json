@@ -24,8 +24,18 @@
       "additionalProperties": false,
       "required": ["adapter_id", "model_id"],
       "properties": {
-        "adapter_id": {"type": "string", "minLength": 1, "maxLength": 256},
-        "model_id": {"type": "string", "minLength": 1, "maxLength": 256}
+        "adapter_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "model_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+        }
       }
     },
     "candidate_count": {"const": 105},

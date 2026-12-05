@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from .core import ROOT, build, canonical_bytes, provision_plan, read_json, safe_path, verify_document
-from .paperclip_provision import compile_candidates
+from .paperclip_provision import compile_candidates, validate_candidate
 
 
 def main():
@@ -36,6 +36,7 @@ def main():
             print("REGISTRY_DOCUMENT_OK")
         elif args.command == "candidates":
             document = compile_candidates(args.adapter, args.model)
+            validate_candidate(document, args.adapter, args.model)
             sys.stdout.buffer.write(canonical_bytes(document))
         else:
             document = build() if args.command == "build" else provision_plan()

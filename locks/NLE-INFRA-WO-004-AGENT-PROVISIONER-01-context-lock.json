@@ -11,7 +11,7 @@
   "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "source_pack_files": 364,
   "work_order_path": "work-orders/NLE-INFRA-WO-004-AGENT-PROVISIONER-01.md",
-  "work_order_sha256": "3195137b15237d6b5ac6ae6ad92be9413fdef275595e2fa50cef2c88f3c81b16",
+  "work_order_sha256": "5870f604705d3809d0bb65c3ce7499be3b9cc044998c8cf0341a567678922a31",
   "issue_context": {
     "12": {
       "state": "OPEN",
