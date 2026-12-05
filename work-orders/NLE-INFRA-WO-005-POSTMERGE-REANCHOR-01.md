@@ -56,7 +56,16 @@ Reanchor the shared `NLE-WF-WO-001` Context Lock to the exact integrated `main` 
 - **AC04:** The new Context Lock records the exact base/tree/capture, base source fingerprints, allowed paths, zero-spend repository-only limits, open issue states, and historical-object digest; it contains no mutable candidate-gate status fields.
 - **AC05:** JSON validation, fingerprint and historical-object audit, `py -3.12 -m workflow verify`, the relevant lock-lifecycle regression, `py -3.12 scripts/validate_sources.py`, `py -3.12 scripts/security/scan_repository.py`, and `git diff --check` pass on the exact candidate.
 - **AC06:** Required GitHub checks/scanners and independent review pass on the exact PR HEAD; any base movement requires safe recompile/rebase and rerunning affected gates.
-- **AC07:** If integrated, squash follows branch protection without bypass; main read-back is the expected successor to `76a02e0`, `py -3.12 -m workflow verify` passes, the historical object remains unchanged, and issues #12/#13 remain OPEN. No checkpoint promotion is claimed.
+- **AC07:** If integrated, squash follows branch protection without bypass; main read-back is a direct child of `76a02e0` and its tree equals the approved candidate tree; the historical object remains unchanged and issues #12/#13 remain OPEN. On that post-squash read-back, ordinary `py -3.12 -m workflow verify` is expected to reject with `CONTEXT_LOCK_MAIN_STALE`: squash advances `origin/main` while the committed candidate lock remains anchored to its authorized base. Do not report this read-back command as PASS. Candidate validation must pass on the exact PR HEAD; the next substantive Work Order must capture the fresh integrated main in its Context Lock and include any shared-lock reanchor within its own scope. Do not create a lock-only PR. No checkpoint promotion is claimed.
+
+## Post-merge reconciliation evidence — PR #38
+
+| Stage | SHA/tree | Evidence and result |
+|---|---|---|
+| Candidate before merge | `c20d5282c5630d2664e9b2e8bc67bad8bde72550` / `6800e14181f2108b50d5c9e43e01e23af22923c7` | `py -3.12 -m workflow verify` passed with `WORKFLOW_OK workflows=62 c12=5 events=1 runs=1 nonces=0`; lifecycle regression passed 1/1; source validation and security scan passed; the independent review approved this exact candidate; PR checks passed in run `47570163500`. |
+| Protected squash read-back | `00e56ebb51d4a5518f9985f4d6dbdc26be9d5f72` / `6800e14181f2108b50d5c9e43e01e23af22923c7` | Direct parent is `76a02e000fee9bf29a1b587a9878ae01cd111f75`; the base-to-main diff is exactly the three scoped paths. The same ordinary workflow command exits 1 with `WORKFLOW_REJECTED SecurityError:CONTEXT_LOCK_MAIN_STALE`, because `workflow/__main__.py` requires `origin/main == base_sha`. This is the expected fail-closed post-squash state, not candidate verification evidence. |
+
+The candidate source audit confirmed all 24 canonical and 22 implementation fingerprint pairs, source-lock SHA-256 `a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e` and source pack count 364. The nested historical `checkpoint_promotion` object remains 529 bytes with SHA-256 `a4a49b0e58c2344bc5b3a5c61a319ab9c88f90af7da0f0d9ef2434e4cb939bcb`. The read-back left `docs/Checkpoint.md` unchanged, and issues #12/#13 remain OPEN.
 
 ## TESTS AND DELIVERABLES
 
