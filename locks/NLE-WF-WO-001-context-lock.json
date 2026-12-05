@@ -2,10 +2,10 @@
  "work_order": "NLE-WF-WO-001",
  "delta": "NLE-WF-WO-001/CP-RECONCILE-002",
  "status": "CANDIDATE_CHECKPOINT_PROMOTION",
- "base_sha": "2953681b5d56a869f2703e45707d526b5ede0809",
- "base_tree_sha": "ffbca13cbee8c19a23ff0796a3d48e3cc7c3629c",
- "head_at_context_capture": "2953681b5d56a869f2703e45707d526b5ede0809",
- "head_note": "Successor lock for NLE-WF-WO-001/CP-RECONCILE-002, anchored to current main 2953681b5d56a869f2703e45707d526b5ede0809 after NLE-INFRA-WO-003/PREP-01. This checkpoint delta records the already approved NLE-WF-WO-001 DoD closure and the completed offline PREP-01. Only docs/Backlog.md and docs/Checkpoint.md are promotion-eligible; this lock is the transition artifact. Issue #12 remains open with all four operational criteria NOT_RUN.",
+ "base_sha": "92685939c6babfad0d87f4ace30a01840b9fa9b7",
+ "base_tree_sha": "180ae7a3d50998b6b6af0ef3e317f7c43361afe9",
+ "head_at_context_capture": "92685939c6babfad0d87f4ace30a01840b9fa9b7",
+ "head_note": "Successor lock for NLE-WF-WO-001/CP-RECONCILE-002, reanchored to current main 92685939c6babfad0d87f4ace30a01840b9fa9b7 after NLE-INFRA-WO-004-AGENT-PROVISIONER-01 PR #34. This reanchor refreshes only the shared Context Lock and its fingerprints; the historical checkpoint_promotion object is preserved byte-for-byte. Only docs/Backlog.md and docs/Checkpoint.md are eligible for a separate future promotion. Issue #12 remains open with all four operational criteria NOT_RUN.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
@@ -32,7 +32,7 @@
   "security/policy.json": "63ea1ee4c8f7011de79827f548d1396113fd2f87",
   "registry/core.py": "6f0c13e6f96e7ccd2b26ddbaba5efe31c3321219",
   "scripts/validate_sources.py": "3ce0d19aa907df5b7d9099154d59601588a978c1",
-  ".github/workflows/docs-validation.yml": "bf71752af3d9ba3dd86b7cd599cd639598751f1b"
+  ".github/workflows/docs-validation.yml": "091b125c82b1ae6ee6b85f0d1cff687324180ca4"
  },
  "canonical_fingerprints_sha256": {
   "docs/Checkpoint.md": "19e2d2fdd5649437bb0045fb89eeed3fc4583e7c396e4a5240d360899d1597ca",
@@ -58,7 +58,7 @@
   "security/policy.json": "53a59cffd48a1637c7db634d56b6531a04bb9e880a03edf539fb4a6a3544884d",
   "registry/core.py": "3c3e61544d95c299c35653dc791fd4b1f4177e583d9cb87b070a657d8d75e181",
   "scripts/validate_sources.py": "61fe8bf6e48c7f71d158e7122be1cd7a411ddd2c90b4978ef13739ea16596272",
-  ".github/workflows/docs-validation.yml": "d6db2a653c034dab265fb8ac797e1480a00e13baabb8b6a3a1e46294e4e57752"
+  ".github/workflows/docs-validation.yml": "6db231fe65e8a032bbbcdc985c91c8cac4053fff0d8e9ca52634209944b19d20"
  },
  "implementation_git_blob_fingerprints": {
   "workflow/__init__.py": "4c05c11aa5926541254c86939c74437716efd44e",
@@ -73,10 +73,10 @@
   "workflow/schemas/event-v1.json": "a298d638d6b5fb3f4200b71e85e6f42f269c9bf6",
   "workflow/schemas/run-v1.json": "9431f10c0dfd43c6e9ef5e6a52dac794639fd3f1",
   "workflow/schemas/command-v1.json": "bf7709bcd6150a546c903509bc7bb3e85773db55",
-  "tests/test_workflow_controls.py": "2ae4a2e9ec43ea0bddf584333a354a67e1c020a9",
+  "tests/test_workflow_controls.py": "931637e8f0ec7dc372c43e414b1b7903d563f8cc",
   "tests/test_workflow_adversarial.py": "5324c4a3b33020dee8388da7cb3076105224e4a5",
   "work-orders/NLE-WF-WO-001.md": "938a82dcd0a7690763f828e7a2a3708cc55e89b3",
-  ".github/workflows/docs-validation.yml": "bf71752af3d9ba3dd86b7cd599cd639598751f1b",
+  ".github/workflows/docs-validation.yml": "091b125c82b1ae6ee6b85f0d1cff687324180ca4",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "09f6efe250432f93b5503c6dddb9ad210a57146f",
   "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "bb724c92ab9c6a936940d82ef0c6d662b43e6b0d",
   "workflow/outcomes.py": "c0b3a0a7941f11326304676ca60792051d461552",
@@ -97,10 +97,10 @@
   "workflow/schemas/event-v1.json": "fc6035557d00b0e7934e3ecbbd644e945e0e77d0a0bb0a275c45f02fc11df2fd",
   "workflow/schemas/run-v1.json": "18d1899b36ff3803b4e72f6c12fa66a2987fe0b888a2fec96f3aa6b06e836d15",
   "workflow/schemas/command-v1.json": "93506be469ebe9017362839f8cbc7adb050560f89bb07cad9586415bb2a1db06",
-  "tests/test_workflow_controls.py": "28419863f7cf5dfd9de10212c38540b21c93b3a17d69d184d630c0919e73ecc9",
+  "tests/test_workflow_controls.py": "cd114ecebd3e436d8ba84f59ade17bfc690f2483553fb4eb0224f84d3ecbb9e3",
   "tests/test_workflow_adversarial.py": "4a40f51fc6f97662a76322a5f5854b75c666a720c9e6e34ae492e94ecbb7c694",
   "work-orders/NLE-WF-WO-001.md": "f958cb1a4eba2ab5d7ecdeb956897b58fa507e5917b6034246929947b2442ba2",
-  ".github/workflows/docs-validation.yml": "d6db2a653c034dab265fb8ac797e1480a00e13baabb8b6a3a1e46294e4e57752",
+  ".github/workflows/docs-validation.yml": "6db231fe65e8a032bbbcdc985c91c8cac4053fff0d8e9ca52634209944b19d20",
   "evidence/NLE-WF-WO-001-CD02-EXECUTION.md": "37d804981e98ffcca94095d78f5d6e0febd6f11b894e8e2800a01b31431ab16d",
   "evidence/NLE-WF-WO-001-CD03-EXECUTION.md": "9f0ce1de8b01fd1ce31bd6951294a891412bf8a4c782389fadc7aded9454de73",
   "workflow/outcomes.py": "148462c39cf3f93f6fd7f6d8e4be549be4fc04ddc21bc227bb7784e831732eb8",
@@ -112,7 +112,7 @@
   "canonical_base": 24,
   "implementation_cd06": 22
  },
- "fingerprint_status": "REANCHORED_TO_2953681_AFTER_PREP01; SOURCE_LOCK_AND_364_SOURCE_PACK_PRESERVED; 24_CANONICAL_AND_22_IMPLEMENTATION_FINGERPRINTS; ONLY_TWO_CHECKPOINT_DOCS_UPDATED",
+ "fingerprint_status": "REANCHORED_TO_9268593_AFTER_AGENT_PROVISIONER_PR34; SOURCE_LOCK_AND_364_SOURCE_PACK_PRESERVED; 24_CANONICAL_AND_22_IMPLEMENTATION_FINGERPRINTS; HISTORICAL_CHECKPOINT_PROMOTION_OBJECT_PRESERVED",
  "tests": {
   "full_windows": "PASS on exact PR #23 head 993c2b3a24c995683101f1d7c222a6d80935f238, Actions run 47048269972; exact CI for this checkpoint candidate remains pending.",
   "workflow_verify": "The ordinary workflow verify on pre-promotion main cc028636248d918aeb6b28294136276c7a678dd2 exposed CONTEXT_LOCK_CODE_HEAD_NOT_ANCESTOR for captured head bdd3079. This successor captures cc028636. On this canonical promotion candidate strict workflow verify is expected to reject the docs-versus-base delta; the exact merge-ref gate is workflow verify --state pr and the post-squash promotion gate is verify-checkpoint.",
@@ -216,7 +216,7 @@
   "post_squash_verify": "PR #24 read-back f43f7c6f39cd341a891daa0e423b3c0a5b2678c4 passed verify-checkpoint. PREP-01 PR #25 is an ordinary offline preparation and read back as 2953681b5d56a869f2703e45707d526b5ede0809. CP-RECONCILE-002 changes only docs/Backlog.md and docs/Checkpoint.md plus this transition lock; require workflow verify --state pr on its exact merge ref and verify-checkpoint on the exact squash/read-back.",
   "issue_18_closure": "Issue #18 is closed with the exact-criterion evidence matrix on f43f7c6f39cd341a891daa0e423b3c0a5b2678c4: https://github.com/KayzenRoot/nexlabs-pipeline/issues/18#issuecomment-7370885647. The matrix link correction is recorded at https://github.com/KayzenRoot/nexlabs-pipeline/issues/18#issuecomment-7372720550."
  },
- "next_action": "Validate exact CP-RECONCILE-002 merge-ref candidate through required Linux/Windows CI and scanners; obtain independent HIGH_ASSURANCE review; integrate only by protected squash without bypass; run verify-checkpoint on the exact main read-back. Operational NLE-INFRA-WO-003 still requires its own Work Order and separate explicit owner authorization.",
+ "next_action": "After this reanchor is integrated and main is read back, compile a fresh successor Context Lock for the separate CP-RECONCILE documentation delta against that exact main. Require exact-head CI, independent review, protected squash without bypass, then run verify-checkpoint on the squash read-back. This reanchor does not promote a checkpoint or change operational issue #12/#13.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
  "stale_when": [
   "base/main changes",
