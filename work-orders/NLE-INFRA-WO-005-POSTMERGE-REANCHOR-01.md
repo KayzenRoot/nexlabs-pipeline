@@ -46,13 +46,14 @@ Reanchor the shared `NLE-WF-WO-001` Context Lock to the exact integrated `main` 
 3. Preserve the nested historical `checkpoint_promotion` raw JSON object byte-for-byte; it is provenance and is not rewritten as part of reanchoring.
 4. Keep the versioned delta limited to the three paths listed under SCOPE; no checkpoint promotion and no issue mutation.
 5. Merge only after the exact PR head has required CI/scanners, independent APPROVED review, an updated base, and satisfied GitHub rules; no bypass. Read back `main` and rerun workflow verification after squash.
+6. The candidate Context Lock captures immutable source baseline, provenance, and scope. Record changing local-test, CI, reviewer, and merge outcomes in the PR Evidence Bundle against their observed SHAs, not as mutable pending-status claims in the lock.
 
 ## ACCEPTANCE CRITERIA
 
 - **AC01:** Source Check confirms repository identity, exact `main`/tree, PR #37 merge, #12/#13 OPEN, and active branch protection.
 - **AC02:** All 24 canonical and 22 implementation SHA-256/Git-blob fingerprint pairs match exact base `76a02e0`; source-lock SHA-256 and source-pack count remain unchanged.
 - **AC03:** The shared-lock diff changes only its top-level base SHA, tree SHA, capture SHA, and note. All fingerprint maps and the raw 529-byte `checkpoint_promotion` object remain byte-for-byte identical to base.
-- **AC04:** The new Context Lock records the exact base/tree/capture, base source fingerprints, allowed paths, zero-spend repository-only limits, open issue states, and historical-object digest.
+- **AC04:** The new Context Lock records the exact base/tree/capture, base source fingerprints, allowed paths, zero-spend repository-only limits, open issue states, and historical-object digest; it contains no mutable candidate-gate status fields.
 - **AC05:** JSON validation, fingerprint and historical-object audit, `py -3.12 -m workflow verify`, the relevant lock-lifecycle regression, `py -3.12 scripts/validate_sources.py`, `py -3.12 scripts/security/scan_repository.py`, and `git diff --check` pass on the exact candidate.
 - **AC06:** Required GitHub checks/scanners and independent review pass on the exact PR HEAD; any base movement requires safe recompile/rebase and rerunning affected gates.
 - **AC07:** If integrated, squash follows branch protection without bypass; main read-back is the expected successor to `76a02e0`, `py -3.12 -m workflow verify` passes, the historical object remains unchanged, and issues #12/#13 remain OPEN. No checkpoint promotion is claimed.

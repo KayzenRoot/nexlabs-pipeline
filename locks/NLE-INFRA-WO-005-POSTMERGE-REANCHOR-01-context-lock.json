@@ -11,7 +11,7 @@
   "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "source_pack_files": 364,
   "work_order_path": "work-orders/NLE-INFRA-WO-005-POSTMERGE-REANCHOR-01.md",
-  "work_order_sha256": "83aebbdd4e9274088e9f7ef01b21216e41e31f7479d512bdf0861cc304a10ff1",
+  "work_order_sha256": "6e5fa3e76921ca45312b76a5d178f3949ece281d0469f253533efc4cf45c1d70",
   "source_check": {
     "main_sha": "76a02e000fee9bf29a1b587a9878ae01cd111f75",
     "main_tree_sha": "978a52b46aa29309f187bbd8a7012416de5f6d71",
@@ -19,6 +19,7 @@
     "pr_37_source_head": "9edb619e109a89ba59dfefa79a902688d9dd10a3",
     "issue_12_state": "OPEN",
     "issue_13_state": "OPEN",
+    "pre_reanchor_workflow_verify": "CONTEXT_LOCK_CODE_HEAD_NOT_ANCESTOR at the pinned integrated main",
     "branch_protection_required_check": "docs-validation",
     "branch_protection_strict": true,
     "branch_protection_enforce_admins": true
@@ -70,14 +71,5 @@
       "additional_spend_usd": 0
     }
   },
-  "expected_pre_reanchor_workflow_result": "CONTEXT_LOCK_CODE_HEAD_NOT_ANCESTOR",
-  "verification": {
-    "base_fingerprints": "PASS; exact integrated main 76a02e0",
-    "historical_object": "PASS; byte count and SHA-256 captured",
-    "candidate_local_checks": "PENDING",
-    "github_checks": "PENDING_FINAL_HEAD",
-    "independent_review": "PENDING_FINAL_HEAD",
-    "merge": "NOT_EXECUTED",
-    "checkpoint_promotion": false
-  }
+  "evidence_policy": "This immutable lock captures source baseline, provenance, and scope only. Candidate local-test, CI, review, merge, and read-back outcomes belong in the PR Evidence Bundle and are bound to their observed SHAs."
 }
