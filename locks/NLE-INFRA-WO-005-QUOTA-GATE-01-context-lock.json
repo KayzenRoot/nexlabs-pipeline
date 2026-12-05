@@ -11,7 +11,7 @@
   "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "source_pack_files": 364,
   "work_order_path": "work-orders/NLE-INFRA-WO-005-QUOTA-GATE-01.md",
-  "work_order_sha256": "a0a9eabc28b8a8c133f383b8d389ce0e4efb0836c30c78ada9c3fffb1f20f010",
+  "work_order_sha256": "dcaa2b53764c0c59797089a6a4b125e81c089230db7928d0164ccf6d8ee6a342",
   "issue_context": {
     "12": {
       "state": "OPEN",
@@ -34,10 +34,12 @@
     "docs/Scope.md": "e3ac2829657b98802fd902e64ad5628fe4529eadaeda66673d956f472a7bb877",
     "docs/Security.md": "4143b8fc92d4dbe916cec2a1376a7be09f396c50fe582740674578c6c889bd94",
     "locks/source-lock.json": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+    "locks/NLE-WF-WO-001-context-lock.json": "691b166bc0fde69ee3dd2776ee7fc1a3d4bad3b657e433d54ec7f3468bfc17a2",
+    "tests/test_workflow_adversarial.py": "cd114ecebd3e436d8ba84f59ade17bfc690f2483553fb4eb0224f84d3ecbb9e3",
     "tests/test_workflow_adversarial.py": "4a40f51fc6f97662a76322a5f5854b75c666a720c9e6e34ae492e94ecbb7c694",
     "tests/test_workflow_controls.py": "cd114ecebd3e436d8ba84f59ade17bfc690f2483553fb4eb0224f84d3ecbb9e3",
     "work-orders/NLE-INFRA-WO-004-AGENT-PROVISIONER-01.md": "5870f604705d3809d0bb65c3ce7499be3b9cc044998c8cf0341a567678922a31",
-    "work-orders/NLE-INFRA-WO-005-QUOTA-GATE-01.md": "a0a9eabc28b8a8c133f383b8d389ce0e4efb0836c30c78ada9c3fffb1f20f010",
+    "work-orders/NLE-INFRA-WO-005-QUOTA-GATE-01.md": "dcaa2b53764c0c59797089a6a4b125e81c089230db7928d0164ccf6d8ee6a342",
     "workflow/README.md": "9d58c90a92768d90c467a16feca3451f1332747d8ba59e74888a293db62d835c",
     "workflow/__main__.py": "4841be0a98878e1b690ced0fd49ab6f5ead38dd990a605942dd86750d6c718ab",
     "workflow/commands.py": "f9232c05399c31df1af69a5599b2514af4523f1dee7895af6475ac9f8ab5108e",
@@ -81,10 +83,10 @@
     "allowed_paths": [
       "work-orders/NLE-INFRA-WO-005-QUOTA-GATE-01.md",
       "locks/NLE-INFRA-WO-005-QUOTA-GATE-01-context-lock.json",
+      "locks/NLE-WF-WO-001-context-lock.json",
       "workflow/quota.py",
       "workflow/schemas/quota-evidence-v1.json",
-      "workflow/__main__.py",
-      "workflow/README.md",
+      "tests/test_workflow_adversarial.py",
       "tests/test_workflow_quota.py"
     ],
     "forbidden": [

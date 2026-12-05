@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nexlabs.quota-evidence.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "selection", "status", "evidence"],
+  "properties": {
+    "schema_version": { "const": "nexlabs.quota-evidence.v1" },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider_id", "model_id", "fallback_policy"],
+      "properties": {
+        "provider_id": { "type": "string" },
+        "model_id": { "type": "string" },
+        "fallback_policy": { "const": "DENY" }
+      }
+    },
+    "status": { "enum": ["PRESENT", "UNKNOWN"] },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_ref", "provider_id", "model_id", "unit", "period_id",
+        "observed_at", "window_start", "window_end", "limit_units", "used_units"
+      ],
+      "properties": {
+        "source_ref": { "type": ["string", "null"] },
+        "provider_id": { "type": ["string", "null"] },
+        "model_id": { "type": ["string", "null"] },
+        "unit": { "type": ["string", "null"] },
+        "period_id": { "type": ["string", "null"] },
+        "observed_at": { "type": ["string", "null"], "format": "date-time" },
+        "window_start": { "type": ["string", "null"], "format": "date-time" },
+        "window_end": { "type": ["string", "null"], "format": "date-time" },
+        "limit_units": { "type": ["integer", "null"], "minimum": 1 },
+        "used_units": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    }
+  }
+}
