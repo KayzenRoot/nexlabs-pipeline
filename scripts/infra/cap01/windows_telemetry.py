@@ -112,4 +112,3 @@ def volume_identity_sha256(path: str) -> str:
     if not name_fn(volume_root.value, identifier, len(identifier)) or not identifier.value:
         raise SafeAbort("VOLUME_IDENTITY_UNKNOWN")
     return hashlib.sha256(identifier.value.casefold().encode("utf-8")).hexdigest()
-
