@@ -2383,8 +2383,9 @@ IPF_REPO_HEAD = subprocess.run(
     ["git", "-C", str(IPF_REPO), "rev-parse", "HEAD"],
     capture_output=True, text=True, check=True,
 ).stdout.strip()
-IPF_BASE = json.loads((IPF_REPO / CONTEXT_LOCK_PATH).read_text(
-    encoding="utf-8"))["base_sha"]
+IPF_CONTEXT_LOCK = json.loads((IPF_REPO / CONTEXT_LOCK_PATH).read_text(
+    encoding="utf-8"))
+IPF_BASE = IPF_CONTEXT_LOCK["checkpoint_promotion"]["base_sha"]
 IPF_EVIDENCE = ("https://github.com/KayzenRoot/nexlabs-pipeline/pull/10"
                 "#issuecomment-7261636919")
 
