@@ -138,7 +138,7 @@ def main(config):
         phase = "ADMISSION_BINDING"
         binding = {
             "schema": "cap01-engine-storage/v1",
-            "head": "00128af4eb8a70ee11814d2a4bb0e1f55b73e81e",
+            "head": REPO_HEAD,
             "association": "PROVED",
             "observedAt": datetime.now(timezone.utc).isoformat(),
             "engineVolumeDirSha256": config["reviewed_engine_path_sha256"],

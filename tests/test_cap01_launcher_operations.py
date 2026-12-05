@@ -70,6 +70,25 @@ def caller_operations(path):
 
 
 class LauncherOperationIntegrationTests(unittest.TestCase):
+    def test_storage_proof_is_bound_to_current_package_head(self):
+        tree = ast.parse((CAP01_ROOT / "launch-authorized-window.py").read_text(encoding="utf-8"))
+        bindings = [
+            node.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "binding" for target in node.targets)
+            and isinstance(node.value, ast.Dict)
+        ]
+        self.assertEqual(len(bindings), 1)
+        head_values = [
+            value
+            for key, value in zip(bindings[0].keys, bindings[0].values)
+            if isinstance(key, ast.Constant) and key.value == "head"
+        ]
+        self.assertEqual(len(head_values), 1)
+        self.assertIsInstance(head_values[0], ast.Name)
+        self.assertEqual(head_values[0].id, "REPO_HEAD")
+
     def test_launcher_and_telemetry_use_exact_fixed_operation_ids(self):
         expected_launcher = Counter({
             "PAPERCLIP_LIST": 1,
