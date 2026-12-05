@@ -1,6 +1,9 @@
 # Unified Backlog
 
-## Current execution state | 2026-12-03
+## Current execution state | 2026-12-05
+- NLE-INFRA-WO-004-AGENT-PROVISIONER-01 was integrated by PR #34 at `92685939c6babfad0d87f4ace30a01840b9fa9b7` (audited head `4a7fd22749c1058897b24e471b0b81148af8a686`). Exact-head Actions run `47523830919`, SonarCloud, Socket Security and independent review passed. It compiles 105 paused offline candidates only when adapter and model are explicitly selected; it does not install or activate agents.
+- PR #35 reanchored the shared Context Lock and was protected-squash integrated at `d9c72c58dae8802878e29123b222c37c13aec74d` (tree `80a8065ff62ecd6f0e7fc7c78bcedcba824641bb`). CP-RECONCILE-003 records the PR #34 offline candidate evidence in the canonical checkpoint.
+- Issues #12 and #13 remain OPEN. Issue #12's four operational criteria remain NOT_RUN; the candidate compiler does not prove Paperclip runtime, adapter compatibility, backup or restore readiness.
 - NLE-BOOTSTRAP-001 is APPROVED and squash-merged; PR #1 and PR #2 are closed/merged.
 - NLE-INFRA-WO-001 APPROVED and squash-merged at 28a40b0f6ddf3b4dee5f2663ec96639a74cc49fd; checkpoint promoted.
 - NLE-SR-WO-001/CD-01 APPROVED and squash-merged in PR #5 at 126de4d059915abf55eb03fa51e53c0bc8ab0cd9; checkpoint promoted. Registry is offline/dry-run only; 53/53 tests, CI, SonarCloud, Socket and ECC passed.
