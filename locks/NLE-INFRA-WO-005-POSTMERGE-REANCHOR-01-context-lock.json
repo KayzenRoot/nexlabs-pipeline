@@ -1,0 +1,83 @@
+{
+  "schema": "nle-infra-work-order-context-lock.v1",
+  "work_order": "NLE-INFRA-WO-005-POSTMERGE-REANCHOR-01",
+  "status": "CANDIDATE_GOVERNANCE_REANCHOR",
+  "repository": "https://github.com/KayzenRoot/nexlabs-pipeline.git",
+  "repo_id": "575fed71545be06cb51bee55dd03734cc52eecfa1fd53cd6a33e2f2bd809c8f9",
+  "base_sha": "76a02e000fee9bf29a1b587a9878ae01cd111f75",
+  "base_tree_sha": "978a52b46aa29309f187bbd8a7012416de5f6d71",
+  "head_at_context_capture": "76a02e000fee9bf29a1b587a9878ae01cd111f75",
+  "branch": "codex/nle-infra-wo-005-postmerge-reanchor-01",
+  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+  "source_pack_files": 364,
+  "work_order_path": "work-orders/NLE-INFRA-WO-005-POSTMERGE-REANCHOR-01.md",
+  "work_order_sha256": "83aebbdd4e9274088e9f7ef01b21216e41e31f7479d512bdf0861cc304a10ff1",
+  "source_check": {
+    "main_sha": "76a02e000fee9bf29a1b587a9878ae01cd111f75",
+    "main_tree_sha": "978a52b46aa29309f187bbd8a7012416de5f6d71",
+    "pr_37_state": "MERGED",
+    "pr_37_source_head": "9edb619e109a89ba59dfefa79a902688d9dd10a3",
+    "issue_12_state": "OPEN",
+    "issue_13_state": "OPEN",
+    "branch_protection_required_check": "docs-validation",
+    "branch_protection_strict": true,
+    "branch_protection_enforce_admins": true
+  },
+  "observed_issue_states": {
+    "12": "OPEN",
+    "13": "OPEN"
+  },
+  "historical_checkpoint_promotion_object_raw_bytes": 529,
+  "historical_checkpoint_promotion_object_raw_sha256": "a4a49b0e58c2344bc5b3a5c61a319ab9c88f90af7da0f0d9ef2434e4cb939bcb",
+  "critical_source_fingerprints_sha256": {
+    ".github/workflows/docs-validation.yml": "6db231fe65e8a032bbbcdc985c91c8cac4053fff0d8e9ca52634209944b19d20",
+    "docs/Architecture.md": "9fc38e604e1d837fa8649a0fafdcb677801d5336925111940c2dad29c140fa3c",
+    "docs/Backlog.md": "550f41eac57867cbffff9a1477f39bab870406b4d95029a77b1bf1c754eec521",
+    "docs/Checkpoint.md": "38dc3e6de728465725142624ec239bfc976f08d0d7324e2352ad0650970aeb79",
+    "docs/Decisions-Ledger.md": "b48376ca6f5b7f20263153d4d9af094010e589545ee32deda1037a755438f204",
+    "docs/Definition-of-Done.md": "41e9951e58ae8e05e080deab23c5f93db4988b4e621557a95b4d562b3d940780",
+    "docs/Requirements.md": "8e4c5484e9b172fae22ea460af484fcb7fd1fab8f3b7e96779087361629fdcfb",
+    "docs/Scope.md": "e3ac2829657b98802fd902e64ad5628fe4529eadaeda66673d956f472a7bb877",
+    "docs/Security.md": "4143b8fc92d4dbe916cec2a1376a7be09f396c50fe582740674578c6c889bd94",
+    "locks/NLE-WF-WO-001-context-lock.json": "0cb3e720863a28a58b19d92ba900edce1197a15a1dd664d45188d15d4ee57b3c",
+    "locks/source-lock.json": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
+    "scripts/validate_sources.py": "61fe8bf6e48c7f71d158e7122be1cd7a411ddd2c90b4978ef13739ea16596272",
+    "work-orders/NLE-INFRA-WO-004-LOCK-REANCHOR-01.md": "d0f8744053d259ca242ee3922a444790a8e48e66df1c155f85ffd10534964cee",
+    "work-orders/NLE-INFRA-WO-005-QUOTA-GATE-01.md": "26f0d93ee0ee5187067526136b25937d1337348cc2fbee9d552c6d078ae952b9",
+    "work-orders/NLE-WF-WO-001.md": "f958cb1a4eba2ab5d7ecdeb956897b58fa507e5917b6034246929947b2442ba2",
+    "workflow/__main__.py": "4841be0a98878e1b690ced0fd49ab6f5ead38dd990a605942dd86750d6c718ab",
+    "workflow/context_lock.py": "2431651dfa378b2341e682bc25b144ecde375387e39a6ff3b49f9018b78a315a"
+  },
+  "candidate_scope": {
+    "allowed_paths": [
+      "locks/NLE-WF-WO-001-context-lock.json",
+      "locks/NLE-INFRA-WO-005-POSTMERGE-REANCHOR-01-context-lock.json",
+      "work-orders/NLE-INFRA-WO-005-POSTMERGE-REANCHOR-01.md"
+    ],
+    "forbidden": [
+      "Checkpoint or backlog edits",
+      "Issue #12/#13 mutation or closure",
+      "Paperclip runtime, Docker, or WSL",
+      "CAP-01, live load, backup, restore, or shutdown",
+      "VPS, deploy, credentials, real data, agent/workflow activation, or spend"
+    ],
+    "scope_lock": {
+      "repository_only": true,
+      "runtime_access": false,
+      "docker_or_wsl": false,
+      "issue_mutation": false,
+      "checkpoint_promotion": false,
+      "additional_spend_usd": 0
+    }
+  },
+  "expected_pre_reanchor_workflow_result": "CONTEXT_LOCK_CODE_HEAD_NOT_ANCESTOR",
+  "verification": {
+    "base_fingerprints": "PASS; exact integrated main 76a02e0",
+    "historical_object": "PASS; byte count and SHA-256 captured",
+    "candidate_local_checks": "PENDING",
+    "github_checks": "PENDING_FINAL_HEAD",
+    "independent_review": "PENDING_FINAL_HEAD",
+    "merge": "NOT_EXECUTED",
+    "checkpoint_promotion": false
+  }
+}
