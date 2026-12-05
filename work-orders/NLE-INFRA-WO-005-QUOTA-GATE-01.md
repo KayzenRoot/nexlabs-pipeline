@@ -22,7 +22,7 @@ Add a small, reusable offline evaluator for the quota policy so missing, mismatc
 ## SCOPE
 
 - Add a strict versioned quota-evidence schema and a pure evaluator in `workflow/quota.py`.
-- Add an explicit `python -m workflow.quota` CLI command that requires an input file, evaluation timestamp, and freshness limit; it performs no network or subprocess calls and emits only a sanitized decision record.
+- Add an explicit `python -m workflow.quota` CLI command that requires an input file, evaluation timestamp, and freshness limit; it accepts only a relative file contained within the current working directory, caps input at 1 MiB, performs no network or subprocess calls, and emits only a sanitized decision record.
 - Add synthetic boundary, mismatch, unknown, stale/future, invalid, and no-fallback regression coverage.
 - Reanchor the top-level base SHA, base tree SHA, code-capture SHA, and explanatory note in `locks/NLE-WF-WO-001-context-lock.json` to the exact base and reviewed code head; verify all unaffected fingerprints against that base, pin the one changed fixture fingerprint to the captured code head, and preserve the nested `checkpoint_promotion` object byte-for-byte.
 - Keep the lock-lifecycle regression fixture pinned to the immutable nested promotion base, so it remains stable when the top-level current-main anchor advances; pin its one implementation fingerprint to the reviewed code head.
@@ -51,6 +51,7 @@ Add a small, reusable offline evaluator for the quota policy so missing, mismatc
 7. Keep the implementation pure and local; do not add persistence, network, subprocess, credentials, or provider dependencies.
 8. The shared lock refresh must pin the exact Work Order base/tree and code capture; retain all 24 canonical and 21 unaffected implementation fingerprints verified against that base; pin only the updated lifecycle-test implementation fingerprint to the code capture; and leave the nested historical `checkpoint_promotion` JSON bytes unchanged.
 9. The synthetic lifecycle fixture must derive its immutable historical base from `checkpoint_promotion.base_sha`; the corresponding implementation fingerprint in the shared lock must point to the captured code head.
+10. The quota CLI must reject absolute paths, parent traversal, and resolved paths outside the current working directory before reading; input size must not exceed 1 MiB.
 
 ## CONSTRAINTS
 
@@ -62,16 +63,18 @@ Synthetic fixtures only; offline; US$0. Preserve issue #12/#13 states, the histo
 - **AC02:** Unknown, future, stale, expired, or malformed evidence returns a fail-closed reason code without echoing evidence contents.
 - **AC03:** Integer boundary cases prove `<70%`, `70%`, `<90%`, `90%`, and over-limit behavior without rounding ambiguity.
 - **AC04:** Every output permanently denies runtime admission, provider calls, paid fallback, and additional spend; the evaluator never claims source authentication.
-- **AC05:** The `python -m workflow.quota` command requires all evaluation inputs explicitly, emits deterministic sanitized JSON, and performs no network calls or subprocesses.
+- **AC05:** The `python -m workflow.quota` command requires all evaluation inputs explicitly, confines relative input paths to the current working directory, limits input size to 1 MiB, emits deterministic sanitized JSON, and performs no network calls or subprocesses.
 - **AC06:** Synthetic regression tests, workflow verification, source validation, security scan, full repository test suite, CI, and independent review pass on the exact candidate HEAD; no production or live-readiness claim is added.
 - **AC07:** Issues #12 and #13 stay OPEN and unchanged; no queue/ledger/migration/runtime files are changed.
 - **AC08:** The shared `NLE-WF-WO-001` lock names the exact base/tree and captured code head; all 24 canonical and 21 unaffected implementation fingerprint pairs match the base; the updated lifecycle-test pair matches the captured code head; the nested `checkpoint_promotion` object is byte-for-byte preserved; and `py -3.12 -m workflow verify` passes.
 - **AC09:** The existing checkpoint fingerprint-metadata lifecycle regression passes with the refreshed lock and still verifies its original negative assertions.
+- **AC10:** Synthetic tests prove absolute and parent-traversal input paths fail with sanitized reason codes before file contents are read.
 
 ## TESTS AND DELIVERABLES
 
 - `py -3.12 -m unittest tests.test_workflow_quota -v`
 - `py -3.12 -m workflow.quota --help`
+- `py -3.12 -m unittest tests.test_workflow_quota.QuotaPolicyTests.test_input_paths_cannot_escape_the_current_working_directory -v`
 - `py -3.12 -m workflow verify`
 - Exact-base audit of all 24 canonical and 21 unaffected implementation fingerprint pairs, captured-head audit for the updated lifecycle-test pair, and byte comparison of the historical `checkpoint_promotion` JSON object.
 - `py -3.12 -m unittest tests.test_workflow_adversarial.ContextLockLifecycleTests.test_checkpoint_successor_fingerprint_metadata_is_bound -v`

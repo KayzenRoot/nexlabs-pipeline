@@ -11,7 +11,7 @@
   "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "source_pack_files": 364,
   "work_order_path": "work-orders/NLE-INFRA-WO-005-QUOTA-GATE-01.md",
-  "work_order_sha256": "dcaa2b53764c0c59797089a6a4b125e81c089230db7928d0164ccf6d8ee6a342",
+  "work_order_sha256": "26f0d93ee0ee5187067526136b25937d1337348cc2fbee9d552c6d078ae952b9",
   "issue_context": {
     "12": {
       "state": "OPEN",
@@ -39,7 +39,7 @@
     "tests/test_workflow_adversarial.py": "4a40f51fc6f97662a76322a5f5854b75c666a720c9e6e34ae492e94ecbb7c694",
     "tests/test_workflow_controls.py": "cd114ecebd3e436d8ba84f59ade17bfc690f2483553fb4eb0224f84d3ecbb9e3",
     "work-orders/NLE-INFRA-WO-004-AGENT-PROVISIONER-01.md": "5870f604705d3809d0bb65c3ce7499be3b9cc044998c8cf0341a567678922a31",
-    "work-orders/NLE-INFRA-WO-005-QUOTA-GATE-01.md": "dcaa2b53764c0c59797089a6a4b125e81c089230db7928d0164ccf6d8ee6a342",
+    "work-orders/NLE-INFRA-WO-005-QUOTA-GATE-01.md": "26f0d93ee0ee5187067526136b25937d1337348cc2fbee9d552c6d078ae952b9",
     "workflow/README.md": "9d58c90a92768d90c467a16feca3451f1332747d8ba59e74888a293db62d835c",
     "workflow/__main__.py": "4841be0a98878e1b690ced0fd49ab6f5ead38dd990a605942dd86750d6c718ab",
     "workflow/commands.py": "f9232c05399c31df1af69a5599b2514af4523f1dee7895af6475ac9f8ab5108e",

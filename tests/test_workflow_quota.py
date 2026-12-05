@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from workflow.quota import evaluate_quota_policy
+from workflow.quota import QuotaInputError, evaluate_quota_policy, load_quota_evidence
 
 NOW = datetime(2026, 12, 5, 12, 1, tzinfo=timezone.utc)
 
@@ -169,6 +169,7 @@ class QuotaPolicyTests(unittest.TestCase):
             stdout = io.BytesIO()
             fake_stdout = type("Stdout", (), {"buffer": stdout})()
             with (
+                patch("workflow.quota.Path.cwd", return_value=Path(temp)),
                 patch("workflow.quota.sys.stdout", fake_stdout),
                 patch.object(subprocess, "run", side_effect=AssertionError("subprocess")),
                 patch.object(subprocess, "Popen", side_effect=AssertionError("subprocess")),
@@ -176,13 +177,22 @@ class QuotaPolicyTests(unittest.TestCase):
                 patch.object(socket, "create_connection", side_effect=AssertionError("network")),
             ):
                 code = main([
-                    "--input", str(path),
+                    "--input", path.name,
                     "--now", "2026-12-05T12:01:00Z", "--max-age-seconds", "120",
                 ])
         self.assertEqual(code, 0)
         result = json.loads(stdout.getvalue())
         self.assertEqual(result["decision"], "CONDITIONAL_ONLY")
         self.assert_non_authorizing(result)
+
+    def test_input_paths_cannot_escape_the_current_working_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with patch("workflow.quota.Path.cwd", return_value=Path(temp)):
+                for path in ("../secret.json", str(Path(temp).parent / "secret.json")):
+                    with self.subTest(path=path):
+                        with self.assertRaises(QuotaInputError) as error:
+                            load_quota_evidence(path)
+                        self.assertEqual(str(error.exception), "QUOTA_INPUT_INVALID")
 
     @staticmethod
     def assert_non_authorizing(result: dict):

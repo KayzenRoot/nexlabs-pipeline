@@ -9,12 +9,13 @@ import sys
 from typing import Any
 
 from .contracts import ROOT, canonical_bytes
-from .schema_validation import SchemaValidationError, validate_document
+from .schema_validation import validate_document
 
 QUOTA_EVIDENCE_SCHEMA = ROOT / "workflow/schemas/quota-evidence-v1.json"
 PAUSE_BACKGROUND_PERCENT = 70
 STOP_PERCENT = 90
 RESULT_SCHEMA_VERSION = "nexlabs.quota-policy-result.v1"
+MAX_INPUT_BYTES = 1_048_576
 EVIDENCE_FIELDS = (
     "source_ref", "provider_id", "model_id", "unit", "period_id",
     "observed_at", "window_start", "window_end", "limit_units", "used_units",
@@ -58,12 +59,26 @@ def parse_utc_timestamp(value: Any) -> datetime | None:
 
 
 def load_quota_evidence(path: str | Path) -> Any:
-    """Read a caller-supplied JSON document without echoing its content."""
+    """Read a bounded evidence file confined to the current working directory."""
     try:
-        document = json.loads(Path(path).read_text(encoding="utf-8"))
+        candidate = Path(path)
+        if candidate.is_absolute() or ".." in candidate.parts:
+            raise ValueError("QUOTA_INPUT_PATH_INVALID")
+        root = Path.cwd().resolve(strict=True)
+        resolved = (root / candidate).resolve(strict=True)
+        if not resolved.is_relative_to(root) or not resolved.is_file():
+            raise ValueError("QUOTA_INPUT_PATH_INVALID")
+        if resolved.stat().st_size > MAX_INPUT_BYTES:
+            raise ValueError("QUOTA_INPUT_TOO_LARGE")
     except OSError as exc:
         raise QuotaInputError("QUOTA_INPUT_UNAVAILABLE") from exc
-    except (UnicodeError, ValueError) as exc:
+    except (RuntimeError, TypeError, ValueError) as exc:
+        raise QuotaInputError("QUOTA_INPUT_INVALID") from exc
+    try:
+        document = json.loads(resolved.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise QuotaInputError("QUOTA_INPUT_UNAVAILABLE") from exc
+    except ValueError as exc:
         raise QuotaInputError("QUOTA_INPUT_INVALID") from exc
     return document
 
@@ -77,70 +92,87 @@ def _valid_text(value: Any) -> bool:
     )
 
 
-def evaluate_quota_policy(
-    document: Any,
-    *,
-    now: datetime,
-    max_age_seconds: int,
-) -> dict[str, Any]:
-    """Classify quota evidence; every result remains offline and non-authorizing."""
+def _document_reason(document: Any) -> str | None:
     if not isinstance(document, dict):
-        return _result("BLOCK", "QUOTA_DOCUMENT_INVALID")
+        return "QUOTA_DOCUMENT_INVALID"
     try:
         validate_document(document, QUOTA_EVIDENCE_SCHEMA)
-    except (OSError, ValueError, TypeError, KeyError, SchemaValidationError):
-        return _result("BLOCK", "QUOTA_SCHEMA_INVALID")
+    except (OSError, ValueError, TypeError, KeyError):
+        return "QUOTA_SCHEMA_INVALID"
+    return None
 
+
+def _evaluation_input_reason(now: Any, max_age_seconds: Any) -> str | None:
     if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() != timedelta(0):
-        return _result("BLOCK", "QUOTA_EVALUATION_TIME_INVALID")
+        return "QUOTA_EVALUATION_TIME_INVALID"
     if type(max_age_seconds) is not int or max_age_seconds <= 0:
-        return _result("BLOCK", "QUOTA_MAX_AGE_INVALID")
+        return "QUOTA_MAX_AGE_INVALID"
+    return None
 
-    selection = document["selection"]
+
+def _selection_reason(selection: dict[str, Any]) -> str | None:
     selected_provider = selection["provider_id"]
     selected_model = selection["model_id"]
     if not _valid_text(selected_provider) or not _valid_text(selected_model):
-        return _result("BLOCK", "QUOTA_SELECTION_REQUIRED")
+        return "QUOTA_SELECTION_REQUIRED"
     if selection["fallback_policy"] != "DENY":
-        return _result("BLOCK", "PAID_FALLBACK_FORBIDDEN")
+        return "PAID_FALLBACK_FORBIDDEN"
+    return None
 
+
+def _unknown_reason(document: dict[str, Any]) -> str | None:
+    if document["status"] != "UNKNOWN":
+        return None
     evidence = document["evidence"]
-    if document["status"] == "UNKNOWN":
-        if any(evidence[field] is not None for field in EVIDENCE_FIELDS):
-            return _result("BLOCK", "QUOTA_UNKNOWN_PAYLOAD_INVALID")
-        return _result("BLOCK", "QUOTA_UNKNOWN")
+    if any(evidence[field] is not None for field in EVIDENCE_FIELDS):
+        return "QUOTA_UNKNOWN_PAYLOAD_INVALID"
+    return "QUOTA_UNKNOWN"
 
+
+def _evidence_identity_reason(
+    evidence: dict[str, Any], selected_provider: str, selected_model: str,
+) -> str | None:
     if any(evidence[field] is None for field in EVIDENCE_FIELDS):
-        return _result("BLOCK", "QUOTA_EVIDENCE_INCOMPLETE")
+        return "QUOTA_EVIDENCE_INCOMPLETE"
     for field in ("source_ref", "provider_id", "model_id", "unit", "period_id"):
         if not _valid_text(evidence[field]):
-            return _result("BLOCK", "QUOTA_EVIDENCE_INVALID")
+            return "QUOTA_EVIDENCE_INVALID"
     if evidence["provider_id"] != selected_provider or evidence["model_id"] != selected_model:
-        return _result("BLOCK", "QUOTA_SELECTION_MISMATCH")
+        return "QUOTA_SELECTION_MISMATCH"
+    return None
 
-    now = now.astimezone(timezone.utc)
+
+def _window_reason(
+    evidence: dict[str, Any], now: datetime, max_age_seconds: int,
+) -> str | None:
     observed_at = _parse_utc(evidence["observed_at"])
     window_start = _parse_utc(evidence["window_start"])
     window_end = _parse_utc(evidence["window_end"])
     if observed_at is None or window_start is None or window_end is None:
-        return _result("BLOCK", "QUOTA_TIMESTAMP_INVALID")
-    if not window_start < window_end or observed_at < window_start or observed_at >= window_end:
-        return _result("BLOCK", "QUOTA_WINDOW_INVALID")
+        return "QUOTA_TIMESTAMP_INVALID"
+    if window_start >= window_end or observed_at < window_start or observed_at >= window_end:
+        return "QUOTA_WINDOW_INVALID"
     if observed_at > now:
-        return _result("BLOCK", "QUOTA_OBSERVATION_IN_FUTURE")
+        return "QUOTA_OBSERVATION_IN_FUTURE"
     if now < window_start:
-        return _result("BLOCK", "QUOTA_WINDOW_NOT_STARTED")
+        return "QUOTA_WINDOW_NOT_STARTED"
     if now >= window_end:
-        return _result("BLOCK", "QUOTA_WINDOW_EXPIRED")
+        return "QUOTA_WINDOW_EXPIRED"
     if now - observed_at > timedelta(seconds=max_age_seconds):
-        return _result("BLOCK", "QUOTA_EVIDENCE_STALE")
+        return "QUOTA_EVIDENCE_STALE"
+    return None
 
+
+def _quota_values(evidence: dict[str, Any]) -> tuple[int, int] | None:
     limit_units = evidence["limit_units"]
     used_units = evidence["used_units"]
     if (type(limit_units) is not int or limit_units <= 0
             or type(used_units) is not int or used_units < 0):
-        return _result("BLOCK", "QUOTA_UNITS_INVALID")
+        return None
+    return limit_units, used_units
 
+
+def _quota_decision(limit_units: int, used_units: int) -> dict[str, Any]:
     # Integer comparison avoids rounding at the approved 70% and 90% boundaries.
     if used_units * 100 >= limit_units * STOP_PERCENT:
         return _result("STOP", "QUOTA_STOP_THRESHOLD_REACHED")
@@ -148,6 +180,43 @@ def evaluate_quota_policy(
         return _result("PAUSE_BACKGROUND", "QUOTA_PAUSE_THRESHOLD_REACHED")
     return _result("CONDITIONAL_ONLY", "QUOTA_BELOW_PAUSE_THRESHOLD")
 
+
+def evaluate_quota_policy(
+    document: Any,
+    *,
+    now: datetime,
+    max_age_seconds: int,
+) -> dict[str, Any]:
+    """Classify quota evidence; every result remains offline and non-authorizing."""
+    reason = _document_reason(document)
+    if reason is not None:
+        return _result("BLOCK", reason)
+    reason = _evaluation_input_reason(now, max_age_seconds)
+    if reason is not None:
+        return _result("BLOCK", reason)
+
+    selection = document["selection"]
+    reason = _selection_reason(selection)
+    if reason is not None:
+        return _result("BLOCK", reason)
+    reason = _unknown_reason(document)
+    if reason is not None:
+        return _result("BLOCK", reason)
+
+    evidence = document["evidence"]
+    reason = _evidence_identity_reason(
+        evidence, selection["provider_id"], selection["model_id"],
+    )
+    if reason is not None:
+        return _result("BLOCK", reason)
+    normalized_now = now.astimezone(timezone.utc)
+    reason = _window_reason(evidence, normalized_now, max_age_seconds)
+    if reason is not None:
+        return _result("BLOCK", reason)
+    quota_values = _quota_values(evidence)
+    if quota_values is None:
+        return _result("BLOCK", "QUOTA_UNITS_INVALID")
+    return _quota_decision(*quota_values)
 
 def blocked_input_result(reason_code: str) -> dict[str, Any]:
     """Return the standard non-authorizing result for a sanitized input error."""
