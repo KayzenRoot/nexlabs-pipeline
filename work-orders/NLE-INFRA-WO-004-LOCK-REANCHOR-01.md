@@ -9,7 +9,7 @@
 
 ## OBJECTIVE
 
-Refresh the shared `NLE-WF-WO-001` Context Lock to the exact integrated main after PR #34, so ordinary workflow verification can pass and a later checkpoint-documentation successor can be prepared on the correct parent chain.
+Refresh the shared `NLE-WF-WO-001` Context Lock to the exact integrated main after PR #34 so ordinary workflow verification passes on the protected PR merge ref, and a later checkpoint-documentation successor can be prepared on the correct parent chain.
 
 ## CONTEXT
 
@@ -52,7 +52,7 @@ Refresh the shared `NLE-WF-WO-001` Context Lock to the exact integrated main aft
 - **AC03:** The historical nested `checkpoint_promotion` object is byte-for-byte identical to the base version; Checkpoint, Backlog and issue states are unchanged.
 - **AC04:** `py -3.12 -m workflow verify`, `py -3.12 scripts/validate_sources.py`, JSON parsing and `git diff --check` pass on the exact candidate.
 - **AC05:** Required GitHub checks and independent review pass on the exact PR HEAD; any base movement requires a safe rebase/recompile and rerun.
-- **AC06:** If integrated, branch protection is honored without bypass; main read-back and `workflow verify` pass. This WO does not promote the checkpoint or close #12/#13.
+- **AC06:** If integrated, branch protection is honored without bypass; the main read-back confirms the squash is a direct child of the pinned base and its tree equals the approved candidate tree. The shared lock is expected to become stale after that squash because main advances to a new SHA; do not claim ordinary `workflow verify` passes on that read-back. A separate successor must anchor to the new main for the checkpoint promotion. This WO does not promote the checkpoint or close #12/#13.
 
 ## TESTS AND DELIVERABLES
 

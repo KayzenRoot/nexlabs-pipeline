@@ -11,7 +11,7 @@
   "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "source_pack_files": 364,
   "work_order_path": "work-orders/NLE-INFRA-WO-004-LOCK-REANCHOR-01.md",
-  "work_order_sha256": "d5a6b463164411fd472ac33cb497cf58f4e6b12d6078e5f17d24fe80fb693b38",
+  "work_order_sha256": "d0f8744053d259ca242ee3922a444790a8e48e66df1c155f85ffd10534964cee",
   "observed_issue_states": {
     "12": "OPEN",
     "13": "OPEN"
@@ -60,12 +60,12 @@
     }
   },
   "verification": {
-    "local_workflow_verify": "PENDING",
-    "source_validator": "PENDING",
-    "fingerprint_maps": "PENDING",
-    "historical_manifest_preservation": "PENDING",
-    "github_checks": "PENDING",
-    "independent_review": "PENDING",
+    "local_workflow_verify": "PASS_ON_PREVIOUS_CANDIDATE; RERUN_REQUIRED_ON_FINAL_HEAD",
+    "source_validator": "PASS_ON_PREVIOUS_CANDIDATE; RERUN_REQUIRED_ON_FINAL_HEAD",
+    "fingerprint_maps": "PASS_ON_PREVIOUS_CANDIDATE; RERUN_REQUIRED_ON_FINAL_HEAD",
+    "historical_manifest_preservation": "PASS_ON_PREVIOUS_CANDIDATE; RERUN_REQUIRED_ON_FINAL_HEAD",
+    "github_checks": "PENDING_FINAL_HEAD",
+    "independent_review": "PENDING_FINAL_HEAD",
     "merge": "NOT_AUTHORIZED_UNTIL_ALL_GATES_PASS",
     "checkpoint_promotion": false
   }
