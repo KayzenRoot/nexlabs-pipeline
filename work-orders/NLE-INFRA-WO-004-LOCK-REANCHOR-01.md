@@ -1,11 +1,11 @@
 # NLE-INFRA-WO-004-LOCK-REANCHOR-01 — reanchor the shared Workflow Context Lock
 
-**Classification:** NECESSARY governance correction  
-**Risk:** STANDARD; repository metadata only, with exact source-fingerprint checks  
-**Base:** `92685939c6babfad0d87f4ace30a01840b9fa9b7` · tree `180ae7a3d50998b6b6af0ef3e317f7c43361afe9`  
-**Branch:** `codex/nle-infra-wo-004-lock-reanchor-01`  
-**Parent:** NLE-INFRA-WO-004-AGENT-PROVISIONER-01; issue #13 context only  
-**Mode:** repository-only governance repair; PR and required GitHub checks permitted; US$0
+- **Classification:** NECESSARY governance correction
+- **Risk:** STANDARD; repository metadata only, with exact source-fingerprint checks
+- **Base:** `92685939c6babfad0d87f4ace30a01840b9fa9b7` · tree `180ae7a3d50998b6b6af0ef3e317f7c43361afe9`
+- **Branch:** `codex/nle-infra-wo-004-lock-reanchor-01`
+- **Parent:** NLE-INFRA-WO-004-AGENT-PROVISIONER-01; issue #13 context only
+- **Mode:** repository-only governance repair; PR and required GitHub checks permitted; US$0
 
 ## OBJECTIVE
 

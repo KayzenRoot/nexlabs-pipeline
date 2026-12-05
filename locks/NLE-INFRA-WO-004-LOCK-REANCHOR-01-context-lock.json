@@ -11,7 +11,7 @@
   "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "source_pack_files": 364,
   "work_order_path": "work-orders/NLE-INFRA-WO-004-LOCK-REANCHOR-01.md",
-  "work_order_sha256": "aa44ab5bffc541e079527ea3a48e8cf76d35a17fd7fe20985651644d098d1eac",
+  "work_order_sha256": "d5a6b463164411fd472ac33cb497cf58f4e6b12d6078e5f17d24fe80fb693b38",
   "observed_issue_states": {
     "12": "OPEN",
     "13": "OPEN"
