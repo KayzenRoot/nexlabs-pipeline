@@ -99,8 +99,12 @@ class QuotaPolicyTests(unittest.TestCase):
         expired["evidence"]["window_end"] = "2026-12-05T12:00:30Z"
         invalid = evidence()
         invalid["evidence"]["window_end"] = "2026-12-05T00:00:00Z"
+        not_started = evidence()
+        not_started["evidence"]["window_start"] = "2026-12-05T12:02:00Z"
+        not_started["evidence"]["observed_at"] = "2026-12-05T12:02:30Z"
         self.assertEqual(evaluate(expired)["reason_code"], "QUOTA_WINDOW_EXPIRED")
         self.assertEqual(evaluate(invalid)["reason_code"], "QUOTA_WINDOW_INVALID")
+        self.assertEqual(evaluate(not_started)["reason_code"], "QUOTA_WINDOW_NOT_STARTED")
 
     def test_missing_selection_unknown_fields_and_fallback_are_rejected(self):
         missing = evidence()

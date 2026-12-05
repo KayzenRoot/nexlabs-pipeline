@@ -152,10 +152,10 @@ def _window_reason(
         return "QUOTA_TIMESTAMP_INVALID"
     if window_start >= window_end or observed_at < window_start or observed_at >= window_end:
         return "QUOTA_WINDOW_INVALID"
-    if observed_at > now:
-        return "QUOTA_OBSERVATION_IN_FUTURE"
     if now < window_start:
         return "QUOTA_WINDOW_NOT_STARTED"
+    if observed_at > now:
+        return "QUOTA_OBSERVATION_IN_FUTURE"
     if now >= window_end:
         return "QUOTA_WINDOW_EXPIRED"
     if now - observed_at > timedelta(seconds=max_age_seconds):
