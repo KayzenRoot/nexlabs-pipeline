@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from .core import ROOT, build, canonical_bytes, provision_plan, read_json, safe_path, verify_document
-from .paperclip_provision import compile_candidates, validate_candidate
+from .paperclip_provision import compile_candidates, preview_candidates, validate_candidate
 
 
 def main():
@@ -19,6 +19,9 @@ def main():
                             help="owner-selected runtime adapter ID; no default")
     candidates.add_argument("--model", required=True,
                             help="owner-selected model ID; no default")
+    preview = commands.add_parser("preview-candidates", help="show planned agents and reporting lines")
+    preview.add_argument("--adapter", required=True, help="owner-selected adapter ID")
+    preview.add_argument("--model", required=True, help="owner-selected model ID")
     saved_candidate = commands.add_parser(
         "validate-candidate", help="verify a saved paused agent candidate offline")
     saved_candidate.add_argument("document", type=Path,
@@ -44,6 +47,8 @@ def main():
             document_path = safe_path(ROOT, args.document.as_posix())
             validate_candidate(read_json(document_path, ROOT), args.adapter, args.model)
             print("REGISTRY_CANDIDATE_OK")
+        elif args.command == "preview-candidates":
+            sys.stdout.buffer.write(canonical_bytes(preview_candidates(args.adapter, args.model)))
         elif args.command == "candidates":
             document = compile_candidates(args.adapter, args.model)
             validate_candidate(document, args.adapter, args.model)

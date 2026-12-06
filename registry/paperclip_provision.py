@@ -5,7 +5,7 @@ runtime mutation code. A generated candidate is not a Paperclip API payload.
 """
 from __future__ import annotations
 
-from .core import CEO, RegistryError, canonical_bytes, provision_plan, require
+from .core import CEO, RegistryError, canonical_bytes, provision_plan, require, sha256
 
 
 SCHEMA = "nexlabs.paperclip-provision-candidate.v1"
@@ -38,7 +38,10 @@ def compile_candidates(adapter_id, model_id):
     """
     adapter_id = _selection(adapter_id, "ADAPTER_SELECTION_REQUIRED")
     model_id = _selection(model_id, "MODEL_SELECTION_REQUIRED")
-    plan = provision_plan()
+    return _compile_candidates(provision_plan(), adapter_id, model_id)
+
+
+def _compile_candidates(plan, adapter_id, model_id):
     intents = plan.get("agent_intents")
     require(isinstance(intents, list) and len(intents) == 105,
             "AGENT_CATALOG_COUNT_DRIFT")
@@ -82,6 +85,34 @@ def compile_candidates(adapter_id, model_id):
         "apply_allowed": False,
         "blocking_gates": list(BLOCKING_GATES),
         "agent_candidates": candidates,
+    }
+
+
+def preview_candidates(adapter_id, model_id):
+    """Show the candidate identities and reporting lines for offline review."""
+    adapter_id = _selection(adapter_id, "ADAPTER_SELECTION_REQUIRED")
+    model_id = _selection(model_id, "MODEL_SELECTION_REQUIRED")
+    plan = provision_plan()
+    candidate = _compile_candidates(plan, adapter_id, model_id)
+    rows = [
+        {
+            "canonical_id": entry["canonical_id"],
+            "department": intent["department"],
+            "role": intent["role"],
+            "reports_to": intent["reports_to"],
+            "operation": entry["operation"],
+            "desired_status": entry["desired_state"]["status"],
+        }
+        for intent, entry in zip(plan["agent_intents"], candidate["agent_candidates"], strict=True)
+    ]
+    return {
+        "schema": "nexlabs.paperclip-agent-preview.v1",
+        "mode": "OFFLINE_REVIEW_ONLY",
+        "selection": candidate["selection"],
+        "candidate_count": len(rows),
+        "candidate_sha256": sha256(canonical_bytes(candidate)),
+        "apply_allowed": False,
+        "agents": rows,
     }
 
 

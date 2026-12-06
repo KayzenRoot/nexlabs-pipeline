@@ -12,10 +12,11 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from registry.__main__ import main
-from registry.core import CEO, ROOT, RegistryError, provision_plan
+from registry.core import CEO, ROOT, RegistryError, canonical_bytes, provision_plan, sha256
 from registry.paperclip_provision import (
     BLOCKING_GATES,
     compile_candidates,
+    preview_candidates,
     validate_candidate,
 )
 
@@ -119,6 +120,37 @@ class PaperclipProvisionCandidateTests(unittest.TestCase):
                     contextlib.redirect_stderr(io.StringIO()) as error:
                 self.assertEqual(main(), 1)
             self.assertEqual(error.getvalue(), "REGISTRY_REJECTED RegistryError\n")
+
+    def test_preview_matches_candidate_digest_and_catalog_hierarchy(self):
+        preview = preview_candidates("fixture-adapter", "fixture-model")
+        self.assertEqual(preview["candidate_sha256"], sha256(canonical_bytes(self.candidate)))
+        self.assertEqual(preview["candidate_count"], 105)
+        self.assertIs(preview["apply_allowed"], False)
+        seen = set()
+        for row, intent in zip(preview["agents"], self.plan["agent_intents"], strict=True):
+            self.assertEqual(row["canonical_id"], intent["canonical_id"])
+            self.assertEqual(row["reports_to"], intent["reports_to"])
+            self.assertEqual(row["desired_status"], "paused")
+            if row["canonical_id"] == CEO:
+                self.assertIsNone(row["reports_to"])
+                self.assertEqual(row["operation"], "RECONCILE_EXISTING")
+            else:
+                self.assertIn(row["reports_to"], seen)
+                self.assertEqual(row["operation"], "CREATE_IF_ABSENT")
+            seen.add(row["canonical_id"])
+
+    def test_cli_previews_explicit_selection(self):
+        output = io.BytesIO()
+        args = ["registry", "preview-candidates", "--adapter", "user-adapter", "--model", "user/model"]
+        with patch.object(sys, "argv", args), patch("sys.stdout", SimpleNamespace(buffer=output)):
+            self.assertEqual(main(), 0)
+        preview = json.loads(output.getvalue())
+        self.assertEqual(preview["selection"], {"adapter_id": "user-adapter", "model_id": "user/model"})
+        self.assertEqual(len(preview["agents"]), 105)
+        with patch.object(sys, "argv", args[:-2]), contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as error:
+                main()
+        self.assertEqual(error.exception.code, 2)
 
     def test_candidate_validation_is_deterministic(self):
         candidate = copy.deepcopy(self.candidate)
