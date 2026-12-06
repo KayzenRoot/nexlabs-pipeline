@@ -227,6 +227,17 @@ class QuotaPolicyTests(unittest.TestCase):
                             load_quota_evidence(path)
                         self.assertEqual(str(error.exception), "QUOTA_INPUT_INVALID")
 
+    def test_duplicate_json_fields_are_invalid_at_any_depth(self):
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
+            path = Path(temp) / "quota.json"
+            for document in ('{"status":"UNKNOWN","status":"UNKNOWN"}',
+                             '{"evidence":{"unit":"requests","unit":"requests"}}'):
+                with self.subTest(document=document):
+                    path.write_text(document, encoding="utf-8")
+                    relative = path.relative_to(Path.cwd())
+                    with self.assertRaisesRegex(QuotaInputError, "^QUOTA_INPUT_INVALID$"):
+                        load_quota_evidence(relative)
+
     def test_deeply_nested_json_fails_closed_with_sanitized_input_error(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "deep.json"

@@ -60,6 +60,15 @@ def parse_utc_timestamp(value: Any) -> datetime | None:
     return _parse_utc(value)
 
 
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    document: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in document:
+            raise ValueError("QUOTA_INPUT_INVALID")
+        document[key] = value
+    return document
+
+
 def load_quota_evidence(path: str | Path) -> Any:
     """Read a bounded evidence file confined to the current working directory."""
     descriptor: int | None = None
@@ -89,7 +98,7 @@ def load_quota_evidence(path: str | Path) -> Any:
             raw = stream.read(MAX_INPUT_BYTES + 1)
         if len(raw) > MAX_INPUT_BYTES:
             raise ValueError("QUOTA_INPUT_TOO_LARGE")
-        document = json.loads(raw.decode("utf-8"))
+        document = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
     except OSError as exc:
         raise QuotaInputError("QUOTA_INPUT_UNAVAILABLE") from exc
     except (RecursionError, RuntimeError, TypeError, ValueError) as exc:
