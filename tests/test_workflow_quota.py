@@ -161,6 +161,16 @@ class QuotaPolicyTests(unittest.TestCase):
             "CONDITIONAL_ONLY",
         )
 
+    def test_large_positive_freshness_limit_is_supported(self):
+        result = evaluate(evidence(), max_age=10**20)
+        self.assertEqual(result["decision"], "CONDITIONAL_ONLY")
+        self.assert_non_authorizing(result)
+
+    def test_fractional_second_past_freshness_limit_is_stale(self):
+        after_boundary = datetime(2026, 12, 5, 12, 2, 0, 1, tzinfo=timezone.utc)
+        result = evaluate(evidence(), now=after_boundary, max_age=120)
+        self.assertEqual(result["reason_code"], "QUOTA_EVIDENCE_STALE")
+
     def test_output_is_deterministic_sanitized_and_never_authorizes(self):
         document = evidence()
         first = evaluate(document)
