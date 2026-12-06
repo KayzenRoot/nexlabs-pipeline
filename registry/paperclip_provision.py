@@ -5,7 +5,7 @@ runtime mutation code. A generated candidate is not a Paperclip API payload.
 """
 from __future__ import annotations
 
-from .core import CEO, RegistryError, provision_plan, require
+from .core import CEO, RegistryError, canonical_bytes, provision_plan, require
 
 
 SCHEMA = "nexlabs.paperclip-provision-candidate.v1"
@@ -98,5 +98,9 @@ def validate_candidate(document, expected_adapter_id, expected_model_id):
                           "model_id": expected_model_id},
             "CANDIDATE_SELECTION_MISMATCH")
     expected = compile_candidates(expected_adapter_id, expected_model_id)
-    require(document == expected, "CANDIDATE_CONTENT_MISMATCH")
+    try:
+        matches = canonical_bytes(document) == canonical_bytes(expected)
+    except (TypeError, ValueError, RecursionError) as exc:
+        raise RegistryError("CANDIDATE_CONTENT_MISMATCH") from exc
+    require(matches, "CANDIDATE_CONTENT_MISMATCH")
     return True

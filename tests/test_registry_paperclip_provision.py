@@ -5,7 +5,9 @@ import io
 import json
 import re
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -96,6 +98,27 @@ class PaperclipProvisionCandidateTests(unittest.TestCase):
         document["selection"]["model_id"] = "different-model"
         with self.assertRaisesRegex(RegistryError, "CANDIDATE_SELECTION_MISMATCH"):
             validate_candidate(document, "fixture-adapter", "fixture-model")
+
+    def test_candidate_validation_checks_json_value_types(self):
+        document = copy.deepcopy(self.candidate)
+        document["apply_allowed"] = 0
+        with self.assertRaisesRegex(RegistryError, "CANDIDATE_CONTENT_MISMATCH"):
+            validate_candidate(document, "fixture-adapter", "fixture-model")
+
+    def test_cli_validates_saved_candidate_against_explicit_selection(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as directory:
+            file = Path(directory) / "candidate.json"
+            file.write_text(json.dumps(self.candidate), encoding="utf-8")
+            args = ["registry", "validate-candidate", file.relative_to(ROOT).as_posix(),
+                    "--adapter", "fixture-adapter", "--model"]
+            with patch.object(sys, "argv", args + ["fixture-model"]), \
+                    contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(main(), 0)
+            self.assertEqual(output.getvalue(), "REGISTRY_CANDIDATE_OK\n")
+            with patch.object(sys, "argv", args + ["different-model"]), \
+                    contextlib.redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(main(), 1)
+            self.assertEqual(error.getvalue(), "REGISTRY_REJECTED RegistryError\n")
 
     def test_candidate_validation_is_deterministic(self):
         candidate = copy.deepcopy(self.candidate)

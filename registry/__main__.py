@@ -19,6 +19,12 @@ def main():
                             help="owner-selected runtime adapter ID; no default")
     candidates.add_argument("--model", required=True,
                             help="owner-selected model ID; no default")
+    saved_candidate = commands.add_parser(
+        "validate-candidate", help="verify a saved paused agent candidate offline")
+    saved_candidate.add_argument("document", type=Path,
+                                 help="repository-relative path to the candidate JSON")
+    saved_candidate.add_argument("--adapter", required=True, help="expected adapter ID")
+    saved_candidate.add_argument("--model", required=True, help="expected model ID")
     validate = commands.add_parser("validate", help="verify a previously emitted JSON")
     validate.add_argument("document", type=Path,
                           help="repository-relative path to a JSON artifact")
@@ -34,6 +40,10 @@ def main():
             document_path = safe_path(ROOT, args.document.as_posix())
             verify_document(read_json(document_path, ROOT))
             print("REGISTRY_DOCUMENT_OK")
+        elif args.command == "validate-candidate":
+            document_path = safe_path(ROOT, args.document.as_posix())
+            validate_candidate(read_json(document_path, ROOT), args.adapter, args.model)
+            print("REGISTRY_CANDIDATE_OK")
         elif args.command == "candidates":
             document = compile_candidates(args.adapter, args.model)
             validate_candidate(document, args.adapter, args.model)
@@ -41,7 +51,7 @@ def main():
         else:
             document = build() if args.command == "build" else provision_plan()
             sys.stdout.buffer.write(canonical_bytes(document))
-    except (OSError, ValueError, KeyError, TypeError, AssertionError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AssertionError, RecursionError) as exc:
         # Do not print arbitrary input, paths or exception details from candidate files.
         print("REGISTRY_REJECTED " + type(exc).__name__, file=sys.stderr)
         return 1
