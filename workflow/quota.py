@@ -175,7 +175,9 @@ def _window_reason(
         return "QUOTA_OBSERVATION_IN_FUTURE"
     if now >= window_end:
         return "QUOTA_WINDOW_EXPIRED"
-    if now - observed_at > timedelta(seconds=max_age_seconds):
+    # Compare exact microseconds without constructing an unbounded timedelta.
+    age_microseconds = (now - observed_at) // timedelta(microseconds=1)
+    if age_microseconds > max_age_seconds * 1_000_000:
         return "QUOTA_EVIDENCE_STALE"
     return None
 
