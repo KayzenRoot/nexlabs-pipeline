@@ -6,7 +6,7 @@ Executar o serviço de portabilidade pinado do Paperclip com as fixtures da PR #
 
 ## Escopo
 
-Teste local do serviço na revisão `c0f132898d2a2677312d8c72096187b27a3d9a38` com chamadas de persistência simuladas. O teste verifica SHA-256 dos três arquivos upstream e dos dois artefatos produzidos pelo registry. Node opera com permissão de leitura dos arquivos do teste. A simulação usa o caminho de importação de agentes em empresa existente e uma identidade sintética para Zeus. [Implementação do Paperclip](https://github.com/paperclipai/paperclip/blob/c0f132898d2a2677312d8c72096187b27a3d9a38/server/src/services/company-portability.ts)
+Teste local do serviço na revisão `c0f132898d2a2677312d8c72096187b27a3d9a38` com chamadas de persistência simuladas. O teste verifica SHA-256 dos três arquivos upstream e dos dois artefatos produzidos pelo registry. O Node carrega o módulo de teste com dependências simuladas, imports externos bloqueados, geração de código por strings desativada e permissão de leitura dos cinco arquivos e do teste. A simulação usa o caminho de importação de agentes em empresa existente e uma identidade sintética para Zeus. [Implementação do Paperclip](https://github.com/paperclipai/paperclip/blob/c0f132898d2a2677312d8c72096187b27a3d9a38/server/src/services/company-portability.ts)
 
 ## Aceite
 

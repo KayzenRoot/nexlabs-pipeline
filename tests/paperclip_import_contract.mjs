@@ -2,10 +2,9 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { registerHooks } from "node:module";
 import path from "node:path";
 import { promisify } from "node:util";
-import { createContext, Script } from "node:vm";
 
 const DIGESTS = [
   "45f982382a50bf188c1afc7205398c072f1d9e7c605ef0ff8b58abe04343f88e",
@@ -25,11 +24,37 @@ function pinnedText(file, expectedDigest) {
   return bytes.toString("utf8");
 }
 
-function asIsolatedScript(source) {
-  // Dependencies are injected explicitly below. Keep the checked-in function bodies intact.
-  return stripTypeScriptTypes(source)
+function useFixtureDependencies(source) {
+  // Replace only the module boundary. The native implementations under test are unchanged.
+  return source
     .replace(/^import\b[\s\S]*?\bfrom\s+"[^"\r\n]+";[ \t]*\r?$/gm, "")
     .replace(/^export (?=function\b)/gm, "");
+}
+
+function fixtureLoader(sources, dependencies) {
+  const fixtureUrl = "paperclip-test:portability";
+  const moduleSource = [
+    "export function createService(bindings) {",
+    "const { " + Object.keys(dependencies).join(", ") + " } = bindings;",
+    ...sources.map(useFixtureDependencies),
+    "return companyPortabilityService(Object.freeze({}));",
+    "}",
+  ].join("\n");
+  return registerHooks({
+    resolve(specifier, context, nextResolve) {
+      assert.notEqual(context.parentURL, fixtureUrl, "upstream fixture must not resolve imports");
+      if (specifier === fixtureUrl && context.parentURL === import.meta.url) {
+        return { url: fixtureUrl, format: "module-typescript", shortCircuit: true };
+      }
+      return nextResolve(specifier, context);
+    },
+    load(url, context, nextLoad) {
+      if (url === fixtureUrl) {
+        return { source: moduleSource, format: "module-typescript", shortCircuit: true };
+      }
+      return nextLoad(url, context);
+    },
+  });
 }
 
 function isolation(files, existingAgents = [ZEUS]) {
@@ -139,14 +164,13 @@ function isolation(files, existingAgents = [ZEUS]) {
     documentService: empty,
     workProductService: empty,
   };
-  const context = createContext(dependencies, { codeGeneration: { strings: false, wasm: false } });
-  const service = serviceScript.runInContext(context, { timeout: 3000 })(empty());
-  return { service, agents, grants, memberships, instructions, creates, updates };
+  return { dependencies: Object.freeze(dependencies), agents, grants, memberships, instructions, creates, updates };
 }
 
-assert(process.execArgv.includes("--permission"));
-assert(process.execArgv.every((arg) => arg === "--permission" || arg.startsWith("--allow-fs-read=")),
-  "use only the read permissions needed for the pinned sources, fixtures and test");
+const requiredFlags = ["--permission", "--disallow-code-generation-from-strings"];
+assert(requiredFlags.every((flag) => process.execArgv.includes(flag)), "permission flags required");
+assert(process.execArgv.every((arg) => requiredFlags.includes(arg) || arg.startsWith("--allow-fs-read=")),
+  "use only required flags and read permissions for the pinned sources, fixtures and test");
 for (const permission of ["net", "child", "worker", "fs.write"]) {
   assert.equal(process.permission.has(permission), false);
 }
@@ -154,10 +178,6 @@ const inputs = process.argv.slice(2);
 assert.equal(inputs.length, DIGESTS.length, "supply service, URL-key and path sources, report and preview");
 const [serviceSource, urlKeySource, pathSource, reportText, previewText] = inputs.map(
   (file, index) => pinnedText(file, DIGESTS[index]),
-);
-const serviceScript = new Script(
-  [urlKeySource, pathSource, serviceSource].map(asIsolatedScript).join("\n") + "\ncompanyPortabilityService",
-  { filename: "pinned-paperclip-import-contract.js" },
 );
 const report = JSON.parse(reportText);
 const catalog = JSON.parse(previewText);
@@ -182,7 +202,10 @@ const count = expectedNames.size;
 assert.equal(count, 104);
 assert.equal(catalog.agents.length, count + 1);
 const lab = isolation(report.portable_files);
-const firstPreview = await lab.service.previewImport(input, options);
+const loader = fixtureLoader([urlKeySource, pathSource, serviceSource], lab.dependencies);
+const { createService } = await import("paperclip-test:portability");
+const service = createService(lab.dependencies);
+const firstPreview = await service.previewImport(input, options);
 assert.equal(firstPreview.errors.length, 0);
 assert.equal(firstPreview.warnings.length, 0);
 assert.equal(firstPreview.plan.agentPlans.length, count);
@@ -192,7 +215,7 @@ for (const agent of firstPreview.plan.agentPlans) {
   assert(expectedNames.has(agent.plannedName));
 }
 assert.equal(lab.creates.length + lab.updates.length + lab.grants.length + lab.memberships.length, 0);
-const firstImport = await lab.service.importBundle(input, BOARD, options);
+const firstImport = await service.importBundle(input, BOARD, options);
 assert.equal(firstImport.warnings.length, 0);
 assert.equal(firstImport.agents.length, count);
 assert(firstImport.agents.every((row) => row.action === "created"));
@@ -226,11 +249,11 @@ assert(lab.memberships.every(({ id, kind, role, status }) =>
   id !== ZEUS.id && kind === "agent" && role === "member" && status === "active"));
 
 const updateCount = lab.updates.length;
-const secondPreview = await lab.service.previewImport(input, options);
+const secondPreview = await service.previewImport(input, options);
 assert.equal(secondPreview.errors.length, 0);
 assert.equal(secondPreview.plan.agentPlans.length, count);
 assert(secondPreview.plan.agentPlans.every((row) => row.action === "skip"));
-const secondImport = await lab.service.importBundle(input, BOARD, options);
+const secondImport = await service.importBundle(input, BOARD, options);
 assert.equal(secondImport.agents.length, count);
 assert(secondImport.agents.every((row) => row.action === "skipped"));
 assert.equal(lab.creates.length, count);
@@ -240,18 +263,21 @@ assert.equal(lab.memberships.length, count);
 assert.equal(lab.instructions.length, count);
 
 const withoutPause = isolation(report.portable_files);
-await withoutPause.service.importBundle(input, BOARD, { mode: "agent_safe", sourceCompanyId: COMPANY });
+await createService(withoutPause.dependencies).importBundle(
+  input, BOARD, { mode: "agent_safe", sourceCompanyId: COMPANY },
+);
 assert.equal(withoutPause.creates.length, count);
 assert(withoutPause.creates.every((row) => row.status === "idle" && row.runtimeConfig.heartbeat.enabled === false));
 
 const withoutZeus = isolation(report.portable_files, []);
-const orphanPreview = await withoutZeus.service.previewImport(input, options);
+const orphanPreview = await createService(withoutZeus.dependencies).previewImport(input, options);
 assert.equal(orphanPreview.errors.length, 0);
 const missingManagerWarnings = orphanPreview.warnings.filter(
   (warning) => warning.includes("existing manager slug fixture-1"),
 );
 assert.equal(missingManagerWarnings.length, 10);
 assert.equal(withoutZeus.creates.length + withoutZeus.grants.length, 0);
+loader.deregister();
 
 console.log(JSON.stringify({
   scope: "SYNTHETIC_SERVICE_CONTRACT",

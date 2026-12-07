@@ -41,7 +41,7 @@ $test = (Resolve-Path tests/paperclip_import_contract.mjs).Path
 $paths = @($serviceFile, $urlKeyFile, $portablePathFile, "report.json", "preview.json")
 $paths = $paths | ForEach-Object { (Resolve-Path -LiteralPath $_).Path }
 $reads = @($test) + $paths | ForEach-Object { "--allow-fs-read=$_" }
-node --permission @reads $test @paths
+node --permission --disallow-code-generation-from-strings @reads $test @paths
 ```
 
 The test runs the pinned preview and import logic with an in-memory company, agent, membership and grant store. Its result reports the requested state at the hiring boundary, repetition and implicit grants. Keep the downloaded sources and the generated JSON out of Git.
