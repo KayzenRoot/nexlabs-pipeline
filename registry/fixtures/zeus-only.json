@@ -1,0 +1,6 @@
+{
+  "schema": "nexlabs.synthetic-agent-inventory.v1",
+  "agents": [
+    {"canonical_id": "NLE-ZEUS-CEO", "fixture_id": "fixture-1"}
+  ]
+}

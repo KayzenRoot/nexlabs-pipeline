@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .core import ROOT, build, canonical_bytes, provision_plan, read_json, safe_path, verify_document
 from .paperclip_provision import compile_candidates, preview_candidates, validate_candidate
+from .reconcile import reconcile_candidates
 
 
 def main():
@@ -22,6 +23,10 @@ def main():
     preview = commands.add_parser("preview-candidates", help="show planned agents and reporting lines")
     preview.add_argument("--adapter", required=True, help="owner-selected adapter ID")
     preview.add_argument("--model", required=True, help="owner-selected model ID")
+    reconcile = commands.add_parser("reconcile-candidates", help="compare a synthetic inventory with the catalog")
+    reconcile.add_argument("inventory", type=Path, help="repository-relative synthetic inventory JSON")
+    reconcile.add_argument("--adapter", required=True, help="owner-selected adapter ID")
+    reconcile.add_argument("--model", required=True, help="owner-selected model ID")
     saved_candidate = commands.add_parser(
         "validate-candidate", help="verify a saved paused agent candidate offline")
     saved_candidate.add_argument("document", type=Path,
@@ -49,6 +54,10 @@ def main():
             print("REGISTRY_CANDIDATE_OK")
         elif args.command == "preview-candidates":
             sys.stdout.buffer.write(canonical_bytes(preview_candidates(args.adapter, args.model)))
+        elif args.command == "reconcile-candidates":
+            inventory = read_json(safe_path(ROOT, args.inventory.as_posix()), ROOT)
+            report = reconcile_candidates(inventory, args.adapter, args.model)
+            sys.stdout.buffer.write(canonical_bytes(report))
         elif args.command == "candidates":
             document = compile_candidates(args.adapter, args.model)
             validate_candidate(document, args.adapter, args.model)
