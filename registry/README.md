@@ -51,3 +51,11 @@ The test runs the pinned preview and import logic with an in-memory company, age
     python -m registry rehearse-setup registry/fixtures/zeus-only.json --adapter codex_local --model fixture-model
 
 The report assigns stable synthetic IDs and orders managers before their reports. It keeps Zeus linked and prepares 104 setup drafts for a synthetic local environment. Choose an inspected adapter and model ID explicitly. The fixed release retains a setup draft in pause for a local environment that requires no plugin preparation. A retry can return the existing draft, so its model and other settings need read-back before accepting the result. [Pinned setup route](https://github.com/paperclipai/paperclip/blob/c0f132898d2a2677312d8c72096187b27a3d9a38/server/src/routes/agents.ts#L4831)
+
+## Setup batch preview
+
+    python -m registry preview-setup-batch registry/fixtures/paperclip-setup-inventory.json --adapter codex_local --model fixture-model --limit 3
+
+The example inventory uses fictional IDs. Supply a sanitized projection from the selected Paperclip company to review a future batch. Use canonical catalog IDs paired with the observed runtime UUIDs, paused status and reporting UUIDs. Include Zeus, the pinned Paperclip identity and the local environment with no plugin preparation. Use a null environment ID only for implicit local execution without a plugin environment. Supply the adapter, model and batch size explicitly.
+
+The preview keeps existing bindings, shows managers before their reports and gives missing agents stable setup UUIDs scoped to the company. Run it again with a fresh inventory after a confirmed batch to preview the next absent identities. The result binds the input and catalog candidate by SHA-256 and reports the requested selection. It contains preview metadata only and keeps application disabled. Live state, effective permissions and model availability require separate evidence.
