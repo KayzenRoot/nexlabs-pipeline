@@ -31,3 +31,17 @@ Replace both example choices with your own IDs. The example matches Zeus and lis
     python -m registry rehearse-import registry/fixtures/zeus-only.json --adapter codex_local --model fixture-model
 
 Supply both values explicitly. This rehearsal checks the portability format of the pinned Paperclip release. It supports the inspected `claude_local`, `codex_local`, `gemini_local` and `opencode_local` model fields. The report contains the portable file set for the missing agents, with existing managers referenced by fixture labels. A complete fixture produces zero files. The report records the required skip and pause settings and the native `tasks:assign` grant that needs review before real provisioning. Model availability, grants and actual agent states require runtime verification. Keep the output local as a synthetic test artifact.
+
+Run the service contract test with Node 26 and the exact release files at commit `c0f132898d2a2677312d8c72096187b27a3d9a38`. Use the files `server/src/services/company-portability.ts`, `packages/shared/src/agent-url-key.ts` and `server/src/services/portable-path.ts` from the [Paperclip release source](https://github.com/paperclipai/paperclip/tree/c0f132898d2a2677312d8c72096187b27a3d9a38). Set the three source paths below to local copies.
+
+```powershell
+py -3.12 -m registry rehearse-import registry/fixtures/zeus-only.json --adapter codex_local --model fixture-model > report.json
+py -3.12 -m registry preview-candidates --adapter codex_local --model fixture-model > preview.json
+$test = (Resolve-Path tests/paperclip_import_contract.mjs).Path
+$paths = @($serviceFile, $urlKeyFile, $portablePathFile, "report.json", "preview.json")
+$paths = $paths | ForEach-Object { (Resolve-Path -LiteralPath $_).Path }
+$reads = @($test) + $paths | ForEach-Object { "--allow-fs-read=$_" }
+node --permission @reads $test @paths
+```
+
+The test runs the pinned preview and import logic with an in-memory company, agent, membership and grant store. Its result reports the requested state at the hiring boundary, repetition and implicit grants. Keep the downloaded sources and the generated JSON out of Git.
