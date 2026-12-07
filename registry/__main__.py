@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from .core import ROOT, build, canonical_bytes, provision_plan, read_json, safe_path, verify_document
+from .import_rehearsal import compile_import_rehearsal
 from .paperclip_provision import compile_candidates, preview_candidates, validate_candidate
 from .reconcile import reconcile_candidates
 
@@ -27,6 +28,11 @@ def main():
     reconcile.add_argument("inventory", type=Path, help="repository-relative synthetic inventory JSON")
     reconcile.add_argument("--adapter", required=True, help="owner-selected adapter ID")
     reconcile.add_argument("--model", required=True, help="owner-selected model ID")
+    rehearsal = commands.add_parser(
+        "rehearse-import", help="emit a synthetic fixture for the pinned Paperclip import format")
+    rehearsal.add_argument("inventory", type=Path, help="repository-relative synthetic inventory JSON")
+    rehearsal.add_argument("--adapter", required=True, help="owner-selected adapter ID")
+    rehearsal.add_argument("--model", required=True, help="owner-selected model ID")
     saved_candidate = commands.add_parser(
         "validate-candidate", help="verify a saved paused agent candidate offline")
     saved_candidate.add_argument("document", type=Path,
@@ -57,6 +63,10 @@ def main():
         elif args.command == "reconcile-candidates":
             inventory = read_json(safe_path(ROOT, args.inventory.as_posix()), ROOT)
             report = reconcile_candidates(inventory, args.adapter, args.model)
+            sys.stdout.buffer.write(canonical_bytes(report))
+        elif args.command == "rehearse-import":
+            inventory = read_json(safe_path(ROOT, args.inventory.as_posix()), ROOT)
+            report = compile_import_rehearsal(inventory, args.adapter, args.model)
             sys.stdout.buffer.write(canonical_bytes(report))
         elif args.command == "candidates":
             document = compile_candidates(args.adapter, args.model)

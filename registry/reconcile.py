@@ -8,6 +8,23 @@ from .paperclip_provision import compile_candidates
 def reconcile_candidates(inventory, adapter_id, model_id):
     candidate = compile_candidates(adapter_id, model_id)
     catalog_ids = [row["canonical_id"] for row in candidate["agent_candidates"]]
+    matches = synthetic_bindings(inventory, catalog_ids)
+    return {
+        "schema": "nexlabs.synthetic-agent-reconciliation.v1",
+        "mode": "OFFLINE_REVIEW_ONLY",
+        "selection": candidate["selection"],
+        "candidate_sha256": sha256(canonical_bytes(candidate)),
+        "apply_allowed": False,
+        "matched": [
+            {"canonical_id": aid, "fixture_id": matches[aid]}
+            for aid in catalog_ids if aid in matches
+        ],
+        "missing": [aid for aid in catalog_ids if aid not in matches],
+    }
+
+
+def synthetic_bindings(inventory, catalog_ids):
+    """Validate the shared fixture format before resolving any manager links."""
     require(isinstance(inventory, dict) and set(inventory) == {"schema", "agents"}
             and inventory["schema"] == "nexlabs.synthetic-agent-inventory.v1",
             "SYNTHETIC_INVENTORY_REQUIRED")
@@ -31,15 +48,4 @@ def reconcile_candidates(inventory, adapter_id, model_id):
         fixture_ids.add(fixture_id)
 
     require(CEO in matches, "EXISTING_ZEUS_REQUIRED")
-    return {
-        "schema": "nexlabs.synthetic-agent-reconciliation.v1",
-        "mode": "OFFLINE_REVIEW_ONLY",
-        "selection": candidate["selection"],
-        "candidate_sha256": sha256(canonical_bytes(candidate)),
-        "apply_allowed": False,
-        "matched": [
-            {"canonical_id": aid, "fixture_id": matches[aid]}
-            for aid in catalog_ids if aid in matches
-        ],
-        "missing": [aid for aid in catalog_ids if aid not in matches],
-    }
+    return matches
