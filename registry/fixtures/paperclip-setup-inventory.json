@@ -1,0 +1,21 @@
+{
+  "schema": "nexlabs.paperclip-setup-inventory.v1",
+  "paperclip": {
+    "image": "ghcr.io/paperclipai/paperclip:2026.1117.0@sha256:bdf38d10544dc6c831e16dc027f23ad586353ef3be1a1b2c6979e63b956aceb1",
+    "source_revision": "c0f132898d2a2677312d8c72096187b27a3d9a38"
+  },
+  "company_id": "10000000-0000-4000-8000-000000000001",
+  "environment": {
+    "id": "20000000-0000-4000-8000-000000000002",
+    "driver": "local",
+    "requires_plugin_preparation": false
+  },
+  "agents": [
+    {
+      "canonical_id": "NLE-ZEUS-CEO",
+      "runtime_id": "30000000-0000-4000-8000-000000000003",
+      "reports_to_id": null,
+      "status": "paused"
+    }
+  ]
+}

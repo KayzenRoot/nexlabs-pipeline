@@ -7,6 +7,7 @@ from .core import ROOT, build, canonical_bytes, provision_plan, read_json, safe_
 from .import_rehearsal import compile_import_rehearsal
 from .paperclip_provision import compile_candidates, preview_candidates, validate_candidate
 from .reconcile import reconcile_candidates
+from .setup_batch_preview import preview_setup_batch
 from .setup_rehearsal import compile_setup_rehearsal
 
 
@@ -39,6 +40,11 @@ def main():
     setup.add_argument("inventory", type=Path, help="repository-relative synthetic inventory JSON")
     setup.add_argument("--adapter", required=True, help="owner-selected adapter ID")
     setup.add_argument("--model", required=True, help="owner-selected model ID")
+    batch = commands.add_parser("preview-setup-batch", help="preview a bounded setup batch offline")
+    batch.add_argument("inventory", type=Path, help="repository-relative sanitized inventory JSON")
+    batch.add_argument("--adapter", required=True, help="owner-selected adapter ID")
+    batch.add_argument("--model", required=True, help="owner-selected model ID")
+    batch.add_argument("--limit", required=True, type=int, help="maximum missing drafts in the batch")
     saved_candidate = commands.add_parser(
         "validate-candidate", help="verify a saved paused agent candidate offline")
     saved_candidate.add_argument("document", type=Path,
@@ -77,6 +83,10 @@ def main():
         elif args.command == "rehearse-setup":
             inventory = read_json(safe_path(ROOT, args.inventory.as_posix()), ROOT)
             report = compile_setup_rehearsal(inventory, args.adapter, args.model)
+            sys.stdout.buffer.write(canonical_bytes(report))
+        elif args.command == "preview-setup-batch":
+            inventory = read_json(safe_path(ROOT, args.inventory.as_posix()), ROOT)
+            report = preview_setup_batch(inventory, args.adapter, args.model, args.limit)
             sys.stdout.buffer.write(canonical_bytes(report))
         elif args.command == "candidates":
             document = compile_candidates(args.adapter, args.model)
