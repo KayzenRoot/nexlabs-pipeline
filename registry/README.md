@@ -19,3 +19,9 @@ Dry-run intentions are not native Paperclip API payloads. No API, network, model
 Validate a saved artifact with `python -m registry validate-candidate candidate.json --adapter <adapter-id> --model <model-id>`. The path is relative to the repository root. Supply the original adapter and model choices independently of the artifact. Successful validation prints `REGISTRY_CANDIDATE_OK`.
 
 Run `python -m registry preview-candidates --adapter <adapter-id> --model <model-id>` to review the planned departments, roles, reporting lines and operations. The preview includes the SHA-256 of the matching candidate JSON.
+
+Compare a synthetic inventory to the candidate from the repository root:
+
+    python -m registry reconcile-candidates registry/fixtures/zeus-only.json --adapter example-adapter --model example-model
+
+Replace both example choices with your own IDs. The example matches Zeus and lists 104 missing identities in catalog order. Each fixture row pairs a canonical ID with a unique label such as `fixture-1`. To rehearse a second pass, give each missing identity its own fixture label and run the command against that expanded JSON. A complete inventory yields an empty `missing` list. An absent Zeus, unknown identity or duplicate binding causes the command to fail. Matching covers identity only. The command reads local fixtures and prints a report.
