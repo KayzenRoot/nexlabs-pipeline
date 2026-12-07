@@ -14,6 +14,13 @@ PAPERCLIP_SOURCE = "c0f132898d2a2677312d8c72096187b27a3d9a38"
 MODEL_ADAPTERS = frozenset({"claude_local", "codex_local", "gemini_local", "opencode_local"})
 
 
+def pinned_paperclip(adapter_id):
+    require(adapter_id in MODEL_ADAPTERS, "PAPERCLIP_ADAPTER_MODEL_FIELD_UNVERIFIED")
+    image_lock = read_json(safe_path(ROOT, "deploy/image-lock.json"), ROOT)
+    require(image_lock["paperclip"]["image"] == PAPERCLIP_IMAGE, "PAPERCLIP_IMAGE_PIN_CHANGED")
+    return {"image": PAPERCLIP_IMAGE, "source_revision": PAPERCLIP_SOURCE}
+
+
 def _agent_files(missing_agents, bindings, adapter_id, model_id):
     if not missing_agents:
         return {}
@@ -62,9 +69,7 @@ def _agent_files(missing_agents, bindings, adapter_id, model_id):
 def compile_import_rehearsal(inventory, adapter_id, model_id):
     """Bind a portable file set to the catalog, runtime pin and synthetic bindings."""
     preview = preview_candidates(adapter_id, model_id)
-    require(adapter_id in MODEL_ADAPTERS, "PAPERCLIP_ADAPTER_MODEL_FIELD_UNVERIFIED")
-    image_lock = read_json(safe_path(ROOT, "deploy/image-lock.json"), ROOT)
-    require(image_lock["paperclip"]["image"] == PAPERCLIP_IMAGE, "PAPERCLIP_IMAGE_PIN_CHANGED")
+    paperclip = pinned_paperclip(adapter_id)
 
     catalog_ids = [agent["canonical_id"] for agent in preview["agents"]]
     bindings = synthetic_bindings(inventory, catalog_ids)
@@ -74,7 +79,7 @@ def compile_import_rehearsal(inventory, adapter_id, model_id):
         "schema": "nexlabs.paperclip-import-rehearsal.v1",
         "mode": "SYNTHETIC_REHEARSAL_ONLY",
         "apply_allowed": False,
-        "paperclip": {"image": PAPERCLIP_IMAGE, "source_revision": PAPERCLIP_SOURCE},
+        "paperclip": paperclip,
         "candidate_sha256": preview["candidate_sha256"],
         "selection": preview["selection"],
         "preserved_bindings": bindings,
