@@ -45,3 +45,9 @@ node --permission --disallow-code-generation-from-strings @reads $test @paths
 ```
 
 The test runs the pinned preview and import logic with an in-memory company, agent, membership and grant store. Its result reports the requested state at the hiring boundary, repetition and implicit grants. Keep the downloaded sources and the generated JSON out of Git.
+
+## Setup draft rehearsal
+
+    python -m registry rehearse-setup registry/fixtures/zeus-only.json --adapter codex_local --model fixture-model
+
+The report assigns stable synthetic IDs and orders managers before their reports. It keeps Zeus linked and prepares 104 setup drafts for a synthetic local environment. Choose an inspected adapter and model ID explicitly. The fixed release retains a setup draft in pause for a local environment that requires no plugin preparation. A retry can return the existing draft, so its model and other settings need read-back before accepting the result. [Pinned setup route](https://github.com/paperclipai/paperclip/blob/c0f132898d2a2677312d8c72096187b27a3d9a38/server/src/routes/agents.ts#L4831)
