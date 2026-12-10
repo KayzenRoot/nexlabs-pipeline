@@ -5,18 +5,18 @@
  "base_sha": "e6bbf2c8d52827d3212a3b9d4c3a111fdaff2d84",
  "base_tree_sha": "14009d134eddb719dfdbd07214ee143cdcda55e5",
  "head_at_context_capture": "e6bbf2c8d52827d3212a3b9d4c3a111fdaff2d84",
- "head_note": "Successor lock for NLE-WF-WO-001/CP-RECONCILE-004, anchored to protected PR #49 read-back main e6bbf2c8d52827d3212a3b9d4c3a111fdaff2d84 (tree 14009d134eddb719dfdbd07214ee143cdcda55e5). It registers PRs #36-#49 offline integration and the 2026-12-10 full status audit; eligible canonical paths remain exactly docs/Backlog.md and docs/Checkpoint.md, with this lock as transition artifact. All 24 canonical and 22 implementation fingerprint maps match this base except the two eligible docs updated by this delta; the nested checkpoint_promotion object remains byte-for-byte historical. This reanchor does not promote the checkpoint by itself and makes no operational claim for issues #12/#13.",
+ "head_note": "Successor lock for NLE-WF-WO-001/CP-RECONCILE-004, anchored to protected PR #49 read-back main e6bbf2c8d52827d3212a3b9d4c3a111fdaff2d84 (tree 14009d134eddb719dfdbd07214ee143cdcda55e5). It registers PRs #36-#49 offline integration and the 2026-12-10 full status audit; eligible canonical paths remain exactly docs/Backlog.md and docs/Checkpoint.md, with this lock as transition artifact. All 24 canonical and 22 implementation fingerprint maps match this base except the two eligible docs updated by this delta; the nested checkpoint_promotion manifest is updated to this base with the historical lock at BASE as anchor, per the PR #36 pattern. This reanchor does not promote the checkpoint by itself and makes no operational claim for issues #12/#13.",
  "source_lock_sha256": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
  "source_pack_files": 364,
  "canonical_git_blob_fingerprints": {
-  "docs/Checkpoint.md": "1db57db9ff8ca3161a74199d3fc2ff4ba1ac99c7",
+  "docs/Checkpoint.md": "992b5f2584c7fbfca6ce9281dbc965b63558665d",
   "docs/Decisions-Ledger.md": "df7c47def352a4fd3151e156d43007325209817d",
   "docs/Scope.md": "9dc00ca1509728f2d6812daeceaaee2d1db2a2a5",
   "docs/Definition-of-Done.md": "c3ee3206e1d456045202339616512a0386d00f33",
   "docs/Architecture.md": "6b22865933fa7a3c81ec913dacf96137237cae85",
   "docs/Requirements.md": "ea8512ff62cbd0b849d3b19a15462f9f6f764901",
   "docs/Security.md": "c09eaab28274f32e1cf7b5ca30446b1aefd79466",
-  "docs/Backlog.md": "0b26aa36cd1badca528d761a61df5dccf22e7636",
+  "docs/Backlog.md": "87f18879145846e31e1a0a9295cfdc635398d251",
   "docs/decisions-index.json": "3112cdd0766e5fca7c7a12d7327a84eee4358fae",
   "locks/source-lock.json": "86bff14a49f366b524874f9ff1915372fa743756",
   "sources/NexLabs_Workflows/README.md": "1eac85137008c6581766461563bbac09e538c94d",
@@ -35,14 +35,14 @@
   ".github/workflows/docs-validation.yml": "091b125c82b1ae6ee6b85f0d1cff687324180ca4"
  },
  "canonical_fingerprints_sha256": {
-  "docs/Checkpoint.md": "8aa681d7daba466c07bd25e15c1f3dbc28cf32709f996daf903a8e6a45730ee6",
+  "docs/Checkpoint.md": "6942b2bdcab75da4a55019232370663f702301074810f122cd13837ad4368ae2",
   "docs/Decisions-Ledger.md": "b48376ca6f5b7f20263153d4d9af094010e589545ee32deda1037a755438f204",
   "docs/Scope.md": "e3ac2829657b98802fd902e64ad5628fe4529eadaeda66673d956f472a7bb877",
   "docs/Definition-of-Done.md": "41e9951e58ae8e05e080deab23c5f93db4988b4e621557a95b4d562b3d940780",
   "docs/Architecture.md": "9fc38e604e1d837fa8649a0fafdcb677801d5336925111940c2dad29c140fa3c",
   "docs/Requirements.md": "8e4c5484e9b172fae22ea460af484fcb7fd1fab8f3b7e96779087361629fdcfb",
   "docs/Security.md": "4143b8fc92d4dbe916cec2a1376a7be09f396c50fe582740674578c6c889bd94",
-  "docs/Backlog.md": "306573abc3a534d5d81de29c6332dfcba64edebdd1d44fb68c52d9ad34d15bcf",
+  "docs/Backlog.md": "2f12e0e837c25266c4e02d413a670c7bf3acef044480b4ef9dc37df851800e64",
   "docs/decisions-index.json": "8d6d91d279053149961bd4e1a6af6935d61e5430dcd614f3497360eb9c4b64ff",
   "locks/source-lock.json": "a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e",
   "sources/NexLabs_Workflows/README.md": "802abc487c06f87022f1b17d303a0902d373d2cf0c78139d29ce33708118cb18",
@@ -141,7 +141,7 @@
   "checkpoint_reconcile_002_candidate_gates": "Superseded by PR #35 reanchor; no CP-RECONCILE-002 checkpoint promotion is asserted. The new successor is compiled as CP-RECONCILE-003 against d9c72c58dae8802878e29123b222c37c13aec74d.",
   "checkpoint_reconcile_003_candidate_gates": "PENDING at this candidate-lock capture; require exact merge-ref CI/scanners, independent HIGH_ASSURANCE audit of the exact candidate, protected squash without bypass, then verify-checkpoint read-back. Superseded/integrated by PR #36; successor is CP-RECONCILE-004.",
   "checkpoint_reconcile_004_candidate_gates": "PENDING at this candidate-lock capture; require exact merge-ref CI/scanners, independent HIGH_ASSURANCE audit of the exact candidate, protected squash without bypass, then verify-checkpoint read-back.",
-  "status_audit_2026_12_10": "PASS locally on clean main e6bbf2c base 9dd082d: source validator 7/7, registry verify, security verify, scanner 559 files/0 findings, full unittest suite 323/323 in 866.6s (PR #49). No runtime or operational claim."
+  "status_audit_2026_12_10": "PASS locally on clean main 9dd082d (integrated via PR #49 at e6bbf2c): source validator 7/7, registry verify, security verify, scanner 559 files/0 findings, full unittest suite 323/323 in 866.6s (PR #49). No runtime or operational claim."
  },
  "f01_f06": {
   "F01_R1": "FULL_RESOURCE_SCOPE_AND_SCOPED_RECOVERY_IMPLEMENTED",
@@ -220,7 +220,7 @@
   "post_squash_verify": "Prior PR #24 and #25 read-backs remain historical. CP-RECONCILE-003 changes only docs/Backlog.md and docs/Checkpoint.md plus this transition lock; require workflow verify --state pr on its exact merge ref and verify-checkpoint on exact squash/read-back of base d9c72c58dae8802878e29123b222c37c13aec74d.",
   "issue_18_closure": "Issue #18 is closed with the exact-criterion evidence matrix on f43f7c6f39cd341a891daa0e423b3c0a5b2678c4: https://github.com/KayzenRoot/nexlabs-pipeline/issues/18#issuecomment-7370885647. The matrix link correction is recorded at https://github.com/KayzenRoot/nexlabs-pipeline/issues/18#issuecomment-7372720550.",
   "checkpoint_reconcile_004_candidate_gates": "PENDING at this candidate-lock capture; require exact merge-ref CI/scanners, independent HIGH_ASSURANCE audit of the exact candidate, protected squash without bypass, then verify-checkpoint read-back.",
-  "status_audit_2026_12_10": "PASS locally on clean main e6bbf2c base 9dd082d: source validator 7/7, registry verify, security verify, scanner 559 files/0 findings, full unittest suite 323/323 in 866.6s (PR #49). No runtime or operational claim."
+  "status_audit_2026_12_10": "PASS locally on clean main 9dd082d (integrated via PR #49 at e6bbf2c): source validator 7/7, registry verify, security verify, scanner 559 files/0 findings, full unittest suite 323/323 in 866.6s (PR #49). No runtime or operational claim."
  },
  "next_action": "Validate exact PR merge-ref workflow checks and scanners, obtain independent HIGH_ASSURANCE audit of the exact candidate, satisfy current main protection, squash without bypass, read back resulting main SHA/tree/parent, then run verify-checkpoint with the exact successor lock, historical anchor, and two-path allowlist. Preserve issues #12/#13 OPEN and operational checkpoint unchanged.",
  "evidence": "evidence/NLE-WF-WO-001-CD03-EXECUTION.md",
@@ -348,7 +348,7 @@
  ],
  "checkpoint_promotion": {
   "schema": "nle-wf-checkpoint-promotion-candidate.v1",
-  "base_sha": "d9c72c58dae8802878e29123b222c37c13aec74d",
+  "base_sha": "e6bbf2c8d52827d3212a3b9d4c3a111fdaff2d84",
   "paths": [
    "docs/Backlog.md",
    "docs/Checkpoint.md"
@@ -356,10 +356,10 @@
   "anchor": {
    "schema": "nle-wf-historical-anchor.v1",
    "work_order": "NLE-WF-WO-001",
-   "commit": "d9c72c58dae8802878e29123b222c37c13aec74d",
+   "commit": "e6bbf2c8d52827d3212a3b9d4c3a111fdaff2d84",
    "path": "locks/NLE-WF-WO-001-context-lock.json",
-   "sha256": "1fea3c77d7bdf4413f771127b16cdff66fa4ba874731a62270188e8e5786fca9",
-   "git_blob_id": "0f09afb32e465f3312c97aaeb4e8e5321742561f"
+   "sha256": "8f2ea1bed1ee887c64cc58100830aa1078d4d06287fa40af28ccdf8bdcfed436",
+   "git_blob_id": "40d503b8647a98de332bca41257216b4f21ab8dc"
   }
  }
 }
