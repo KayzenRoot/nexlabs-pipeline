@@ -1,14 +1,11 @@
 # NexLabs AI Enterprise | NLE-BOOTSTRAP-001
 Fundação candidata v1.0.0-plan. **Não implantada.** Target: `KayzenRoot/nexlabs-pipeline` (ID 1472951510). Desenvolvimento público temporário autorizado por NLE-ADR-BOOT-007 apenas para material revisado e não sensível; produção permanece privada.
 
-## Estado CD-03
-- Source Pack completo: 364/364 originais e seis ZIPs, com `locks/source-lock.json` (SHA-256 `a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e`).
-- Validador canônico e testes: 7 grupos PASS e 7/7 testes PASS em execução local e em CI.
-- Git: base `48d3e422313f869992d09b99f0b7e09acd4e1caa`, branch `chore/nle-bootstrap-001`, PR #1 draft. HEAD auditado `668a77eb5683254018476cdeb02dcfdfcbbc6ca6` em `locks/context-lock.json`; HEAD final no Evidence Bundle.
-- Governança: `main` com PR obrigatório, histórico linear, sem force/delete, squash-only e sem bypass; check obrigatório `docs-validation` (`app_id=15368`, `strict=true`) configurado e lido de volta.
-- CI: workflow `docs-validation`, runner padrão `ubuntu-24.04`, sem secrets, cache, artefatos ou deploy; run `45826789668` **success** no HEAD auditado, 7 grupos PASS e 7/7 testes OK.
-- Proveniência e estado Git separados em `docs/Provenance.md`.
-- Auditoria independente Round 1: **CORRECTION REQUIRED** (H1–H3/M1–M2); correções aplicadas; **Round 2 PENDING** — ver `evidence/NLE-BOOTSTRAP-001-CD03-AUDIT-ROUND1.md` e `evidence/NLE-BOOTSTRAP-001-CD03-AUDIT.md`. Merge, deploy e ativação de agentes: NÃO AUTORIZADOS.
+## Estado
+- **Bootstrap concluído (CD-04):** Source Pack 364/364 originais e seis ZIPs (`locks/source-lock.json` SHA-256 `a72bc69bd3da2e456205d6cb98776c002cff53800d70efa9ea70b3ebd648231e`); PR #1 squash-merged após Round 2 APPROVED; gates B01–B08 PASS. O detalhamento CD-03 está preservado em `evidence/NLE-BOOTSTRAP-001-CD03-*.md` como histórico.
+- **Estado corrente:** `docs/Checkpoint.md` (fonte canônica) e o mapa de pendências `docs/Status-Audit-2026-12-10.md` (TODO mestre P0–P9). Até a `main` `9dd082d` (PR #48): 3 dos 40 WOs concluídos, 4 em andamento apenas offline, 33 não começados; suíte completa 323/323 PASS; nenhum agente/skill/workflow ativado em runtime.
+- Governança: `main` com PR obrigatório, histórico linear, sem force/delete, squash-only e sem bypass; checks obrigatórios `docs-validation` e `security-windows` (CI sem secrets, cache, artefatos ou deploy). Proveniência em `docs/Provenance.md`.
+- Deploy de produção, ativação de agentes/workflows e gastos continuam **NÃO AUTORIZADOS** sem Work Order, auditoria independente e autorização expressa do proprietário.
 
 ## Source Hierarchy
 1. Checkpoint aprovado (`docs/Checkpoint.md`)

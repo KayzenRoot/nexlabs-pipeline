@@ -147,10 +147,13 @@ read-back). Nada aqui autoriza runtime por si só.
       fica ambíguo. Preservar fingerprints e o objeto `checkpoint_promotion`.
 - [ ] P1-2 Atualizar topo de `docs/Checkpoint.md`/`docs/Backlog.md` (parados em 2026-12-05):
       registrar PRs #36–#48, estado de INFRA-003/004/005 e resultado desta auditoria.
-- [ ] P1-3 Corrigir `docs/backlog.json`: os 40 itens estão `NOT_STARTED` (contradiz o
-      `Backlog.md`). Sincronizar status reais ou gerar a partir de fonte única.
-- [ ] P1-4 Reescrever a seção "Estado CD-03" do `README.md` (diz PR #1 draft e Round 2
-      PENDING — superado desde o CD-04).
+- [ ] P1-3 **Não** "sincronizar" `docs/backlog.json` mudando status: o validator exige
+      `NOT_STARTED` nos 40 itens (`scripts/validate_sources.py:114`, teste
+      `test_unapproved_activation`) — é um gate anti-ativação da era bootstrap, não um
+      status store. A correção correta é documentar isso (feito aqui em §5) ou, se um dia
+      houver store de status, trocar validator+teste juntos em WO próprio.
+- [x] P1-4 Reescrever a seção "Estado CD-03" do `README.md` — feito neste incremento
+      (seção "Estado" atual, CD-03 preservado como histórico em `evidence/`).
 - [ ] P1-5 Registrar no `docs/Decisions-Ledger.md`/índice as aprovações já executadas
       (INFRA-002, WF-001, fatias INFRA-003/004/005) distinguindo "aprovado offline" de
       "ratificado para runtime".
