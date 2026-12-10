@@ -10,6 +10,14 @@
 > as fontes canônicas de estado. Onde este arquivo divergir deles, prevalecem
 > Git, testes e evidências — e a divergência deve virar correção, não fé.
 
+## Resoluções executadas em 2026-12-10 (pós-auditoria)
+
+- **PR #49 merged** (`e6bbf2c`): esta auditoria integrada. **PR #17 fechada** como superseded; 36 branches remotas de PRs mergeadas + órfãs deletadas (só resta `main`).
+- **CP-RECONCILE-004 promovido** (PRs #51 → #53 → #54 → #55, cada uma auditada de forma independente no SHA exato): Checkpoint/Backlog atualizados até a PR #54 e lock reancorado em dois passos (comum + promoção). `verify-checkpoint` pós-squash: **CHECKPOINT_PROMOTED** (`STRUCTURAL_ONLY`, `external_approval_verified=false`) no read-back `39fd574`.
+- **Bug real corrigido (PR #53):** o fixture IPF decodificava `git show` do lock como cp1252 (locale do runner) e o en-dash U+2013 de `final_head_note` virava mojibake → `CHAIN_IMPLICIT_ANCHOR_INVALID` só no `security-windows`. Fix: `encoding='utf-8', errors='strict'` nos subprocessos. Causa provada por byte-count (lock em `d9c72c5` ASCII puro vs 3 bytes U+2013 depois) + diff vazio no diagnóstico.
+- **P1-4 feito** (README "Estado" atual). **P1-3 esclarecido:** `backlog.json` é gate anti-ativação do validator, não status store — não sincronizar.
+- **Readiness P0 revalidada na `main` atual:** testes offline CAP-01 + recovery (`test_cap01_*`, `test_measure_recovery`) **44/44 PASS**. As janelas operacionais (CAP-01/backup/restore) continuam exigindo autorização e presença do proprietário — nada foi executado.
+
 ## TL;DR
 
 - O projeto tem **559 arquivos versionados** (364 são o Source Pack intocado),
@@ -140,13 +148,12 @@ read-back). Nada aqui autoriza runtime por si só.
 
 ### P1 — Dívida de manutenção (barata, destrava confiança; fazer antes de nova fatia)
 
-- [ ] P1-1 Reancorar o Context Lock compartilhado `locks/NLE-WF-WO-001-context-lock.json`
+- [x] P1-1 Reancorar o Context Lock compartilhado (feito via PRs #51/#54/#55 + este reanchor pós-promoção) `locks/NLE-WF-WO-001-context-lock.json`
       na ponta atual da `main` (padrão PR #38/PR39): hoje `workflow verify` estrito rejeita
       com `CONTEXT_LOCK_MAIN_STALE` na ponta (a suíte passa porque usa fixtures sintéticas
       e o gate de PR é escopado). Sem reanchor periódico, o estado "verificado" da `main`
       fica ambíguo. Preservar fingerprints e o objeto `checkpoint_promotion`.
-- [ ] P1-2 Atualizar topo de `docs/Checkpoint.md`/`docs/Backlog.md` (parados em 2026-12-05):
-      registrar PRs #36–#48, estado de INFRA-003/004/005 e resultado desta auditoria.
+- [x] P1-2 Atualizar topo de `docs/Checkpoint.md`/`docs/Backlog.md` — feito na promoção CP-RECONCILE-004 (PR #55): PRs #36–#54, INFRA-003/004/005 e esta auditoria registrados; `verify-checkpoint` CHECKPOINT_PROMOTED.
 - [ ] P1-3 **Não** "sincronizar" `docs/backlog.json` mudando status: o validator exige
       `NOT_STARTED` nos 40 itens (`scripts/validate_sources.py:114`, teste
       `test_unapproved_activation`) — é um gate anti-ativação da era bootstrap, não um
@@ -157,13 +164,8 @@ read-back). Nada aqui autoriza runtime por si só.
 - [ ] P1-5 Registrar no `docs/Decisions-Ledger.md`/índice as aprovações já executadas
       (INFRA-002, WF-001, fatias INFRA-003/004/005) distinguindo "aprovado offline" de
       "ratificado para runtime".
-- [ ] P1-6 Resolver a PR #17: rebasar `docs/Local-Readiness-Plan.md` sobre a `main` atual
-      (ou fechar) e atualizar a issue #11, que cita esse plano como referência.
-- [ ] P1-7 Higiene Git: a checkout local principal está 29 commits atrás da `main`
-      (`6b80e62` vs `9dd082d`) e mostra 351 arquivos "modificados" sem diff (fantasma de
-      stat — blob idêntico). Atualizar a checkout; revisar branches remotas órfãs de PRs
-      já squash-mergeadas (`codex/nle-infra-wo-005-quota-gate-01`, `work/nle-wf-wo-001-cd06`,
-      `work/nle-wf-wo-001-int-pf-01-cp01`) e as dezenas de worktrees locais.
+- [x] P1-6 Resolver a PR #17 — fechada como superseded por esta auditoria (PR #49); conteúdo recuperável no histórico da PR. Pendência restante: atualizar o corpo da issue #11 (hoje cita o plano antigo) — ação de issue, sem código.
+- [x] P1-7 Higiene Git (remoto): 41 branches remotas órfãs deletadas (restou só `main`). A checkout local principal segue na branch antiga `6b80e62` com 351 "modificados" fantasma (blob idêntico, diff vazio) — atualizar quando o proprietário retomar nela; worktrees locais de sessões antigas não foram removidos.
 - [ ] P1-8 Remover `__pycache__` locais não versionados das checkouts (ruído em scans/results).
 
 ### P2 — NLE-INFRA-WO-003 operacional (issue #12; exige P0-1/P0-2)
