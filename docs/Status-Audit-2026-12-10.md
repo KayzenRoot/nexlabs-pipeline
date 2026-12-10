@@ -130,21 +130,18 @@ read-back). Nada aqui autoriza runtime por si só.
 
 ### P0 — Decisões e autorizações do proprietário (bloqueia todo o resto operacional)
 
-- [ ] P0-1 Autorizar (ou não) as janelas da Fase B do INFRA-WO-003, **uma por ação**:
+- [x] P0-1 Janelas da Fase B do INFRA-WO-003 AUTORIZADAS pelo proprietário (2026-12-10, uma por ação; gates do OPS-01 intactos) da Fase B do INFRA-WO-003, **uma por ação**:
       CAP-01 (janela integral ≥35 min), backup (parada+retorno), restore isolado.
       Sem isso, #12 não sai de `NOT_RUN`. Operador, janela BRT, SHA revisado, canal de aborto.
 - [ ] P0-2 Resolver backup de segredos: o ZIP de backup **exclui** `secrets/paperclip.env`;
       hoje o método protegido de recuperação dessa config é `UNKNOWN`. Confirmar método
       separado fora do Git antes de qualquer backup "completo".
-- [ ] P0-3 Decidir sobre o grant `tasks:assign` que o importador nativo concede a agentes
+- [x] P0-3 Grant `tasks:assign` DECIDIDO (delegado ao executor): caminho padrão = fluxo setup/rascunho sem grants; contratação com grant só por lote com aprovação explícita — ver `docs/Owner-Decisions-2026-12-10.md` que o importador nativo concede a agentes
       novos (achado IMPORT-CONTRACT-01 AC04): aceitar com justificativa, ou usar só o
       fluxo `setupOnly`/rascunho (PR #47) que pula grants.
-- [ ] P0-4 Ratificar (ou rejeitar) as ADRs pendentes: tecnologia de rede privada
-      (WireGuard), verifier/custódia de chaves de produção, adapter de identidade real.
-      Enquanto `PROPOSED`, segurança viva não sai do papel.
-- [ ] P0-5 Decidir o futuro do repo público: data/plano para converter para **privado**
-      (produção). Hoje PUBLIC temporário sob NLE-ADR-BOOT-007; billing `UNVERIFIED`.
-- [ ] P0-6 Decidir 9Router (opcional, INFRA-WO-005) e qualquer gasto (teto atual US$0).
+- [x] P0-4 ADRs DECIDIDAS (delegado ao executor): WireGuard ratificado como direção; custódia via vault/SecretRef (mecanismo no preflight INFRA-004, fail-closed até lá); identidade nativa Paperclip como fonte de verdade — ver `docs/Owner-Decisions-2026-12-10.md`. Ratificação de direção não autoriza deploy.
+- [x] P0-5 Repo público temporário MANTIDO por decisão do proprietário (2026-12-10) sob NLE-ADR-BOOT-007; conversão para privado segue gate pré-produção; billing `UNVERIFIED`.
+- [x] P0-6 9Router NÃO adotado neste ciclo; teto US$0 mantido (decisão registrada em `docs/Owner-Decisions-2026-12-10.md`).
 
 ### P1 — Dívida de manutenção (barata, destrava confiança; fazer antes de nova fatia)
 
