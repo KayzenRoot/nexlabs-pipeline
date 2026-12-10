@@ -2381,7 +2381,7 @@ class MultiprocessConcurrencyTests(unittest.TestCase):
 IPF_REPO = Path(__file__).resolve().parents[1]
 IPF_REPO_HEAD = subprocess.run(
     ["git", "-C", str(IPF_REPO), "rev-parse", "HEAD"],
-    capture_output=True, text=True, check=True,
+    capture_output=True, text=True, encoding="utf-8", errors="strict", check=True,
 ).stdout.strip()
 IPF_CONTEXT_LOCK = json.loads((IPF_REPO / CONTEXT_LOCK_PATH).read_text(
     encoding="utf-8"))
@@ -2392,7 +2392,7 @@ IPF_EVIDENCE = ("https://github.com/KayzenRoot/nexlabs-pipeline/pull/10"
 
 def _ipf_git(repo, *args, check=True):
     return subprocess.run(["git", "-C", str(repo), *args],
-                          capture_output=True, text=True, check=check)
+                          capture_output=True, text=True, encoding="utf-8", errors="strict", check=check)
 
 
 def _ipf_write_json(path, document):
@@ -2470,7 +2470,7 @@ def _ipf_merge(clone, tree, parent, extra_parent=None):
     if extra_parent:
         args += ["-p", extra_parent]
     args += ["-m", "IPF simulated squash"]
-    return subprocess.run(["git", *args], capture_output=True, text=True,
+    return subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", errors="strict",
                           check=True).stdout.strip()
 
 
@@ -2487,7 +2487,7 @@ def _ipf_cli(clone, *args, env=None):
     if env:
         run_env.update(env)
     return subprocess.run([sys.executable, "-m", "workflow", *args], cwd=str(clone),
-                          capture_output=True, text=True, env=run_env)
+                          capture_output=True, text=True, encoding="utf-8", errors="strict", env=run_env)
 
 
 def _ipf_attestation(path, *, merge, tree, base, approved, **changes):
@@ -3132,7 +3132,7 @@ class ContextLockResidualTests(unittest.TestCase):
                 ["git", "-C", str(clone), "-c", "user.name=IPF Test",
                  "-c", "user.email=ipf@local.invalid", "commit-tree", tree,
                  "-p", base], input="unrelated code-head ref\n", capture_output=True,
-                text=True, check=True,
+                text=True, encoding="utf-8", errors="strict", check=True,
             ).stdout.strip()
             document.setdefault("implementation_fingerprint_refs", {})[
                 relative] = unrelated
