@@ -22,6 +22,7 @@ Código, Git, testes e evidências prevalecem sobre memória ou afirmações nã
 
 ## Como usar
 - Leia `docs/Checkpoint.md`, `docs/Decisions-Ledger.md`, `docs/Consistency-Audit.md`, `docs/Backlog.md`, `work-orders/NLE-BOOTSTRAP-001.md` e `prompts/NLE-BOOTSTRAP-001-CODEX.md`.
+- Mapa do que falta (auditoria 2026-12-10, TODO mestre P0–P9): `docs/Status-Audit-2026-12-10.md`.
 - Execute `python scripts/validate_sources.py` e `python -m unittest discover -s tests -v` em raiz (Python 3.10+, biblioteca padrão, sem rede).
 - `sources/` contém seis ZIPs intactos, seus arquivos extraídos sem alterações e originais avulsos. Não execute `build.py` antigos: são registros históricos, podem depender de caminhos locais. Não importe SPEC.md como SKILL.md. `locks/source-lock.json` fixa os bytes; `locks/context-lock.json` fixa a base, o lock e os fingerprints canônicos desta execução.
 - `docs/Backlog.md` é sequência única; os 40 IDs de domínio são preservados. Não existe autorização de runtime nem de expansão de escopo por esta entrega.
