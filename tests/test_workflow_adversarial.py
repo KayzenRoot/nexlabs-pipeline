@@ -3102,6 +3102,19 @@ class ContextLockLifecycleTests(unittest.TestCase):
                             clone, historical, tmp, successor_changes=changes)
                         result = self._verify_checkpoint(
                             clone, tmp, historical, successor_path, promotion, data)
+                        if expected not in result.stderr and "CHAIN_IMPLICIT" in result.stderr:
+                            _succ = json.loads(successor_path.read_text(encoding="utf-8"))
+                            _actual = json.loads(_ipf_git(
+                                clone, "show",
+                                f"{_succ['base_sha']}:{CONTEXT_LOCK_PATH}").stdout)
+                            def _diff(a, b, prefix=""):
+                                if isinstance(a, dict) and isinstance(b, dict):
+                                    for _k in sorted(set(a) | set(b)):
+                                        yield from _diff(a.get(_k), b.get(_k), prefix + "/" + str(_k))
+                                elif a != b:
+                                    yield (prefix, repr(a)[:160], repr(b)[:160])
+                            print("DIAG_IMPLICIT_ANCHOR_DIFF",
+                                  list(_diff(historical, _actual))[:8])
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn(expected, result.stderr)
 
