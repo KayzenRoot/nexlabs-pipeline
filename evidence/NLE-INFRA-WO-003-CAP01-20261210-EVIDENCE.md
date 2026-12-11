@@ -20,7 +20,7 @@ Paperclip data are included.
   module constant, restoring the pre-PR33 channel; fail-closed checks
   unchanged. Execution manifest SHA-256:
   `389b0fb6712d57f7764a49a9af327786d5711cd5d6f8d805191ab943a4a7f0f5`
-- Frozen correction manifest (pre-arm): `47f9f69d…4109bc5`
+- Frozen correction manifest (pre-arm): `47f9f69d44aae55668fb6871e712f3596ee8622e36b2de16ca71bbffa4109bc5` (checker-verified pre-arm)
 - Fixture SHA-256: `8831ff1a5baf34e3434920eceb3d77989ce8cafa9a2ad833f72384b8954754f3`
 - Paperclip image (pinned index digest, cached): `sha256:bdf38d10544dc6c831e16dc027f23ad586353ef3be1a1b2c6979e63b956aceb1`
 - Window permit SHA-256: `01bc6f1d321a1272d357b9eef7141c417264192afae458c21c40e730bed9eb7f`
@@ -31,14 +31,14 @@ Paperclip data are included.
 |---|---|---|
 | WINDOW_PREFLIGHT_PASS | 22:34:49 | windowsAvail 8005 MiB · engine free 11230 MiB · paperclip volume free 119629 MiB |
 | EXACT_CANDIDATE_CREATED / POLICY_CHECKED / ADMITTED | 22:34:49–50 | authorizationSha256 `9f96c4bd…a352` |
-| Baseline samples | 22:34:57–22:39:47 | 60 samples; peak mem 14,6 MiB; bytesWritten 0 |
-| Load samples | ~22:39:50–22:49:28 | 113 samples; peak mem **279,2 MiB** (cap 512); written **178,8 MiB** (cap 256) |
+| Baseline samples | 22:34:57–22:39:54 | 60 samples; peak mem 14,6 MiB; bytesWritten 0 |
+| Load samples | 22:39:59–22:49:28 | 113 samples; peak mem **279,2 MiB** (cap 512); written **178,4 MiB** load-only max; global/completed max **178,8 MiB** (cap 256) |
 | FIXTURE_RESULT | 22:49:29 | **FIXTURE_COMPLETED**, exitCode 0, oomKilled false |
 | CANDIDATE_CLEANUP_CONFIRMED | 22:49:30 | disposable candidate removed and verified |
 
 - `paperclipHealth=healthy` in **all** samples (baseline, load, completed).
 - Windows available memory minimum observed: 7830 MiB (baseline) — above the
-  3 GiB floor throughout; Linux available minimum ~10,3 GiB.
+  3 GiB floor throughout; Linux available minimum 10575144 KiB (~10,1 GiB overall in load phase; baseline minimum ~10,4 GiB).
 - Post-window: Paperclip `/api/health` OK (`authenticated`, `private`,
   `bootstrapStatus=ready`, pinned commit `c0f13289…`); sibling local
   containers also healthy after the earlier same-day Docker maintenance
@@ -47,7 +47,7 @@ Paperclip data are included.
 
 ## Evidence digests (outside-Git artifacts)
 
-- Sanitized telemetry (`telemetria-sanitizada.jsonl`, 174 sample/stage records):
+- Sanitized telemetry (`telemetria-sanitizada.jsonl`, 174 SAMPLE records + 6 stage records, 180 total):
   SHA-256 `3cd18936dce9c5ed5d2b6170667d8ceb58b7cdb94c8773a6ec3c2153917734d6`
 - Window record (`janela-autorizada.json`):
   SHA-256 `5398263022b7a2eb4da2565f42f6623ce14ae6cec30587b9e268be9b2081e77a`
