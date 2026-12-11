@@ -12,6 +12,16 @@
 
 ## Resoluções executadas em 2026-12-10 (pós-auditoria)
 
+- **Decisões P0 registradas (PR #57):** janelas autorizadas; grant `tasks:assign`
+  decidido (setup/rascunho como padrão); ADRs de direção decididas (WireGuard,
+  custódia vault/SecretRef fail-closed, identidade nativa); repo público mantido;
+  9Router não adotado — `docs/Owner-Decisions-2026-12-10.md`.
+- **CAP-01 executado com sucesso em 2026-12-10** (ver seção P2-1 e
+  `evidence/NLE-INFRA-WO-003-CAP01-20261210-EVIDENCE.md`): após liberar disco
+  (prune de builder cache + fstrim + compactação do VHDX, engine ≥10 GiB),
+  staging auditado em 3 rodadas independentes e janela integral cumprida sem
+  OOM, dentro dos tetos, com cleanup confirmado.
+
 - **PR #49 merged** (`e6bbf2c`): esta auditoria integrada. **PR #17 fechada** como superseded; 36 branches remotas de PRs mergeadas + órfãs deletadas (só resta `main`).
 - **CP-RECONCILE-004 promovido** (PRs #51 → #53 → #54 → #55, cada uma auditada de forma independente no SHA exato): Checkpoint/Backlog atualizados até a PR #54 e lock reancorado em dois passos (comum + promoção). `verify-checkpoint` pós-squash: **CHECKPOINT_PROMOTED** (`STRUCTURAL_ONLY`, `external_approval_verified=false`) no read-back `39fd574`.
 - **Bug real corrigido (PR #53):** o fixture IPF decodificava `git show` do lock como cp1252 (locale do runner) e o en-dash U+2013 de `final_head_note` virava mojibake → `CHAIN_IMPLICIT_ANCHOR_INVALID` só no `security-windows`. Fix: `encoding='utf-8', errors='strict'` nos subprocessos. Causa provada por byte-count (lock em `d9c72c5` ASCII puro vs 3 bytes U+2013 depois) + diff vazio no diagnóstico.
@@ -167,11 +177,11 @@ read-back). Nada aqui autoriza runtime por si só.
 
 ### P2 — NLE-INFRA-WO-003 operacional (issue #12; exige P0-1/P0-2)
 
-- [ ] P2-1 Janela CAP-01 nova e integral (≥35 min) com bundle fixo atual
-      (`scripts/infra/cap01/`): baseline 5 min → carga sintética ≤10 min (1 vCPU, 512 MiB,
-      ≤256 MiB escritos) → recuperação/limpeza. A tentativa de 2026-12-04 abortou com
-      `DOCKER_COMMAND_FAILED` antes da carga — diagnóstico sanitizado já mergeado (PR #32);
-      **não repetir sem nova autorização**.
+- [x] P2-1 Janela CAP-01 executada em 2026-12-10 (autorizada): baseline 5 min →
+      carga sintética 10 min → limpeza confirmada. **FIXTURE_COMPLETED** exit 0,
+      pico 279 MiB/512, escritos 178,8 MiB/256, Paperclip healthy em todas as amostras.
+      Evidência sanitizada: `evidence/NLE-INFRA-WO-003-CAP01-20261210-EVIDENCE.md`.
+      (A tentativa de 2026-12-04 abortou com `DOCKER_COMMAND_FAILED` antes da carga.)
 - [ ] P2-2 Inventário sanitizado no host (versões, digest, loopback, persistência, RAM/disco,
       cgroup `memory.current/max/peak`) vinculado a host+momento; sem segredos no Git.
 - [ ] P2-3 Backup frio pós-login (login só do proprietário), destino BitLocker comprovado,
